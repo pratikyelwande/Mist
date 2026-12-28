@@ -25,7 +25,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LastWave"
+rootProject.name = "Mist"
 include(":app")
 include(":core")
 include(":audio:decent-usb-audio-driver")

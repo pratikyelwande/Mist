@@ -659,7 +659,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                                 .build(),
                             MediaBrowserCompat.MediaItem.FLAG_PLAYABLE,
                         )
-                    }.let { OriginOsMusicCard.singlePage(it, "Nothing playing", "Play something in LastWave") }
+                    }.let { OriginOsMusicCard.singlePage(it, "Nothing playing", "Play something in Mist") }
                     OriginOsMusicCard.LIST_FAVORITE -> OriginOsMusicCard.singlePage(
                         withContext(Dispatchers.IO) {
                             androidAutoLibrary.loadChildren(AndroidAutoMediaLibrary.PLAYLISTS_ID, state)
@@ -672,7 +672,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                             androidAutoLibrary.loadChildren(AndroidAutoMediaLibrary.DOWNLOADS_ID, state)
                         },
                         "No downloads",
-                        "Music downloaded in LastWave shows here",
+                        "Music downloaded in Mist shows here",
                     )
                 }
             }.onFailure { error ->
@@ -819,7 +819,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             } else {
                 @Suppress("DEPRECATION") Notification.Builder(this)
             }.setSmallIcon(R.drawable.ic_launcher_logo)
-             .setContentTitle(musicPlayer.state.value.current?.title ?: "LastWave")
+             .setContentTitle(musicPlayer.state.value.current?.title ?: "Mist")
              .setContentText(musicPlayer.state.value.current?.artist ?: "Music player")
              .setOnlyAlertOnce(true)
              .build()
@@ -1023,7 +1023,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         private var backgroundWarningShown = false
         private val activeServiceGen = java.util.concurrent.atomic.AtomicLong(0L)
         private val legacyBroadcastExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
-            Thread(runnable, "LastWave-LegacyBroadcast").apply { isDaemon = true }
+            Thread(runnable, "Mist-LegacyBroadcast").apply { isDaemon = true }
         }
         const val WAKELOCK_RELEASE_GRACE_MS = 10_000L
         // Expanded RemoteViews content needs ~117dp (brand + title + artist +

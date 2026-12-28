@@ -106,7 +106,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: LastWave-regression-test-results
+          name: Mist-regression-test-results
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
@@ -123,26 +123,20 @@ jobs:
             task: :app:assembleRelease
             arguments: ''
             output: app/build/outputs/apk/release/app-release.apk
-            package: com.lastwave.app
+            package: com.pratikyelwande.mist
             min_sdk: '29'
           - variant: universal-uncompressed
             task: :app:assembleRawRelease
             arguments: ''
             output: app/build/outputs/apk/rawRelease/app-rawRelease.apk
-            package: com.lastwave.app
+            package: com.pratikyelwande.mist
             min_sdk: '29'
           - variant: android7
             task: :app:assembleRelease
             arguments: '-PminSdk=24'
             output: app/build/outputs/apk/release/app-release.apk
-            package: com.lastwave.app
+            package: com.pratikyelwande.mist
             min_sdk: '24'
-          - variant: vivo-origin
-            task: :app:assembleRelease
-            arguments: '-PvivoOrigin=true'
-            output: app/build/outputs/apk/release/app-release.apk
-            package: com.tencent.qqmusic
-            min_sdk: '29'
     env:
       SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -243,7 +237,7 @@ jobs:
           VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
           VERSION_CODE=$(grep 'versionCode = ' app/build.gradle.kts | head -n1 | sed -E 's/.*=[[:space:]]*([0-9]+).*/\1/')
           mkdir -p final_apk
-          APK="final_apk/LastWave-v${VERSION}-${VARIANT}.apk"
+          APK="final_apk/Mist-v${VERSION}-${VARIANT}.apk"
           cp "$APK_OUTPUT" "$APK"
           SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS=$(find "$SDKROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)
@@ -266,7 +260,7 @@ jobs:
       - name: Upload verified APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: LastWave-${{ matrix.variant }}-verified
+          name: Mist-${{ matrix.variant }}-verified
           path: final_apk/*.apk
           if-no-files-found: error
           compression-level: 0
@@ -277,10 +271,10 @@ jobs:
     if: ${{ !cancelled() && (needs.regression-tests.result == 'success' || needs.regression-tests.result == 'skipped') && needs.build.result == 'success' }}
     runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     steps:
-      - name: Download four verified APKs
+      - name: Download three verified APKs
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          pattern: LastWave-*-verified
+          pattern: Mist-*-verified
           merge-multiple: true
           path: final_apk
 
@@ -288,7 +282,7 @@ jobs:
         working-directory: final_apk
         run: |
           set -euo pipefail
-          test "$(find . -maxdepth 1 -name '*.apk' | wc -l)" -eq 4
+          test "$(find . -maxdepth 1 -name '*.apk' | wc -l)" -eq 3
           sha256sum *.apk > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
           ls -lh
@@ -296,7 +290,7 @@ jobs:
       - name: Upload complete release assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: LastWave-release-assets
+          name: Mist-release-assets
           path: final_apk/*
           if-no-files-found: error
           compression-level: 0

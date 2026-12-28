@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_name">Última Wave Jogador</string>
+    <string name="widget_name">Leitor Mist</string>
     <string name="widget_description">Artwork, rastrear detalhes e controles de reprodução para cada app de mídia</string>
-    <string name="widget_obsidian_name">Vidro Obsidiana da Última Onda</string>
+    <string name="widget_obsidian_name">Vidro Obsidiana da Mist</string>
     <string name="widget_obsidian_description">Vidro obsidiano congelado com profundidade translucente e borda de cristal</string>
     <!-- Wave home-screen widgets -->
-    <string name="wave_widget_strip_name">Strip da Última Onda · 3×1–4×1</string>
+    <string name="wave_widget_strip_name">Strip da Mist · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Full-cover player com tipo, anterior, reproduzir, próxima e misturar; redimensionar entre 3×1 e 4×1</string>
-    <string name="wave_widget_glass_name">Vidro da Última Onda · 2×2</string>
+    <string name="wave_widget_glass_name">Vidro da Mist · 2×2</string>
     <string name="wave_widget_glass_description">Um jogador de vidro quadrado fixo com cores de capa, controles de progresso e reprodução</string>
-    <string name="wave_widget_circular_name">Circular da última onda de onda · 2×2</string>
+    <string name="wave_widget_circular_name">Circular da Mist · 2×2</string>
     <string name="wave_widget_circular_description">Uma capa circular fixa com um anel de onda e antes, toque e próximos controles</string>
-    <string name="wave_widget_library_name">Grade de Biblioteca LastWave</string>
+    <string name="wave_widget_library_name">Grade de Biblioteca Mist</string>
     <string name="wave_widget_library_description">Reproduzindo, quatro faixas recentes e acesso rápido; redimensionar entre 3×2 e 4×2</string>
     <string name="wave_widget_recently_played">Reproduzidas recentemente</string>
     <string name="wave_widget_coming_next">A seguir</string>
@@ -49,7 +49,7 @@
     <string name="update_available">Atualização disponível</string>
     <string name="update">Atualização</string>
     <string name="dismiss_update">Descartar atualização</string>
-    <string name="update_ready_to_install">A LastWave v%1$s está pronta para instalação</string>
+    <string name="update_ready_to_install">A Mist v%1$s está pronta para instalação</string>
     <!-- Settings -->
     <string name="settings">Confirgurações</string>
     <string name="settings_section_language">IDIOMA</string>
@@ -100,9 +100,6 @@
     <string name="settings_section_app_icon">Ícone do App</string>
     <string name="settings_app_icon_sub">Escolha seu logo da tela inicial &amp; dentro do aplicativo</string>
     <string name="app_icon_default">Padrão</string>
-    <string name="app_icon_default_sub">Limão Elétrico Original &amp; Verde-azulado de Obsidiana</string>
-    <string name="app_icon_desktop">Computadores</string>
-    <string name="app_icon_desktop_sub">Edição da LastWave Desktop Player</string>
     <string name="app_icon_white">Branco puro</string>
     <string name="app_icon_white_sub">Logotipo branco com linhas tiras pretas</string>
     <string name="app_icon_black">Preto de Obsidiana</string>
@@ -254,7 +251,7 @@
     <string name="storage_cache_last_cleared">Último liberado %1$s • %2$s liberado</string>
     <string name="storage_cache_limit">Tamanho máximo do cache</string>
     <string name="storage_cache_limit_summary">Limite de cache selecionado: %1$s • Máximo disponível: %2$s. Itens mais antigos em cache são removidos conforme necessário; downloads são excluídos.</string>
-    <string name="storage_quality_note">Artwork usa miniaturas menores nos dados móveis. Se uma capa de alta resolução já estiver em cache, a LastWave reutiliza-a sem baixá-la novamente.</string>
+    <string name="storage_quality_note">Artwork usa miniaturas menores nos dados móveis. Se uma capa de alta resolução já estiver em cache, a Mist reutiliza-a sem baixá-la novamente.</string>
     <string name="storage_clear_cache">Limpar cache</string>
     <string name="storage_clear_cache_title">Limpar cache de arte e áudio?</string>
     <string name="storage_clear_cache_message">Isto remove obras de arte em cache e áudio transmitido. Músicas baixadas permanecerão no seu dispositivo.</string>
@@ -483,7 +480,7 @@
     <string name="dialog_clear_all_text">Isso remove suas credenciais, listas de reprodução, músicas baixadas e dados em cache. Isso não pode ser desfeito.</string>
     <string name="dialog_clear_all_confirm">Limpar tudo</string>
     <string name="dialog_disconnect_yt_title">Desconectar o YouTube Music?</string>
-    <string name="dialog_disconnect_yt_text">As playlists já foram espelhadas em sua conta permanecem lá, mas a LastWave para de sincronizar e esquece a conexão.</string>
+    <string name="dialog_disconnect_yt_text">As playlists já foram espelhadas em sua conta permanecem lá, mas a Mist para de sincronizar e esquece a conexão.</string>
     <string name="dialog_logout_title">Sair do Last.fm?</string>
     <string name="dialog_logout_text">Suas playlists e dados em cache serão mantidos.</string>
     <!-- Settings Search -->
@@ -990,7 +987,7 @@
     <string name="set_lfm_disc_title">Desconectar Last.fm?</string>
     <string name="set_lfm_disc_text">Rolagens globais pausam. Suas estatísticas mudam para o histórico local de escutas — nada é excluído.</string>
     <string name="set_lfm_disc_btn">Desconectar</string>
-    <string name="set_about_title">Últimas Ondas</string>
+    <string name="set_about_title">Mist</string>
     <string name="set_color_title">Cor personalizada</string>
     <string name="set_hue">Tonalidade</string>
     <string name="set_sat">Saturação</string>
@@ -999,7 +996,7 @@
     <string name="set_eq_enable">Habilitar o Equalizador</string>
     <string name="set_eq_custom">Personalizado</string>
     <string name="set_yt_channel">Canal do YouTube</string>
-    <string name="set_yt_channel_sub">Escolher qual biblioteca do canal, gosta de histórico de &amp; LastWave usa</string>
+    <string name="set_yt_channel_sub">Escolher qual biblioteca do canal, gosta de histórico de &amp; Mist usa</string>
     <string name="set_yt_loading">Carregando canais…</string>
     <string name="set_yt_empty_title">Nenhum canal encontrado</string>
     <string name="set_yt_empty_sub">Verifique sua conexão e tente novamente.</string>
@@ -1037,11 +1034,11 @@
     <string name="set_usb_old">Requer Android 10 ou superior</string>
     <string name="set_usb_on">Use direto para o DAC • Bit-Perfect engloba isso automaticamente</string>
     <string name="set_usb_off">Desativado • Precisa de um DAC USB e um Bit-Perfeito (ou esta alternância)</string>
-    <string name="set_yt_hist_on">Em • músicas que você ouve na LastWave, incluindo downloads &amp; sem perdas, aparecem no seu histórico de Música do YouTube</string>
-    <string name="set_yt_hist_off">Desativar • ouvir na LastWave permanece fora do seu histórico do YouTube Music</string>
+    <string name="set_yt_hist_on">Em • músicas que você ouve na Mist, incluindo downloads &amp; sem perdas, aparecem no seu histórico de Música do YouTube</string>
+    <string name="set_yt_hist_off">Desativar • ouvir na Mist permanece fora do seu histórico do YouTube Music</string>
     <string name="set_discord_title">Rich Presence do Discord</string>
     <string name="set_discord_on">Em sua faixa, qualidade e exibição de capa no seu perfil do Discord</string>
-    <string name="set_discord_off">Desativado • O LastWave permanece fora do seu perfil do Discord</string>
+    <string name="set_discord_off">Desativado • O Mist permanece fora do seu perfil do Discord</string>
     <string name="set_discord_paused_title">Mostrar quando pausado</string>
     <string name="set_discord_paused_on">Em • um cartão pausado fica até 10 minutos</string>
     <string name="set_discord_paused_off">Desativado• o cartão limpa assim que você pausar</string>
@@ -1070,9 +1067,9 @@
     <string name="toast_sync_fail">Falha na sincronização da playlist: %1$s</string>
     <string name="toast_synced">%1$d playlist(s) sincronizado(s) de um JSON local</string>
     <string name="toast_restored">%1$d playlist(s) restaurada(s)%2$s</string>
-    <string name="toast_newer_backup">Este backup foi feito com uma versão mais recente da LastWave</string>
-    <string name="toast_not_backup">Esse arquivo não se parece com um backup da LastWave</string>
-    <string name="toast_not_json">Isso não é um backup da LastWave ou do playlist JSON</string>
+    <string name="toast_newer_backup">Este backup foi feito com uma versão mais recente da Mist</string>
+    <string name="toast_not_backup">Esse arquivo não se parece com um backup da Mist</string>
+    <string name="toast_not_json">Isso não é um backup da Mist ou do playlist JSON</string>
     <string name="toast_empty_file">O arquivo selecionado está vazio ou ilegível</string>
     <string name="toast_restore_fail">Falha na restauração: %1$s</string>
     <string name="toast_restore_read">Restaurar erro de leitura: %1$s</string>
@@ -1301,7 +1298,7 @@
     <string name="lyshare_mode_lyrics">Letras</string>
     <string name="lyshare_action_share">Compartilhar</string>
     <string name="lyshare_action_save">Guardar</string>
-    <string name="lyshare_saved_to_gallery">Salvo em Fotos/Últimas Ondas</string>
+    <string name="lyshare_saved_to_gallery">Salvo em Fotos/Mist</string>
     <string name="lyshare_save_failed">Não foi possível salvar imagem</string>
     <string name="lyshare_share_failed">Não foi possível compartilhar imagem</string>
     <string name="lyshare_button_cd">Compartilhar letras</string>
@@ -1437,8 +1434,8 @@
     <string name="autoeq_gain_label">Ganho (dB)</string>
     <string name="autoeq_q_label">PQ</string>
     <string name="signal_label_autoeq">AutoEQ</string>
-    <string name="signal_detail_autoeq">Correção aplicada pela LastWave (altera as amostras, o mixer do Android ainda passa ao longo)</string>
-    <string name="signal_verdict_direct_eq">O mixer do Android ignorou. A LastWave aplica a sua correção AutoEQ, então as amostras vão direto para o HAL.</string>
+    <string name="signal_detail_autoeq">Correção aplicada pela Mist (altera as amostras, o mixer do Android ainda passa ao longo)</string>
+    <string name="signal_verdict_direct_eq">O mixer do Android ignorou. A Mist aplica a sua correção AutoEQ, então as amostras vão direto para o HAL.</string>
     <string name="signal_direct_eq">DIRETO + EQ</string>
     <!-- Recommendations -->
     <string name="settings_section_recommendations">Recomendações</string>
@@ -1463,7 +1460,7 @@
     <string name="recognize_identifying">Identificando…</string>
     <string name="recognize_cancel">cancelar</string>
     <string name="recognize_close">FECHAR</string>
-    <string name="recognize_search">Pesquisa na Última Wave</string>
+    <string name="recognize_search">Pesquisa na Mist</string>
     <string name="recognize_error_playback">Esta música não pôde ser aberta. Verifique sua conexão e tente novamente.</string>
     <string name="recognize_retry">Tente novamente</string>
     <string name="recognize_open_settings">Abrir configurações</string>

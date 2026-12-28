@@ -21,6 +21,17 @@ class UiStringsTest {
         base.createConfigurationContext(config)
     }
 
+    @Test fun mistHasItsOwnAppIdentityAndAdaptiveIcon() {
+        val app = RuntimeEnvironment.getApplication()
+        assertThat(app.packageName).isEqualTo("com.pratikyelwande.mist")
+        assertThat(app.applicationInfo.loadLabel(app.packageManager).toString()).isEqualTo("Mist")
+        assertThat(app.getDrawable(R.mipmap.ic_launcher))
+            .isInstanceOf(android.graphics.drawable.AdaptiveIconDrawable::class.java)
+        for (tag in listOf("en", "fr", "hi", "mr", "zh-CN")) {
+            assertThat(context(tag).getString(R.string.set_about_title)).isEqualTo("Mist")
+        }
+    }
+
     @Test fun quickActionsUseSelectedLanguage() {
         assertThat(context("en").getString(R.string.common_quick_actions)).isEqualTo("Quick Actions")
         assertThat(context("zh-CN").getString(R.string.common_quick_actions)).isEqualTo("快捷操作")

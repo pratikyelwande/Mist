@@ -233,19 +233,8 @@ android {
         return ""
     }
 
-    // vivo Origin Island / music widget build: `-PvivoOrigin=true`.
-    // OriginOS only follows apps whose package name is on vivo's own
-    // allowlist (a system setting no app can write), so this ships the same
-    // app under an allowlisted package. It installs as a separate app, cannot
-    // sit next to that package's real app, and keeps its own data.
-    // The list differs by OriginOS version/region: com.spotify.music is missing
-    // on many phones, while com.tencent.qqmusic is user-confirmed to show on the
-    // island and is almost never already installed outside China.
-    val vivoOrigin = (project.findProperty("vivoOrigin") as? String)?.toBoolean() == true
-
     defaultConfig {
-        applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.lastwave.app"
-        buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
+        applicationId = "com.pratikyelwande.mist"
         val sentryDsn = System.getenv("SENTRY_DSN")?.takeIf { it.isNotBlank() }
             ?: "https://a963185e8e3e4de25d31bff6dc10b1c9@o4512566880501760.ingest.de.sentry.io/4512572919709776"
         buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")

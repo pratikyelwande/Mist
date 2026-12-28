@@ -611,8 +611,8 @@ internal fun AboutCard(
                     // painterResource() can only parse plain bitmap/vector
                     // drawables, not that root element, and throws the
                     // instant this composable enters composition. Rebuilding
-                    // the same mark from its two real layers (the lime
-                    // background color + the bars vector, both plain
+                    // the same mark from its two real layers (the chosen
+                    // background color + the glyph vector, both plain
                     // resources) reproduces it exactly without touching the
                     // adaptive icon resource at all.
                     .background(colorResource(appIcon.backgroundRes)),
@@ -620,13 +620,13 @@ internal fun AboutCard(
             ) {
                 Icon(
                     painter = painterResource(appIcon.logoRes),
-                    contentDescription = "LastWave",
+                    contentDescription = stringResource(R.string.app_name),
                     tint = Color.Unspecified,
                     modifier = Modifier.size(72.dp),
                 )
             }
             Spacer(Modifier.height(14.dp))
-            Text("LastWave", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Surface(
                 shape = ExpressivePillShape,

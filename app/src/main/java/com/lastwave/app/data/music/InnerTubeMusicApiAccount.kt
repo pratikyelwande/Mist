@@ -488,7 +488,7 @@ internal suspend fun InnerTubeMusicApi.createRemotePlaylistImpl(title: String): 
         val account = ytAuth.connection.value
         if (!account.isConnected) return@withContext null
         val cleanTitle = title.replace("<", "(").replace(">", ")").take(150)
-            .ifBlank { "LastWave Playlist" }
+            .ifBlank { "Mist Playlist" }
         val config = getWebConfig()
         val root = runCatching {
             post(

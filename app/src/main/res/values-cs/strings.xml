@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_name">Přehrávač s trvalou vlnou</string>
+    <string name="widget_name">Přehrávač Mist</string>
     <string name="widget_description">Umělecká práce, detaily trasy a ovládací prvky přehrávání pro každou aplikaci pro média</string>
-    <string name="widget_obsidian_name">LastWave Obsidian Glass</string>
+    <string name="widget_obsidian_name">Mist Obsidian Glass</string>
     <string name="widget_obsidian_description">Ostrovaný obsidiánský skleněný přehrávač s průsvitnou hloubkou a krystalovým ráfkem</string>
     <!-- Wave home-screen widgets -->
-    <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
+    <string name="wave_widget_strip_name">Mist Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Celoobalový přehrávač s podobnými předchozími, hrát, dál a náhodnými; změnit velikost mezi 3×1 a 4×1</string>
-    <string name="wave_widget_glass_name">LastWave Glass · 2×2</string>
+    <string name="wave_widget_glass_name">Mist Glass · 2×2</string>
     <string name="wave_widget_glass_description">Pevný čtvercový hráč s krycí barvou, ovládáním postupu a přehrávání</string>
-    <string name="wave_widget_circular_name">Kruh s trvalou vlnou · 2×2</string>
+    <string name="wave_widget_circular_name">Kruh Mist · 2×2</string>
     <string name="wave_widget_circular_description">Pevný kruhový obal s vlnným kruhem a předchozím, přehrát a dalším ovládáním</string>
-    <string name="wave_widget_library_name">Mřížka knihovny s trvalou vlnou</string>
+    <string name="wave_widget_library_name">Mřížka knihovny Mist</string>
     <string name="wave_widget_library_description">Nyní hraje, čtyři nedávné skladby a rychlý přístup; změňte velikost mezi 3×2 a 4×2</string>
     <string name="wave_widget_recently_played">Nedávno přehrávané</string>
     <string name="wave_widget_coming_next">Příští</string>
@@ -49,7 +49,7 @@
     <string name="update_available">Dostupná aktualizace</string>
     <string name="update">Aktualizovat</string>
     <string name="dismiss_update">Zrušit aktualizaci</string>
-    <string name="update_ready_to_install">LastWave v%1$s je připravena k instalaci</string>
+    <string name="update_ready_to_install">Mist v%1$s je připravena k instalaci</string>
     <!-- Settings -->
     <string name="settings">Nastavení</string>
     <string name="settings_section_language">Jazyk</string>
@@ -100,9 +100,6 @@
     <string name="settings_section_app_icon">Ikona aplikace</string>
     <string name="settings_app_icon_sub">Vyberte si domovskou obrazovku &amp; v aplikaci logo</string>
     <string name="app_icon_default">Výchozí</string>
-    <string name="app_icon_default_sub">Původní elektrický čas &amp; Obsidian Teal</string>
-    <string name="app_icon_desktop">Stolní počítače</string>
-    <string name="app_icon_desktop_sub">Editace přehrávače s trvalou vlnou</string>
     <string name="app_icon_white">Čistě bílá</string>
     <string name="app_icon_white_sub">Bílé logo s černými pruhy</string>
     <string name="app_icon_black">Obsidiánská čerň</string>
@@ -219,7 +216,7 @@
     <string name="settings_keep_lyrics_screen_awake">Zachovat probuzení obrazovky na textech</string>
     <string name="settings_keep_lyrics_screen_awake_desc">Zabránit vypnutí obrazovky při prohlížení textů</string>
     <string name="settings_stop_on_recents">Zastavit přehrávání při přetažení Mimo</string>
-    <string name="settings_stop_on_recents_on">Odstranění LastWave z nedávných zastaví přehrávání</string>
+    <string name="settings_stop_on_recents_on">Odstranění Mist z nedávných zastaví přehrávání</string>
     <string name="settings_stop_on_recents_off">Přehrávání pokračuje na pozadí po opuštění nedávných</string>
     <string name="settings_pause_on_zero_volume">Pozastavit přehrávání při hlasitosti 0</string>
     <string name="settings_pause_on_zero_volume_desc">Automaticky pozastavit přehrávání, když hlasitost médií dosáhne 0</string>
@@ -254,7 +251,7 @@
     <string name="storage_cache_last_cleared">Poslední vymazání %1$s • %2$s uvolněno</string>
     <string name="storage_cache_limit">Limit velikosti keše</string>
     <string name="storage_cache_limit_summary">Vybraný limit mezipaměti: %1$s • Maximum k dispozici: %2$s. Nejstarší položky v mezipaměti jsou odstraněny, podle potřeby. Stahování je vyloučeno.</string>
-    <string name="storage_quality_note">Umělecký dílek používá menší náhledy na mobilní data. Pokud je již uloženo vysoké rozlišení, LastWave jej znovu použije, aniž by ho znovu stáhla.</string>
+    <string name="storage_quality_note">Umělecký dílek používá menší náhledy na mobilní data. Pokud je již uloženo vysoké rozlišení, Mist jej znovu použije, aniž by ho znovu stáhla.</string>
     <string name="storage_clear_cache">Vymazat mezipaměť</string>
     <string name="storage_clear_cache_title">Vymazat obrázky a zvuk v mezipaměti?</string>
     <string name="storage_clear_cache_message">Tím odstraníte uložené obrázky a streamované zvuky. Stažená hudba zůstane na vašem zařízení.</string>
@@ -483,7 +480,7 @@
     <string name="dialog_clear_all_text">Odstraní vaše přihlašovací údaje, seznamy skladeb, stažené skladby a data uložená v mezipaměti. Tuto akci nelze vrátit zpět.</string>
     <string name="dialog_clear_all_confirm">Vymazat vše</string>
     <string name="dialog_disconnect_yt_title">Odpojit YouTube Music?</string>
-    <string name="dialog_disconnect_yt_text">Seznamy skladeb jsou již zrcadleny s vaším účtem zůstanou, ale LastWave přestává synchronizovat a zapomíná na připojení.</string>
+    <string name="dialog_disconnect_yt_text">Seznamy skladeb jsou již zrcadleny s vaším účtem zůstanou, ale Mist přestává synchronizovat a zapomíná na připojení.</string>
     <string name="dialog_logout_title">Odhlásit se z Last.fm?</string>
     <string name="dialog_logout_text">Vaše seznamy skladeb a uložená data budou zachována.</string>
     <!-- Settings Search -->
@@ -992,7 +989,7 @@
     <string name="set_lfm_disc_title">Odpojit Last.fm?</string>
     <string name="set_lfm_disc_text">Globální scrobbles pozastaven. Vaše statistiky přepnou na místní historii poslechu — nic není smazáno.</string>
     <string name="set_lfm_disc_btn">Odpojit</string>
-    <string name="set_about_title">Poslední vlna</string>
+    <string name="set_about_title">Mist</string>
     <string name="set_color_title">Vlastní barva</string>
     <string name="set_hue">Odstín</string>
     <string name="set_sat">Sytost</string>
@@ -1001,7 +998,7 @@
     <string name="set_eq_enable">Povolit ekvalizér</string>
     <string name="set_eq_custom">Vlastní</string>
     <string name="set_yt_channel">YouTube kanál</string>
-    <string name="set_yt_channel_sub">Vyberte, který kanál má rád &amp; historii LastWave</string>
+    <string name="set_yt_channel_sub">Vyberte, který kanál má rád &amp; historii Mist</string>
     <string name="set_yt_loading">Načítání kanálů…</string>
     <string name="set_yt_empty_title">Nebyly nalezeny žádné kanály</string>
     <string name="set_yt_empty_sub">Zkontrolujte připojení a zkuste to znovu.</string>
@@ -1039,11 +1036,11 @@
     <string name="set_usb_old">Vyžaduje Android 10 nebo novější</string>
     <string name="set_usb_on">Přímé usbdevfs k DAC • Bit-Perfect toto automaticky zapíše</string>
     <string name="set_usb_off">Vypnuto • Potřebuje USB DAC a Bit-Perfect (nebo tento přepínač)</string>
-    <string name="set_yt_hist_on">Na • písničkách, které posloucháte v LastWave, včetně bezztrátových &amp; stahování, se zobrazí ve vaší YouTube hudební historii</string>
-    <string name="set_yt_hist_off">Vypnuto • poslouchání LastWave zůstává mimo vaši YouTube hudební historii</string>
+    <string name="set_yt_hist_on">Na • písničkách, které posloucháte v Mist, včetně bezztrátových &amp; stahování, se zobrazí ve vaší YouTube hudební historii</string>
+    <string name="set_yt_hist_off">Vypnuto • poslouchání Mist zůstává mimo vaši YouTube hudební historii</string>
     <string name="set_discord_title">Discord Rich Presence</string>
     <string name="set_discord_on">Na • tvé skladbě, kvalitě a obálce na tvém profilu Discord</string>
-    <string name="set_discord_off">Vypnuto • LastWave zůstane mimo tvůj Discord profil</string>
+    <string name="set_discord_off">Vypnuto • Mist zůstane mimo tvůj Discord profil</string>
     <string name="set_discord_paused_title">Zobrazit při pozastavení</string>
     <string name="set_discord_paused_on">Na • pozastavená karta zůstane až 10 minut</string>
     <string name="set_discord_paused_off">Vypnuto • karta bude vymazána, jakmile pozastavíte</string>
@@ -1072,9 +1069,9 @@
     <string name="toast_sync_fail">Synchronizace playlistu selhala: %1$s</string>
     <string name="toast_synced">Synchronizovaný %1$d playlist(y) z lokálního JSON</string>
     <string name="toast_restored">Obnoven %1$d playlist(y)%2$s</string>
-    <string name="toast_newer_backup">Tato záloha byla vytvořena s novější verzí LastWave</string>
-    <string name="toast_not_backup">Tento soubor nevypadá jako záloha LastWave</string>
-    <string name="toast_not_json">Toto není záloha LastWave nebo playlist JSON</string>
+    <string name="toast_newer_backup">Tato záloha byla vytvořena s novější verzí Mist</string>
+    <string name="toast_not_backup">Tento soubor nevypadá jako záloha Mist</string>
+    <string name="toast_not_json">Toto není záloha Mist nebo playlist JSON</string>
     <string name="toast_empty_file">Vybraný soubor je prázdný nebo nečitelný</string>
     <string name="toast_restore_fail">Obnovení se nezdařilo: %1$s</string>
     <string name="toast_restore_read">Chyba při obnovení: %1$s</string>
@@ -1303,7 +1300,7 @@
     <string name="lyshare_mode_lyrics">Texty</string>
     <string name="lyshare_action_share">Sdílet</string>
     <string name="lyshare_action_save">Uložit</string>
-    <string name="lyshare_saved_to_gallery">Uloženo do obrázků/LastWave</string>
+    <string name="lyshare_saved_to_gallery">Uloženo do obrázků/Mist</string>
     <string name="lyshare_save_failed">Obrázek nelze uložit</string>
     <string name="lyshare_share_failed">Nelze sdílet obrázek</string>
     <string name="lyshare_button_cd">Sdílet texty</string>
@@ -1439,8 +1436,8 @@
     <string name="autoeq_gain_label">Zisk (dB)</string>
     <string name="autoeq_q_label">KÓD</string>
     <string name="signal_label_autoeq">Automatická EQ</string>
-    <string name="signal_detail_autoeq">Korekce aplikovaná LastWave (změny vzorků, Android mixer stále obejdete)</string>
-    <string name="signal_verdict_direct_eq">Android mixer obešel. LastWave aplikuje korekci AutoEQ, pak vzorky jdou rovnou k HAL.</string>
+    <string name="signal_detail_autoeq">Korekce aplikovaná Mist (změny vzorků, Android mixer stále obejdete)</string>
+    <string name="signal_verdict_direct_eq">Android mixer obešel. Mist aplikuje korekci AutoEQ, pak vzorky jdou rovnou k HAL.</string>
     <string name="signal_direct_eq">PŘÍMÝ + EQ</string>
     <!-- Recommendations -->
     <string name="settings_section_recommendations">Doporučení</string>
@@ -1465,7 +1462,7 @@
     <string name="recognize_identifying">Identifikace…</string>
     <string name="recognize_cancel">Zrušit</string>
     <string name="recognize_close">Zavřít</string>
-    <string name="recognize_search">Hledat v LastWave</string>
+    <string name="recognize_search">Hledat v Mist</string>
     <string name="recognize_error_playback">Tuto skladbu nelze otevřít. Zkontrolujte připojení a zkuste to znovu.</string>
     <string name="recognize_retry">Zkuste to znovu</string>
     <string name="recognize_open_settings">Otevřít nastavení</string>
