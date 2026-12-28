@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080c13">
+<meta name="description" content="Mist is an independent, streaming-first Android music player in development.">
+<link rel="icon" href="./mist-logo.png">
+<title>Mist — Make room for music</title>
+<style>
+:root{color-scheme:dark;--ink:#f2f5fb;--dim:#aab7ca;--ice:#a9d9ff;--rule:#273344;--bg:#080c13;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}a{color:inherit;text-decoration:none}a:focus-visible{outline:2px solid var(--ice);outline-offset:5px}.wrap{width:min(1120px,calc(100% - 48px));margin-inline:auto}.mono{font:600 11px/1.5 var(--mono);letter-spacing:.15em;text-transform:uppercase}.nav{height:83px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule)}.brand{display:flex;gap:11px;align-items:center;font-size:19px;font-weight:680;letter-spacing:-.04em}.brand img{width:32px;height:32px;border-radius:50%}.navlink{color:var(--dim)}.navlink:hover,.textlink:hover{color:var(--ice)}.hero{display:grid;grid-template-columns:1fr 1fr;min-height:560px;align-items:center;position:relative;isolation:isolate}.copy{z-index:1;padding:50px 0}.status{display:inline-flex;align-items:center;gap:9px;color:var(--ice)}.status i{display:block;width:7px;height:7px;border-radius:50%;background:#8fc8ef;box-shadow:0 0 13px #76bbff}.hero h1{font-size:clamp(56px,9vw,118px);line-height:.91;letter-spacing:-.093em;font-weight:620;margin:27px 0 26px}.hero h1 span{color:var(--ice)}.copy>p{max-width:33rem;color:var(--dim);font-size:clamp(16px,2.3vw,19px);margin:0 0 28px}.actions{display:flex;align-items:center;flex-wrap:wrap;gap:15px 24px}.cta{display:inline-flex;gap:16px;align-items:center;border-radius:8px;background:var(--ice);color:#0c1b2a;font-weight:700;padding:11px 16px}.cta:hover{background:#d6ecff}.textlink{color:var(--dim);font-size:14px}.art{height:500px;position:relative;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 53% 51%,#203450 0,transparent 63%);mask-image:radial-gradient(ellipse 74% 72%,#000 57%,transparent 93%)}.art::before{position:absolute;content:"";inset:19% 14%;border-radius:50%;transform:rotate(-27deg) scaleY(.82);background:repeating-radial-gradient(ellipse,#a9d9ff12 0 1px,transparent 2px 9px);box-shadow:0 0 56px #6391cb15}.art.live::before{opacity:.15}.art canvas{display:block;width:100%;height:100%;position:absolute;inset:0}.visual-label{position:absolute;right:6px;bottom:24px;color:#849ab5;z-index:1}.section{border-top:1px solid var(--rule);padding:43px 0 55px}.section>.mono{color:var(--ice)}h2{font-size:clamp(29px,5vw,52px);line-height:1.1;letter-spacing:-.06em;margin:12px 0 28px;font-weight:620}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{border:1px solid var(--rule);border-radius:12px;background:linear-gradient(145deg,#131d2a,#0b1018 66%);padding:23px}.card .mono{color:#91bcdf}.card h3{margin:13px 0 4px;font-size:20px;letter-spacing:-.035em}.card p{margin:0;color:var(--dim);font-size:14px}.foot{border-top:1px solid var(--rule);padding:22px 0 35px;color:var(--dim);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 30px;font-size:13px}.foot a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:720px){.wrap{width:calc(100% - 36px)}.nav{height:64px}.hero{grid-template-columns:1fr;min-height:0}.copy{padding:45px 0 14px}.hero h1{font-size:clamp(52px,13vw,88px)}.art{height:clamp(220px,66vw,340px)}.visual-label{bottom:9px}.cards{grid-template-columns:1fr}.section{padding:32px 0 38px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="nav wrap"><a class="brand" href="./"><img src="./mist-logo.png" alt="" width="32" height="32">Mist</a><a class="navlink mono" href="https://github.com/pratikyelwande/Mist">GitHub ↗</a></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<div class="copy">
+<div class="status mono"><i aria-hidden="true"></i> Android · In development</div>
+<h1 id="title">Make room<br>for <span>music.</span></h1>
+<p>Mist is an open-source Android music player designed for the way you listen online. Find a track, shape what plays next, and keep the music going where you can.</p>
+<div class="actions"><a class="cta" href="https://github.com/pratikyelwande/Mist">Explore the project <span aria-hidden="true">↗</span></a><a class="textlink" href="#roadmap">See what’s next ↓</a></div>
+</div>
+<div class="art" id="mist-art" aria-hidden="true"></div>
+<span class="visual-label mono" aria-hidden="true">Fig. 01 / Fog signal</span>
+</section>
+<section class="section" id="roadmap">
+<div class="mono">The roadmap</div>
+<h2>Built around the listening.</h2>
+<div class="cards">
+<article class="card"><div class="mono">01 / Core</div><h3>Streaming first</h3><p>Less time between finding a track and hearing it. Quick search and a queue you can steer.</p></article>
+<article class="card"><div class="mono">02 / In development</div><h3>Travel Mode</h3><p>See what’s already ready to play offline, set a trip end time, and keep your originals untouched.</p></article>
+<article class="card"><div class="mono">03 / By design</div><h3>No Mist account</h3><p>No Mist-hosted backend. The app is built for Android, and its source is public.</p></article>
+</div>
+</section>
+</main>
+<footer class="foot wrap"><span>Mist is independent. Built on <a href="https://github.com/Clash-Projects/LastWave-Native">LastWave Native</a>.</span><span><a href="https://github.com/pratikyelwande/Mist/blob/main/LICENSE">GPL-3.0</a> · <a href="https://github.com/pratikyelwande/Mist/issues">Issues</a></span></footer>
+<script type="module">
+const host=document.querySelector('#mist-art');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+if(!reduced.matches) {
+  import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js').then(THREE=>{
+    const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
+    host.append(renderer.domElement);
+    const scene=new THREE.Scene();
+    const camera=new THREE.OrthographicCamera(-3.4,3.4,3.4,-3.4,.1,30);
+    camera.position.set(0,0,9);
+    const fog=new THREE.Group(); scene.add(fog);
+    const n=160, layers=52, bands=[];
+    for(let j=0;j<layers;j++){
+      const geom=new THREE.BufferGeometry();
+      const p=new Float32Array(n*3);
+      geom.setAttribute('position',new THREE.BufferAttribute(p,3));
+      const c=new THREE.Color().lerpColors(new THREE.Color('#5776b0'),new THREE.Color('#c2eaff'),j/(layers-1));
+      const line=new THREE.LineLoop(geom,new THREE.LineBasicMaterial({color:c,transparent:true,opacity:.26+j*.007,depthWrite:false,blending:THREE.AdditiveBlending}));
+      line.frustumCulled=false;
+      fog.add(line);bands.push([geom,p]);
+    }
+    function resize(){
+      if(!host.clientWidth||!host.clientHeight)return;
+      const a=host.clientWidth/host.clientHeight;
+      const w=3.04*Math.max(1,a),h=3.04*Math.max(1,1/a);
+      camera.left=-w;camera.right=w;camera.top=h;camera.bottom=-h;
+      camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight,false);
+    }
+    let visible=true,frame=0;
+    function tick(ms){
+      frame=0;const t=ms*.00065;
+      for(let j=0;j<layers;j++){
+        const [geom,p]=bands[j],v=j/(layers-1),p2=v*6.283;
+        for(let i=0;i<n;i++){
+          const u=i/n*6.283;
+          const wave=.13*Math.sin(3*u+t+p2)+.06*Math.sin(7*u-1.2*t+p2);
+          const r=1.69+.57*Math.cos(p2)+wave;
+          p[i*3]=r*Math.cos(u);p[i*3+1]=r*Math.sin(u);
+          p[i*3+2]=.58*Math.sin(p2)+.23*Math.sin(2*u+t+p2);
+        }
+        geom.attributes.position.needsUpdate=true;
+      }
+      fog.rotation.set(.73+.11*Math.sin(t),-.42+.19*Math.cos(t*.73),-.43+t*.13);
+      renderer.render(scene,camera);host.classList.add('live');resume();
+    }
+    function resume(){if(visible&&!document.hidden&&!reduced.matches&&!frame)frame=requestAnimationFrame(tick)}
+    function sync(){if(!visible||document.hidden||reduced.matches){cancelAnimationFrame(frame);frame=0}else resume();host.classList.toggle('live',!reduced.matches);renderer.domElement.hidden=reduced.matches}
+    renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();visible=false;sync();host.classList.remove('live')});
+    new ResizeObserver(()=>{resize();resume()}).observe(host);
+    new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(host);
+    document.addEventListener('visibilitychange',sync);reduced.addEventListener('change',sync);resize();resume();
+  }).catch(()=>{ /* The static fog illustration stays visible without WebGL. */ });
+}
+</script>
+</body>
+</html>
