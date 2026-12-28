@@ -2,6 +2,7 @@
   <img src="mist-logo.png" alt="Mist logo: three dark fog strokes on a blue circle" width="144" />
   <h1>Mist</h1>
   <p>An Android music player project focused on fast playback and a library that stays on your device.</p>
+  <p><a href="https://pratikyelwande.github.io/Mist/"><strong>Visit the Mist website ↗</strong></a></p>
 </div>
 
 ## Project status
