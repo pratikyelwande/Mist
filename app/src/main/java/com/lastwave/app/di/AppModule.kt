@@ -1,7 +1,9 @@
 package com.lastwave.app.di
 
+import com.lastwave.app.data.travel.InternetArchiveTravelProvider
 import com.lastwave.app.data.travel.SystemTravelClock
 import com.lastwave.app.data.travel.TravelClock
+import com.lastwave.app.data.travel.TravelTransferProvider
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,4 +25,10 @@ object AppModule {
     @Provides
     @Singleton
     fun provideTravelClock(): TravelClock = SystemTravelClock
+
+    @Provides
+    @Singleton
+    fun provideTravelTransferProvider(
+        provider: InternetArchiveTravelProvider,
+    ): TravelTransferProvider = provider
 }

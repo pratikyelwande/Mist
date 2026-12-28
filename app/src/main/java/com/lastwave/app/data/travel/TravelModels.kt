@@ -59,6 +59,7 @@ enum class TravelTrackStatus {
 
 enum class TravelQualityPolicy(val label: String) {
     ORIGINAL_BEST("Original / Best available"),
+    DATA_SAVER("Data saver"),
 }
 
 @Serializable
@@ -88,6 +89,11 @@ data class TravelPreviewTrack(
     val estimatedBytes: Long,
     val status: TravelTrackStatus,
     val statusReason: String? = null,
+    val expectedChecksum: String? = null,
+    val rightsNote: String? = null,
+    val losslessUnavailable: Boolean = false,
+    val hasMultipleRenditions: Boolean = false,
+    val extension: String? = null,
 )
 
 data class TravelTripPreview(
@@ -103,12 +109,15 @@ data class TravelTripPreview(
     val freeBytes: Long,
     val safetyMarginBytes: Long,
     val storageCapBytes: Long,
+    val hasMultipleQualities: Boolean = false,
+    val losslessUnavailableCount: Int = 0,
+    val qualityPolicy: TravelQualityPolicy = TravelQualityPolicy.ORIGINAL_BEST,
 ) {
     val totalTracks: Int get() = tracks.size
     val playableNowCount: Int get() = tracks.count { it.status == TravelTrackStatus.READY }
     val fitsCap: Boolean get() = estimatedManagedBytes <= storageCapBytes
     val fitsFreeSpace: Boolean get() = freeBytes - estimatedManagedBytes >= safetyMarginBytes
-    val canStart: Boolean get() = playableNowCount > 0 && fitsCap && fitsFreeSpace
+    val canStart: Boolean get() = (playableNowCount + eligibleManagedCount) > 0 && fitsCap && fitsFreeSpace
 }
 
 data class TravelTripDetail(
@@ -118,12 +127,73 @@ data class TravelTripDetail(
     val playableNowCount: Int
         get() = tracks.count { it.isPlayableNow }
 
+    val pendingDownloadCount: Int
+        get() = tracks.count {
+            it.track.assetId != null && it.track.itemStatus == TravelTrackStatus.PENDING.name
+        }
+
+    val failedDownloadCount: Int
+        get() = tracks.count { it.track.itemStatus == TravelTrackStatus.FAILED.name }
+
+    val unavailableCount: Int
+        get() = tracks.count {
+            it.track.itemStatus == TravelTrackStatus.UNAVAILABLE.name ||
+                it.track.itemStatus == TravelTrackStatus.UNSUPPORTED.name
+        }
+
+    val keptOfflineCount: Int
+        get() = tracks.count { it.track.keptOffline || it.asset?.permanentKeep == true }
+
+    val localRefCount: Int
+        get() = tracks.count {
+            val origin = it.asset?.origin
+            origin == TravelAssetOrigin.LOCAL_REFERENCE.name ||
+                origin == TravelAssetOrigin.PERMANENT_DOWNLOAD_REF.name
+        }
+
     val totalManagedBytes: Long
         get() = tracks
             .mapNotNull { it.asset }
             .distinctBy { it.assetId }
             .filter { it.origin == TravelAssetOrigin.TRIP_OWNED.name || it.origin == TravelAssetOrigin.FIXTURE.name }
             .sumOf { it.actualBytes }
+
+    val totalExpectedTransferBytes: Long
+        get() = tracks
+            .filter { it.track.assetId != null && it.track.totalBytes != null }
+            .sumOf { it.track.totalBytes ?: 0L }
+
+    val totalDownloadedBytes: Long
+        get() = tracks
+            .filter { it.track.assetId != null && it.track.totalBytes != null }
+            .sumOf { it.track.bytesDownloaded.coerceAtMost(it.track.totalBytes ?: Long.MAX_VALUE) }
+
+    val remainingTransferBytes: Long
+        get() = tracks
+            .filter {
+                it.track.assetId != null &&
+                    (it.track.itemStatus == TravelTrackStatus.PENDING.name ||
+                        it.track.itemStatus == TravelTrackStatus.FAILED.name)
+            }
+            .sumOf { ((it.track.totalBytes ?: 0L) - it.track.bytesDownloaded).coerceAtLeast(0L) }
+
+    val transferProgressFraction: Float?
+        get() {
+            val tracked = tracks.filter {
+                it.asset?.origin == TravelAssetOrigin.TRIP_OWNED.name ||
+                    it.asset?.origin == TravelAssetOrigin.FIXTURE.name
+            }
+            if (tracked.isEmpty()) return null
+            val expected = tracked.sumOf { it.track.totalBytes ?: 0L }
+            if (expected > 0L) {
+                val done = tracked.sumOf {
+                    if (it.isPlayableNow) (it.track.totalBytes ?: it.track.bytesDownloaded)
+                    else it.track.bytesDownloaded.coerceAtMost(it.track.totalBytes ?: Long.MAX_VALUE)
+                }
+                return (done.toFloat() / expected.toFloat()).coerceIn(0f, 1f)
+            }
+            return (tracked.count { it.isPlayableNow }.toFloat() / tracked.size.toFloat()).coerceIn(0f, 1f)
+        }
 }
 
 object TravelExpiryCalculator {

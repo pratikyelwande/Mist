@@ -68,22 +68,30 @@ class TravelViewModel @Inject constructor(
         _selectedTripId.value = tripId
     }
 
-    fun loadSavedPlaylistPreview(playlistId: Long, storageCapBytes: Long = TravelRepository.DEFAULT_STORAGE_CAP_BYTES) {
+    fun loadSavedPlaylistPreview(
+        playlistId: Long,
+        storageCapBytes: Long = TravelRepository.DEFAULT_STORAGE_CAP_BYTES,
+        qualityPolicy: TravelQualityPolicy = TravelQualityPolicy.ORIGINAL_BEST,
+    ) {
         viewModelScope.launch {
             _isLoadingPreview.value = true
             try {
-                _preview.value = repository.buildPreviewForSavedPlaylist(playlistId, storageCapBytes)
+                _preview.value = repository.buildPreviewForSavedPlaylist(playlistId, storageCapBytes, qualityPolicy)
             } finally {
                 _isLoadingPreview.value = false
             }
         }
     }
 
-    fun loadOfflinePlaylistPreview(offlineId: String, storageCapBytes: Long = TravelRepository.DEFAULT_STORAGE_CAP_BYTES) {
+    fun loadOfflinePlaylistPreview(
+        offlineId: String,
+        storageCapBytes: Long = TravelRepository.DEFAULT_STORAGE_CAP_BYTES,
+        qualityPolicy: TravelQualityPolicy = TravelQualityPolicy.ORIGINAL_BEST,
+    ) {
         viewModelScope.launch {
             _isLoadingPreview.value = true
             try {
-                _preview.value = repository.buildPreviewForOfflinePlaylist(offlineId, storageCapBytes)
+                _preview.value = repository.buildPreviewForOfflinePlaylist(offlineId, storageCapBytes, qualityPolicy)
             } finally {
                 _isLoadingPreview.value = false
             }
@@ -101,6 +109,7 @@ class TravelViewModel @Inject constructor(
         endTime: LocalTime,
         wifiOnly: Boolean,
         storageCapBytes: Long,
+        qualityPolicy: TravelQualityPolicy = TravelQualityPolicy.ORIGINAL_BEST,
         onCreated: (TravelTripEntity) -> Unit,
     ) {
         val currentPreview = _preview.value ?: return
@@ -121,12 +130,16 @@ class TravelViewModel @Inject constructor(
                 name = name,
                 expiresAtMs = expiresAtMs,
                 displayTimeZoneId = zone.id,
-                qualityPolicy = TravelQualityPolicy.ORIGINAL_BEST,
+                qualityPolicy = qualityPolicy,
                 wifiOnly = wifiOnly,
                 storageCapBytes = storageCapBytes,
             )
             _preview.value = null
-            _toastMessage.value = "Trip saved (${currentPreview.playableNowCount} tracks ready offline)"
+            _toastMessage.value = if (currentPreview.eligibleManagedCount > 0) {
+                "Trip saved (${currentPreview.playableNowCount} ready, ${currentPreview.eligibleManagedCount} queued)"
+            } else {
+                "Trip saved (${currentPreview.playableNowCount} tracks ready offline)"
+            }
             onCreated(trip)
         }
     }
@@ -161,6 +174,31 @@ class TravelViewModel @Inject constructor(
             "Extended to ${TravelExpiryCalculator.formatDeadline(newExpiresAtMs, zone.id)}"
         } else {
             "Could not extend trip"
+        }
+    }
+
+    fun extendTripTo(trip: TravelTripEntity, newDate: LocalDate, newTime: LocalTime) =
+        viewModelScope.launch(NonCancellable) {
+            val zone = runCatching { ZoneId.of(trip.displayTimeZoneId) }.getOrElse { ZoneId.systemDefault() }
+            val newExpiresAtMs = TravelExpiryCalculator.computeExplicitExpiresAtMs(newDate, newTime, zone)
+            val ok = repository.extendTrip(trip.tripId, newExpiresAtMs)
+            _toastMessage.value = if (ok) {
+                "Extended to ${TravelExpiryCalculator.formatDeadline(newExpiresAtMs, zone.id)}"
+            } else {
+                "Choose a future expiry date and time"
+            }
+        }
+
+    fun retryFailedTracks(tripId: String) = viewModelScope.launch(NonCancellable) {
+        val count = repository.retryFailedTracks(tripId)
+        _toastMessage.value = if (count > 0) "Retrying $count track(s)" else "No failed tracks to retry"
+    }
+
+    fun removeEndedTrip(tripId: String) = viewModelScope.launch(NonCancellable) {
+        val removed = repository.removeEndedTrip(tripId)
+        if (removed) {
+            if (_selectedTripId.value == tripId) _selectedTripId.value = null
+            _toastMessage.value = "Removed from trip history"
         }
     }
 

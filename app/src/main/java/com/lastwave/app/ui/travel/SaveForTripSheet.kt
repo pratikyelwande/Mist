@@ -41,6 +41,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.R
 import com.lastwave.app.data.travel.TravelExpiryCalculator
+import com.lastwave.app.data.travel.TravelQualityPolicy
 import com.lastwave.app.data.travel.TravelRepository
 import java.time.Instant
 import java.time.LocalDate
@@ -77,11 +78,13 @@ fun SaveForTripSheet(
     var endTime by remember { mutableStateOf(LocalTime.of(startNow.hour, (startNow.minute / 5) * 5)) }
     var wifiOnly by remember { mutableStateOf(true) }
     var storageCapBytes by remember { mutableLongStateOf(TravelRepository.DEFAULT_STORAGE_CAP_BYTES) }
+    var qualityPolicy by remember { mutableStateOf(TravelQualityPolicy.ORIGINAL_BEST) }
+    var lossyFallbackAccepted by remember { mutableStateOf(false) }
 
-    LaunchedEffect(playlistId, offlinePlaylistId, storageCapBytes) {
+    LaunchedEffect(playlistId, offlinePlaylistId, storageCapBytes, qualityPolicy) {
         when {
-            offlinePlaylistId != null -> viewModel.loadOfflinePlaylistPreview(offlinePlaylistId, storageCapBytes)
-            playlistId != null -> viewModel.loadSavedPlaylistPreview(playlistId, storageCapBytes)
+            offlinePlaylistId != null -> viewModel.loadOfflinePlaylistPreview(offlinePlaylistId, storageCapBytes, qualityPolicy)
+            playlistId != null -> viewModel.loadSavedPlaylistPreview(playlistId, storageCapBytes, qualityPolicy)
         }
     }
 
@@ -214,13 +217,28 @@ fun SaveForTripSheet(
                 }
             }
 
-            Text(
-                text = stringResource(R.string.travel_quality_original_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
             val currentPreview = preview
+            if (currentPreview?.hasMultipleQualities == true) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TravelQualityPolicy.entries.forEach { policy ->
+                        FilterChip(
+                            selected = qualityPolicy == policy,
+                            onClick = {
+                                qualityPolicy = policy
+                                lossyFallbackAccepted = policy == TravelQualityPolicy.DATA_SAVER
+                            },
+                            label = { Text(policy.label) },
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.travel_quality_original_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             when {
                 isLoading -> Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -249,11 +267,36 @@ fun SaveForTripSheet(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (p.losslessUnavailableCount > 0 && qualityPolicy == TravelQualityPolicy.ORIGINAL_BEST) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.travel_lossless_unavailable_prompt, p.losslessUnavailableCount),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                )
+                                Switch(
+                                    checked = lossyFallbackAccepted,
+                                    onCheckedChange = { lossyFallbackAccepted = it },
+                                )
+                            }
+                        }
                         if (p.unavailableCount > 0) {
                             Text(
                                 text = stringResource(R.string.travel_phase_a_provider_note),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (!p.fitsCap) {
+                            Text(
+                                text = stringResource(R.string.travel_over_cap_warning),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
                             )
                         }
                         if (!p.fitsFreeSpace) {
@@ -266,6 +309,11 @@ fun SaveForTripSheet(
                     }
                 }
             }
+
+            val needsLossyConfirm = currentPreview != null &&
+                qualityPolicy == TravelQualityPolicy.ORIGINAL_BEST &&
+                currentPreview.losslessUnavailableCount > 0 &&
+                !lossyFallbackAccepted
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -290,10 +338,11 @@ fun SaveForTripSheet(
                             endTime = endTime,
                             wifiOnly = wifiOnly,
                             storageCapBytes = storageCapBytes,
+                            qualityPolicy = qualityPolicy,
                             onCreated = { onSaved() },
                         )
                     },
-                    enabled = preview?.canStart == true,
+                    enabled = preview?.canStart == true && !needsLossyConfirm,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(stringResource(R.string.travel_start_button))

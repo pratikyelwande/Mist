@@ -1,9 +1,15 @@
 package com.lastwave.app.ui.travel
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,24 +22,32 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PriorityHigh
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -44,11 +58,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.R
+import com.lastwave.app.data.travel.TravelCleanupSummary
 import com.lastwave.app.data.travel.TravelExpiryCalculator
+import com.lastwave.app.data.travel.TravelTrackStatus
+import com.lastwave.app.data.travel.TravelTripDetail
 import com.lastwave.app.data.travel.TravelTripEntity
 import com.lastwave.app.data.travel.TravelTripStatus
 import com.lastwave.app.data.travel.TravelTripTrackWithAsset
 import com.lastwave.app.ui.player.LocalMusicPlayer
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,11 +84,47 @@ fun TravelTripsScreen(
     val selectedDetail by viewModel.selectedTripDetail.collectAsStateWithLifecycle()
     val toast by viewModel.toastMessage.collectAsStateWithLifecycle()
 
+    var pendingConfirmAction by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    BackHandler(enabled = selectedId != null) {
+        viewModel.selectTrip(null)
+    }
+
     LaunchedEffect(toast) {
         toast?.let {
             android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show()
             viewModel.dismissToast()
         }
+    }
+
+    pendingConfirmAction?.let { (action, tripId) ->
+        val isCancel = action == "cancel"
+        AlertDialog(
+            onDismissRequest = { pendingConfirmAction = null },
+            title = {
+                Text(
+                    stringResource(
+                        if (isCancel) R.string.travel_confirm_cancel_title else R.string.travel_confirm_end_title,
+                    ),
+                )
+            },
+            text = { Text(stringResource(R.string.travel_confirm_end_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingConfirmAction = null
+                        if (isCancel) viewModel.cancelTrip(tripId) else viewModel.endTripEarly(tripId)
+                    },
+                ) {
+                    Text(stringResource(if (isCancel) R.string.recognize_cancel else R.string.travel_end_early))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingConfirmAction = null }) {
+                    Text(stringResource(R.string.travel_keep_trip))
+                }
+            },
+        )
     }
 
     Scaffold(
@@ -107,10 +164,7 @@ fun TravelTripsScreen(
         if (detail != null) {
             TripDetailContent(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                trip = detail.trip,
-                tracks = detail.tracks,
-                playableNow = detail.playableNowCount,
-                managedBytes = detail.totalManagedBytes,
+                detail = detail,
                 summary = viewModel.parseSummary(detail.trip.lastCleanupSummaryJson),
                 onPlayOffline = {
                     viewModel.playTrip(detail.trip.tripId) { label, queue ->
@@ -119,9 +173,31 @@ fun TravelTripsScreen(
                 },
                 onPause = { viewModel.pauseTrip(detail.trip.tripId) },
                 onResume = { viewModel.resumeTrip(detail.trip.tripId) },
-                onExtend = { viewModel.extendTripOneDay(detail.trip) },
-                onEndEarly = { viewModel.endTripEarly(detail.trip.tripId) },
-                onCancel = { viewModel.cancelTrip(detail.trip.tripId) },
+                onRetryFailed = { viewModel.retryFailedTracks(detail.trip.tripId) },
+                onExtendOneDay = { viewModel.extendTripOneDay(detail.trip) },
+                onExtendCustom = {
+                    val zone = runCatching { ZoneId.of(detail.trip.displayTimeZoneId) }.getOrElse { ZoneId.systemDefault() }
+                    val current = Instant.ofEpochMilli(maxOf(detail.trip.expiresAtMs, viewModel.nowMs())).atZone(zone)
+                    DatePickerDialog(
+                        context,
+                        { _, y, m, d ->
+                            val pickedDate = LocalDate.of(y, m + 1, d)
+                            TimePickerDialog(
+                                context,
+                                { _, h, min -> viewModel.extendTripTo(detail.trip, pickedDate, LocalTime.of(h, min)) },
+                                current.hour,
+                                current.minute,
+                                DateFormat.is24HourFormat(context),
+                            ).show()
+                        },
+                        current.year,
+                        current.monthValue - 1,
+                        current.dayOfMonth,
+                    ).show()
+                },
+                onEndEarly = { pendingConfirmAction = "end" to detail.trip.tripId },
+                onCancel = { pendingConfirmAction = "cancel" to detail.trip.tripId },
+                onRemoveHistory = { viewModel.removeEndedTrip(detail.trip.tripId) },
                 onKeepAllOffline = { viewModel.keepTripOffline(detail.trip.tripId) },
                 onKeepTrackOffline = { pos -> viewModel.keepTrackOffline(detail.trip.tripId, pos) },
                 onPrioritize = { pos -> viewModel.prioritizeTrack(detail.trip.tripId, pos) },
@@ -155,6 +231,7 @@ fun TravelTripsScreen(
                 items(trips, key = { it.tripId }) { trip ->
                     val deadline = TravelExpiryCalculator.formatDeadline(trip.expiresAtMs, trip.displayTimeZoneId)
                     val summary = viewModel.parseSummary(trip.lastCleanupSummaryJson)
+                    val isActive = trip.status in ACTIVE_STATUS_NAMES
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -172,12 +249,12 @@ fun TravelTripsScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).padding(end = 8.dp),
                             )
                             Text(
-                                text = trip.status,
+                                text = statusLabel(trip.status),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (trip.status == TravelTripStatus.ACTIVE.name) {
+                                color = if (isActive) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -191,11 +268,7 @@ fun TravelTripsScreen(
                         )
                         if (summary != null) {
                             Text(
-                                text = stringResource(
-                                    R.string.travel_cleanup_summary_line,
-                                    summary.removedAssets,
-                                    formatBytes(summary.freedBytes),
-                                ),
+                                text = formatSummaryLine(summary),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -208,29 +281,31 @@ fun TravelTripsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TripDetailContent(
     modifier: Modifier,
-    trip: TravelTripEntity,
-    tracks: List<TravelTripTrackWithAsset>,
-    playableNow: Int,
-    managedBytes: Long,
-    summary: com.lastwave.app.data.travel.TravelCleanupSummary?,
+    detail: TravelTripDetail,
+    summary: TravelCleanupSummary?,
     onPlayOffline: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
-    onExtend: () -> Unit,
+    onRetryFailed: () -> Unit,
+    onExtendOneDay: () -> Unit,
+    onExtendCustom: () -> Unit,
     onEndEarly: () -> Unit,
     onCancel: () -> Unit,
+    onRemoveHistory: () -> Unit,
     onKeepAllOffline: () -> Unit,
     onKeepTrackOffline: (Int) -> Unit,
     onPrioritize: (Int) -> Unit,
 ) {
-    val isActive = trip.status in setOf(
-        TravelTripStatus.PREPARING.name,
-        TravelTripStatus.ACTIVE.name,
-        TravelTripStatus.PAUSED.name,
-    )
+    val trip = detail.trip
+    val tracks = detail.tracks
+    val playableNow = detail.playableNowCount
+    val managedBytes = detail.totalManagedBytes
+    val isActive = trip.status in ACTIVE_STATUS_NAMES
+    val isEnded = trip.status == TravelTripStatus.CLEANED.name || trip.status == TravelTripStatus.CANCELLED.name
     val deadline = TravelExpiryCalculator.formatDeadline(trip.expiresAtMs, trip.displayTimeZoneId)
 
     LazyColumn(
@@ -239,44 +314,76 @@ private fun TripDetailContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "${trip.status} · $playableNow / ${tracks.size} playable offline",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = stringResource(R.string.travel_expires_at, deadline),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = "Managed storage: ${formatBytes(managedBytes)} · Wi-Fi only: ${if (trip.wifiOnly) "Yes" else "No"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (summary != null) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = "${statusLabel(trip.status)} · $playableNow / ${tracks.size} playable offline",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = stringResource(R.string.travel_expires_at, deadline),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    detail.transferProgressFraction?.let { fraction ->
+                        LinearProgressIndicator(
+                            progress = { fraction },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        val progressBits = buildList {
+                            if (detail.pendingDownloadCount > 0) add("${detail.pendingDownloadCount} queued")
+                            if (detail.failedDownloadCount > 0) add("${detail.failedDownloadCount} failed")
+                            if (detail.remainingTransferBytes > 0L) add("${formatBytes(detail.remainingTransferBytes)} remaining")
+                        }.joinToString(" · ")
+                        if (progressBits.isNotBlank()) {
+                            Text(
+                                text = progressBits,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     Text(
                         text = stringResource(
-                            R.string.travel_cleanup_summary_line,
-                            summary.removedAssets,
-                            formatBytes(summary.freedBytes),
+                            R.string.travel_storage_breakdown,
+                            formatBytes(managedBytes),
+                            detail.localRefCount,
+                            detail.keptOfflineCount,
+                            if (trip.wifiOnly) "Wi-Fi only" else "Wi-Fi or mobile",
                         ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (summary != null) {
+                        Text(
+                            text = formatSummaryLine(summary),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 if (isActive && playableNow > 0) {
                     Button(onClick = onPlayOffline, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                         Text(stringResource(R.string.travel_play_offline), modifier = Modifier.padding(start = 4.dp))
                     }
                 }
-                if (trip.status == TravelTripStatus.ACTIVE.name) {
+                if (trip.status == TravelTripStatus.ACTIVE.name || trip.status == TravelTripStatus.PREPARING.name) {
                     OutlinedButton(onClick = onPause, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(Icons.Rounded.Pause, contentDescription = null)
                         Text(stringResource(R.string.travel_pause), modifier = Modifier.padding(start = 4.dp))
@@ -286,14 +393,26 @@ private fun TripDetailContent(
                         Text(stringResource(R.string.travel_resume))
                     }
                 }
+                if (isActive && detail.failedDownloadCount > 0) {
+                    OutlinedButton(onClick = onRetryFailed, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null)
+                        Text(stringResource(R.string.travel_retry_failed), modifier = Modifier.padding(start = 4.dp))
+                    }
+                }
             }
         }
         if (isActive || trip.status == TravelTripStatus.EXPIRED.name) {
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onExtend, modifier = Modifier.heightIn(min = 48.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    OutlinedButton(onClick = onExtendOneDay, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(Icons.Rounded.Schedule, contentDescription = null)
                         Text(stringResource(R.string.travel_extend_day), modifier = Modifier.padding(start = 4.dp))
+                    }
+                    TextButton(onClick = onExtendCustom, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.travel_pick_date))
                     }
                     if (isActive) {
                         TextButton(onClick = onEndEarly, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -312,6 +431,13 @@ private fun TripDetailContent(
                     Text(stringResource(R.string.travel_keep_all_offline), modifier = Modifier.padding(start = 4.dp))
                 }
             }
+        } else if (isEnded) {
+            item {
+                TextButton(onClick = onRemoveHistory, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null)
+                    Text(stringResource(R.string.travel_remove_history), modifier = Modifier.padding(start = 4.dp))
+                }
+            }
         }
         item { HorizontalDivider() }
         items(tracks, key = { "${it.track.tripId}:${it.track.position}" }) { row ->
@@ -321,6 +447,11 @@ private fun TripDetailContent(
                 asset?.bitDepth?.let { "$it-bit" },
                 asset?.sampleRateHz?.let { "${it / 1000.0} kHz" },
             ).joinToString(" · ")
+            val byteLine = if (row.track.itemStatus == TravelTrackStatus.PENDING.name &&
+                row.track.totalBytes != null && row.track.totalBytes > 0L && row.track.bytesDownloaded > 0L
+            ) {
+                "${formatBytes(row.track.bytesDownloaded)} / ${formatBytes(row.track.totalBytes)}"
+            } else null
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -337,8 +468,10 @@ private fun TripDetailContent(
                         text = buildString {
                             append(row.track.trackArtist)
                             append(" · ")
-                            append(row.track.itemStatus)
+                            append(row.track.itemStatus.lowercase().replaceFirstChar { it.uppercase() })
+                            if (row.track.priorityRank > 0 && !row.isPlayableNow) append(" · Priority")
                             if (row.track.keptOffline || asset?.permanentKeep == true) append(" · Kept")
+                            if (byteLine != null) append(" · $byteLine")
                             if (codecLine.isNotBlank()) append(" · $codecLine")
                         },
                         style = MaterialTheme.typography.bodySmall,
@@ -354,7 +487,9 @@ private fun TripDetailContent(
                         )
                     }
                 }
-                if (isActive && !row.isPlayableNow) {
+                if (isActive && row.track.assetId != null &&
+                    (row.track.itemStatus == TravelTrackStatus.PENDING.name || row.track.itemStatus == TravelTrackStatus.FAILED.name)
+                ) {
                     IconButton(onClick = { onPrioritize(row.track.position) }) {
                         Icon(
                             Icons.Rounded.PriorityHigh,
@@ -373,4 +508,30 @@ private fun TripDetailContent(
             }
         }
     }
+}
+
+private val ACTIVE_STATUS_NAMES = setOf(
+    TravelTripStatus.PREPARING.name,
+    TravelTripStatus.ACTIVE.name,
+    TravelTripStatus.PAUSED.name,
+)
+
+@Composable
+private fun statusLabel(status: String): String = stringResource(
+    when (status) {
+        TravelTripStatus.PREPARING.name -> R.string.travel_status_preparing
+        TravelTripStatus.ACTIVE.name -> R.string.travel_status_active
+        TravelTripStatus.PAUSED.name -> R.string.travel_status_paused
+        TravelTripStatus.EXPIRED.name -> R.string.travel_status_expired
+        TravelTripStatus.CLEANED.name -> R.string.travel_status_cleaned
+        TravelTripStatus.CANCELLED.name -> R.string.travel_status_cancelled
+        else -> R.string.travel_status_active
+    },
+)
+
+@Composable
+private fun formatSummaryLine(summary: TravelCleanupSummary): String = buildString {
+    append(stringResource(R.string.travel_cleanup_summary_line, summary.removedAssets, formatBytes(summary.freedBytes)))
+    if (summary.deferredInUseAssets > 0) append(" · ${summary.deferredInUseAssets} deferred (playing)")
+    if (summary.missingAlreadyCount > 0) append(" · ${summary.missingAlreadyCount} already missing")
 }

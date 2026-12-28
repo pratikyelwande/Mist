@@ -1566,4 +1566,22 @@
     <string name="travel_keep_all_offline">Keep all offline</string>
     <string name="travel_prioritize_cd">Prioritize track</string>
     <string name="travel_keep_offline_cd">Keep track offline</string>
+    <string name="travel_transfer_channel_name">Travel Mode downloads</string>
+    <string name="travel_transfer_channel_desc">Progress for authorized offline trip downloads</string>
+    <string name="travel_transfer_preparing">Preparing offline trip…</string>
+    <string name="travel_lossless_unavailable_prompt">Lossless unavailable for %1$d track(s). Allow lossy download?</string>
+    <string name="travel_over_cap_warning">Estimated download size exceeds the selected storage cap.</string>
+    <string name="travel_storage_breakdown">Managed: %1$s · Local refs: %2$d · Kept: %3$d · %4$s</string>
+    <string name="travel_retry_failed">Retry failed</string>
+    <string name="travel_confirm_end_title">End trip early?</string>
+    <string name="travel_confirm_cancel_title">Cancel trip?</string>
+    <string name="travel_confirm_end_body">Managed trip copies not marked Keep offline will be removed. Your original local files and permanent downloads stay untouched.</string>
+    <string name="travel_keep_trip">Keep trip</string>
+    <string name="travel_remove_history">Remove from history</string>
+    <string name="travel_status_preparing">Downloading</string>
+    <string name="travel_status_active">Active</string>
+    <string name="travel_status_paused">Paused</string>
+    <string name="travel_status_expired">Expired</string>
+    <string name="travel_status_cleaned">Cleaned</string>
+    <string name="travel_status_cancelled">Cancelled</string>
 </resources>

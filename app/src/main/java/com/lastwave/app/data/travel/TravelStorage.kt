@@ -75,9 +75,8 @@ class TravelStorage @Inject constructor(
     /** Copies an original fixture or test file into `filesDir/travel_media/` via `.part` staging. */
     fun copyIntoManagedStorage(source: File, assetId: String, extension: String): File? {
         if (!source.isFile || source.length() < MIN_AUDIO_BYTES) return null
-        val safeExt = extension.trim().lowercase().removePrefix(".").ifBlank { "bin" }
-        val target = File(managedDir, "$assetId.$safeExt")
-        val part = File(managedDir, "$assetId.$safeExt.part")
+        val target = targetFileFor(assetId, extension)
+        val part = partialFileFor(assetId, extension)
         return runCatching {
             source.inputStream().use { input ->
                 part.outputStream().use { output -> input.copyTo(output) }
@@ -88,6 +87,20 @@ class TravelStorage @Inject constructor(
             }
         }.onFailure { part.delete() }.getOrNull()
     }
+
+    fun safeExtension(extension: String?): String =
+        extension.orEmpty()
+            .trim()
+            .lowercase()
+            .removePrefix(".")
+            .filter(Char::isLetterOrDigit)
+            .ifBlank { "bin" }
+
+    fun targetFileFor(assetId: String, extension: String?): File =
+        File(managedDir, "$assetId.${safeExtension(extension)}")
+
+    fun partialFileFor(assetId: String, extension: String?): File =
+        File(managedDir, "$assetId.${safeExtension(extension)}.part")
 
     fun probeLocalAudio(uriOrPath: String): AudioProbeResult? {
         val (sizeBytes, readable) = inspectSizeAndReadability(uriOrPath)
@@ -175,8 +188,26 @@ class TravelStorage @Inject constructor(
         }
     }.getOrNull()
 
-    fun sha256Hex(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
+    fun sha256Hex(file: File): String = digestHex(file, "SHA-256")
+
+    fun sha1Hex(file: File): String = digestHex(file, "SHA-1")
+
+    /**
+     * Verifies either a plain SHA-256 hex digest or a `"sha1:<hex>"` spec.
+     * Returns `true` when no expected checksum was supplied by the provider.
+     */
+    fun verifyChecksum(file: File, expectedSpec: String?): Boolean {
+        val raw = expectedSpec?.trim().orEmpty()
+        if (raw.isEmpty()) return true
+        return if (raw.startsWith("sha1:", ignoreCase = true)) {
+            sha1Hex(file).equals(raw.substringAfter(':').trim(), ignoreCase = true)
+        } else {
+            sha256Hex(file).equals(raw, ignoreCase = true)
+        }
+    }
+
+    private fun digestHex(file: File, algorithm: String): String {
+        val digest = MessageDigest.getInstance(algorithm)
         file.inputStream().use { input ->
             val buf = ByteArray(8192)
             while (true) {

@@ -30,6 +30,17 @@ interface TravelDao {
     @Query("SELECT * FROM travel_trip_tracks WHERE tripId = :tripId ORDER BY position ASC")
     suspend fun getTripTracksWithAssets(tripId: String): List<TravelTripTrackWithAsset>
 
+    @Transaction
+    @Query(
+        """SELECT * FROM travel_trip_tracks
+           WHERE tripId = :tripId AND assetId IS NOT NULL AND itemStatus = 'PENDING'
+           ORDER BY priorityRank DESC, position ASC""",
+    )
+    suspend fun getPendingTracksByPriority(tripId: String): List<TravelTripTrackWithAsset>
+
+    @Query("SELECT DISTINCT tripId FROM travel_trip_tracks WHERE assetId = :assetId")
+    suspend fun getTripIdsForAsset(assetId: String): List<String>
+
     @Query("SELECT * FROM travel_trips WHERE status IN ('PREPARING', 'ACTIVE', 'PAUSED') AND expiresAtMs <= :nowMs")
     suspend fun getTripsDueForExpiry(nowMs: Long): List<TravelTripEntity>
 
@@ -83,6 +94,47 @@ interface TravelDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAssetIfAbsent(asset: TravelAssetEntity): Long
 
+    @Query(
+        """UPDATE travel_assets
+           SET origin = :origin,
+               providerId = :providerId,
+               localUriOrPath = :localUriOrPath,
+               partialPath = :partialPath,
+               mimeType = :mimeType,
+               codec = :codec,
+               bitDepth = :bitDepth,
+               sampleRateHz = :sampleRateHz,
+               expectedBytes = :expectedBytes,
+               actualBytes = :actualBytes,
+               sha256 = :sha256,
+               rightsNote = :rightsNote,
+               permanentKeep = :permanentKeep,
+               state = :state,
+               createdAtMs = :createdAtMs,
+               lastVerifiedAtMs = :lastVerifiedAtMs,
+               deletePending = 0
+           WHERE assetId = :assetId""",
+    )
+    suspend fun resetAssetForReuse(
+        assetId: String,
+        origin: String,
+        providerId: String,
+        localUriOrPath: String,
+        partialPath: String?,
+        mimeType: String?,
+        codec: String?,
+        bitDepth: Int?,
+        sampleRateHz: Int?,
+        expectedBytes: Long?,
+        actualBytes: Long,
+        sha256: String?,
+        rightsNote: String?,
+        permanentKeep: Boolean,
+        state: String,
+        createdAtMs: Long,
+        lastVerifiedAtMs: Long?,
+    )
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTripTracks(tracks: List<TravelTripTrackEntity>)
 
@@ -110,6 +162,87 @@ interface TravelDao {
     @Query("UPDATE travel_assets SET state = 'READY', actualBytes = :actualBytes, lastVerifiedAtMs = :verifiedAtMs, partialPath = NULL WHERE assetId = :assetId")
     suspend fun markAssetReady(assetId: String, actualBytes: Long, verifiedAtMs: Long)
 
+    @Query(
+        """UPDATE travel_assets
+           SET state = :state,
+               partialPath = :partialPath,
+               expectedBytes = COALESCE(:expectedBytes, expectedBytes),
+               actualBytes = :actualBytes
+           WHERE assetId = :assetId""",
+    )
+    suspend fun updateAssetTransferProgress(
+        assetId: String,
+        state: String,
+        partialPath: String?,
+        expectedBytes: Long?,
+        actualBytes: Long,
+    )
+
+    @Query(
+        """UPDATE travel_assets
+           SET state = 'READY',
+               localUriOrPath = :localUriOrPath,
+               partialPath = NULL,
+               actualBytes = :actualBytes,
+               sha256 = COALESCE(:sha256, sha256),
+               mimeType = COALESCE(:mimeType, mimeType),
+               codec = COALESCE(:codec, codec),
+               bitDepth = COALESCE(:bitDepth, bitDepth),
+               sampleRateHz = COALESCE(:sampleRateHz, sampleRateHz),
+               lastVerifiedAtMs = :verifiedAtMs,
+               deletePending = 0
+           WHERE assetId = :assetId""",
+    )
+    suspend fun promoteAssetReady(
+        assetId: String,
+        localUriOrPath: String,
+        actualBytes: Long,
+        sha256: String?,
+        mimeType: String?,
+        codec: String?,
+        bitDepth: Int?,
+        sampleRateHz: Int?,
+        verifiedAtMs: Long,
+    )
+
+    @Query(
+        """UPDATE travel_trip_tracks
+           SET itemStatus = :status,
+               failureReason = :failureReason,
+               bytesDownloaded = :bytesDownloaded,
+               totalBytes = COALESCE(:totalBytes, totalBytes)
+           WHERE tripId = :tripId AND position = :position""",
+    )
+    suspend fun updateTrackTransferState(
+        tripId: String,
+        position: Int,
+        status: String,
+        failureReason: String?,
+        bytesDownloaded: Long,
+        totalBytes: Long?,
+    )
+
+    @Query(
+        """UPDATE travel_trip_tracks
+           SET itemStatus = 'PENDING', failureReason = NULL
+           WHERE tripId = :tripId AND itemStatus = 'FAILED' AND assetId IS NOT NULL""",
+    )
+    suspend fun resetFailedTracksToPending(tripId: String): Int
+
+    @Query(
+        """UPDATE travel_assets
+           SET state = 'PENDING', deletePending = 0
+           WHERE state = 'FAILED'
+             AND assetId IN (SELECT assetId FROM travel_trip_tracks WHERE tripId = :tripId AND assetId IS NOT NULL)""",
+    )
+    suspend fun resetFailedAssetsForTrip(tripId: String)
+
+    @Query("SELECT COUNT(*) FROM travel_trip_tracks WHERE tripId = :tripId AND itemStatus = 'PENDING' AND assetId IS NOT NULL")
+    suspend fun countPendingManagedTracks(tripId: String): Int
+
+    @Query("DELETE FROM travel_trips WHERE tripId = :tripId")
+    suspend fun deleteTripById(tripId: String)
+
     @Query("UPDATE travel_trip_tracks SET keptOffline = 1 WHERE tripId = :tripId AND position = :position")
     suspend fun markTrackKeptOffline(tripId: String, position: Int)
 
@@ -130,12 +263,40 @@ interface TravelDao {
         trip: TravelTripEntity,
         assets: List<TravelAssetEntity>,
         tracks: List<TravelTripTrackEntity>,
+        reusedAssets: List<TravelAssetEntity> = emptyList(),
     ) {
         insertTrip(trip)
         for (asset in assets) {
             insertAssetIfAbsent(asset)
         }
+        for (asset in reusedAssets) {
+            resetAssetForReuse(
+                assetId = asset.assetId,
+                origin = asset.origin,
+                providerId = asset.providerId,
+                localUriOrPath = asset.localUriOrPath,
+                partialPath = asset.partialPath,
+                mimeType = asset.mimeType,
+                codec = asset.codec,
+                bitDepth = asset.bitDepth,
+                sampleRateHz = asset.sampleRateHz,
+                expectedBytes = asset.expectedBytes,
+                actualBytes = asset.actualBytes,
+                sha256 = asset.sha256,
+                rightsNote = asset.rightsNote,
+                permanentKeep = asset.permanentKeep,
+                state = asset.state,
+                createdAtMs = asset.createdAtMs,
+                lastVerifiedAtMs = asset.lastVerifiedAtMs,
+            )
+        }
         insertTripTracks(tracks)
+    }
+
+    @Transaction
+    suspend fun retryFailedForTripTx(tripId: String): Int {
+        resetFailedAssetsForTrip(tripId)
+        return resetFailedTracksToPending(tripId)
     }
 
     @Transaction

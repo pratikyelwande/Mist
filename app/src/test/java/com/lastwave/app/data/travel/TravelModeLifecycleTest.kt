@@ -38,6 +38,8 @@ class TravelModeLifecycleTest {
     private lateinit var db: AppDatabase
     private lateinit var storage: TravelStorage
     private lateinit var scheduler: TravelExpiryScheduler
+    private lateinit var transferProvider: TravelTransferProvider
+    private lateinit var transferScheduler: TravelTransferScheduler
     private lateinit var playlistRepo: PlaylistRepository
     private lateinit var offlineRepo: LocalOfflineRepository
     private lateinit var reconciler: TravelExpiryReconciler
@@ -60,6 +62,9 @@ class TravelModeLifecycleTest {
         storage = TravelStorage(context)
         storage.managedDir.listFiles()?.forEach { it.deleteRecursively() }
         scheduler = mockk(relaxed = true)
+        transferProvider = mockk(relaxed = true)
+        coEvery { transferProvider.resolveOffer(any()) } returns null
+        transferScheduler = mockk(relaxed = true)
         playlistRepo = mockk(relaxed = true)
         offlineRepo = mockk(relaxed = true)
         coEvery { offlineRepo.awaitLoaded() } returns Unit
@@ -73,6 +78,8 @@ class TravelModeLifecycleTest {
             downloadedTrackDao = db.downloadedTrackDao(),
             reconciler = reconciler,
             scheduler = scheduler,
+            transferProvider = transferProvider,
+            transferScheduler = transferScheduler,
             clock = fakeClock,
         )
     }
@@ -326,5 +333,67 @@ class TravelModeLifecycleTest {
         }
         assertThat(tables).containsAtLeast("travel_trips", "travel_assets", "travel_trip_tracks")
         helper.close()
+    }
+
+    @Test
+    fun perTripCleanupSummary_doesNotOverwriteEarlierCleanedTrip() = runTest {
+        val fileA = createDummyAudio("trip_a.flac", bytes = 8000)
+        val fileB = createDummyAudio("trip_b.flac", bytes = 2048)
+
+        val tripA = repository.createTripFromManagedFixtures(
+            name = "Trip A",
+            fixtures = listOf(Triple("A", "Artist", fileA)),
+            expiresAtMs = fakeNowMs + 10_000L,
+            displayTimeZoneId = zone.id,
+        )
+        val tripB = repository.createTripFromManagedFixtures(
+            name = "Trip B",
+            fixtures = listOf(Triple("B", "Artist", fileB)),
+            expiresAtMs = fakeNowMs + 50_000L,
+            displayTimeZoneId = zone.id,
+        )
+
+        fakeNowMs += 15_000L
+        reconciler.reconcileNow(scheduleNext = false)
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        val summaryAAfterFirst = json.decodeFromString<TravelCleanupSummary>(
+            db.travelDao().getTripById(tripA.tripId)!!.lastCleanupSummaryJson!!,
+        )
+        assertThat(summaryAAfterFirst.freedBytes).isEqualTo(8000L)
+
+        fakeNowMs += 50_000L
+        reconciler.reconcileNow(scheduleNext = false)
+        val summaryAAfterSecond = json.decodeFromString<TravelCleanupSummary>(
+            db.travelDao().getTripById(tripA.tripId)!!.lastCleanupSummaryJson!!,
+        )
+        val summaryB = json.decodeFromString<TravelCleanupSummary>(
+            db.travelDao().getTripById(tripB.tripId)!!.lastCleanupSummaryJson!!,
+        )
+        assertThat(summaryAAfterSecond.freedBytes).isEqualTo(8000L)
+        assertThat(summaryB.freedBytes).isEqualTo(2048L)
+    }
+
+    @Test
+    fun reSavingPreviouslyDeletedFixtureKey_restoresAssetCleanly() = runTest {
+        val fixture = createDummyAudio("repeat.flac", bytes = 4096)
+        val first = repository.createTripFromManagedFixtures(
+            name = "First",
+            fixtures = listOf(Triple("Repeat", "Artist", fixture)),
+            expiresAtMs = fakeNowMs + 10_000L,
+            displayTimeZoneId = zone.id,
+        )
+        fakeNowMs += 20_000L
+        reconciler.reconcileNow(scheduleNext = false)
+        assertThat(db.travelDao().getTripById(first.tripId)?.status).isEqualTo(TravelTripStatus.CLEANED.name)
+
+        val second = repository.createTripFromManagedFixtures(
+            name = "Second",
+            fixtures = listOf(Triple("Repeat", "Artist", fixture)),
+            expiresAtMs = fakeNowMs + 20_000L,
+            displayTimeZoneId = zone.id,
+        )
+        val queue = repository.buildPlayableQueue(second.tripId)
+        assertThat(queue).hasSize(1)
+        assertThat(File(queue.first().playbackUrl!!).exists()).isTrue()
     }
 }
