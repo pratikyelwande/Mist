@@ -1,69 +1,27 @@
-# Contributing to LastWave
+# Contributing to Mist
 
-Thank you for your interest in contributing to LastWave. This document outlines the development workflow, code standards, and submission guidelines.
+Thanks for helping make Mist better. [Pratik Yelwande](https://github.com/pratikyelwande) maintains this repository. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Code of Conduct
+## Open an issue
 
-All contributors are expected to adhere to the [Code of Conduct](CODE_OF_CONDUCT.md). Please report unacceptable behavior to maintainers.
+Use [Mist’s issue forms](https://github.com/pratikyelwande/Mist/issues/new/choose) for bug reports and feature ideas. Search for an existing issue first. For vulnerabilities, use the [Security Policy](SECURITY.md) instead. Don’t post cookies, tokens, or account details.
 
-## Getting Started
+## Build and test on Android
 
-### Prerequisites
-* Android Studio Ladybug or newer
-* JDK 17 (Temurin recommended)
-* Android SDK (API 35) & NDK 26+
-* Git
+1. Fork `pratikyelwande/Mist`, clone your fork, and start a feature branch from Mist’s `dev`.
+2. Use the repository’s Gradle wrapper. Install a JDK 25 for the Gradle daemon, Android SDK API 37, CMake 3.22.1, and the NDK version selected by the Android Gradle plugin. The unit-test launcher defaults to Java 17 unless `TEST_JAVA_VERSION` is set. Set your SDK path locally rather than committing `local.properties`.
+3. On an ARM64 Android device, build the debug APK with:
 
-### Cloning the Repository
-```bash
-git clone https://github.com/Clash-Projects/LastWave-native.git
-cd LastWave-native
-```
+   ```sh
+   ./gradlew :app:assembleDebug -PtargetAbis=arm64-v8a
+   ```
 
-### Community & Questions
-For real-time development discussion and support:
-* Telegram Channel: https://t.me/clashprojects
-* Discussion Group: https://t.me/clashdiscussion
+   Use the ABI of your device or emulator. The debug APK is generated under `app/build/outputs/apk/debug/`.
+4. Run relevant checks, such as `./gradlew :app:testDebugUnitTest :app:lintDebug`. For UI and playback changes, include the Android version and what you verified on a device or emulator. Don’t claim checks you didn’t run.
 
-### Local Configuration
-Copy `.env.example` to `.env` to supply build-time environment properties:
-```bash
-cp .env.example .env
-```
+## Pull requests
 
-## Architecture Overview
-
-LastWave is built using modern Android architecture patterns:
-* **UI Layer:** Jetpack Compose, Material 3, Navigation Compose.
-* **Audio Engine:** ExoPlayer / Media3 with Jellyfin FFmpeg software decoders and custom C++ DSP processing (`AudioEngine.cpp`).
-* **Dependency Injection:** Dagger Hilt.
-* **Storage & Caching:** Room Database, DataStore Preferences.
-* **Networking:** Retrofit, OkHttp 4, Kotlinx Serialization.
-
-## Development Guidelines
-
-### Branching Strategy
-* `main` contains the latest stable development code.
-* Create feature or bugfix branches from `main` using descriptive names:
-  * `feat/your-feature-name`
-  * `fix/issue-description`
-
-### Code Style & Quality
-* Follow official Kotlin coding conventions and Android Architecture recommendations.
-* Keep composables focused, stateless where possible, and extract complex state into ViewModels.
-* Ensure all native C++ code respects 16KB memory page alignment constraints for Android 15+.
-* Avoid embedding hardcoded API secrets or URLs directly in source files.
-
-### Testing
-Run local unit tests before opening a pull request:
-```bash
-./gradlew testDebugUnitTest
-```
-
-## Submitting a Pull Request
-
-1. Push your branch to your fork.
-2. Open a Pull Request against the `main` branch.
-3. Provide a concise summary of changes, problem analysis, and testing steps in the PR description.
-4. Ensure continuous integration checks pass.
-5. Address reviewer feedback promptly.
+- Open contributor PRs into **`dev`**, not `main`. The maintainer uses `main` for stable project updates and releases.
+- Keep changes focused. In the PR, explain the problem, the change, and what you tested. Link the issue if there is one and add screenshots for UI changes.
+- Never commit release keys, secrets, private logs, or media you don’t have permission to distribute. Keep existing license and attribution notices.
+- A maintainer reviews outside contributions before merging. Automated review is guidance, not approval.

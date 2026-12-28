@@ -1,4 +1,4 @@
-# Contributor Covenant Code of Conduct
+# Mist Code of Conduct
 
 ## Our Pledge
 
@@ -59,9 +59,7 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the project maintainers via the Telegram channel at
-https://t.me/clashprojects or community group at https://t.me/clashdiscussion.
-All reports will be reviewed and investigated promptly and fairly.
+reported using [GitHub’s abuse reporting tools](https://docs.github.com/en/support/reporting-abuse-or-spam) where applicable. For project moderation, contact [Mist’s maintainer](https://github.com/pratikyelwande) through an available private channel. Don’t post sensitive reports in public issues.
 
 All community leaders are obligated to respect the privacy and security of the
 reporter of any incident.

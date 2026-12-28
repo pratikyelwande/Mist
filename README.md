@@ -1,29 +1,35 @@
 <div align="center">
-  <img src="mist-logo.png" alt="Mist logo: three dark fog strokes on a blue circle" width="144" />
+  <img src="mist-logo.png" alt="Mist logo" width="144" />
   <h1>Mist</h1>
-  <p>An Android music player project focused on fast playback and a library that stays on your device.</p>
-  <p><a href="https://pratikyelwande.github.io/Mist/"><strong>Visit the Mist website ↗</strong></a></p>
+  <p>A streaming-first, open-source music player for Android.</p>
+  <p><a href="https://pratikyelwande.github.io/Mist/"><strong>Visit the Mist website ↗</strong></a> · <a href="https://github.com/pratikyelwande/Mist/issues">Report an issue</a></p>
 </div>
 
-## Project status
+## About Mist
 
-Mist is in planning. This repository currently contains the project documentation and logo, not a buildable Android app. There is no APK yet.
+Mist is an independent Android project maintained by [Pratik Yelwande](https://github.com/pratikyelwande). It’s designed around fast online listening, an easy-to-control queue, and clear feedback when a track can’t play. Local playback is optional. Mist doesn’t run its own music-hosting backend or require a Mist account.
 
-## What we're building
+**Status:** In development. Android source is available. See [Mist Releases](https://github.com/pratikyelwande/Mist/releases) for any published builds. Roadmap items aren’t release promises.
 
-- A native Android app using Kotlin, Jetpack Compose, and Media3.
-- Local music playback, including FLAC, with the actual source quality displayed when known.
-- On-device discovery based on likes, replays, and skips, with Marathi, Hindi, and English listening in mind.
-- No Mist-hosted backend. GitHub is for source code and future releases, not for hosting music.
-- Optional online playback only after we verify an authorized provider. A commercial catalog and online lossless streaming are not part of the initial setup.
+## Roadmap
 
-## Development roadmap
+- Reduce the time from tapping a track to hearing audio.
+- Make queue, background playback, and lock-screen controls reliable.
+- Improve discovery across Marathi, Hindi, and English music.
+- Make Travel Mode clear about what’s already available offline and when trip copies expire. Batch streaming downloads aren’t part of the current scope unless a provider supports and permits them.
 
-1. Verify a clean upstream build and measure app launch and tap-to-audio on a physical Android device.
-2. Give Mist its own Android application ID and branding so it can install alongside LastWave.
-3. Validate local playback, queue restore, and background playback.
-4. Add on-device discovery and publish the first Android release after testing.
+## Build and contribute
 
-## Credits and licensing
+Mist uses Kotlin, Jetpack Compose, and Media3. See [Contributing](CONTRIBUTING.md) for Android setup, local checks, and contributor PRs into `dev`. See the [Code of Conduct](CODE_OF_CONDUCT.md) and [Security Policy](SECURITY.md) before reporting concerns.
 
-Mist plans to build on [LastWave Native](https://github.com/Clash-Projects/LastWave-Native) by [Clash Projects](https://github.com/Clash-Projects) and its contributors. LastWave Native is distributed under [GPL-3.0](https://github.com/Clash-Projects/LastWave-Native/blob/main/LICENSE). When upstream code is imported, its license and attribution will be retained. Mist is an independent project and is not an official LastWave release.
+## Disclaimer
+
+Mist is an independent, open-source Android music player developed for educational and research purposes.
+
+- **No affiliation:** Mist isn’t sponsored, endorsed, or operated by Google LLC, YouTube, YouTube Music, Spotify, Apple Inc., Last.fm, or their affiliates.
+- **Content delivery:** Mist does not operate a music catalog, host songs on a project server, or distribute music in this repository. Availability depends on the source, and use remains subject to applicable law and provider terms. Offline saving should only be used where permitted.
+- **Trademarks:** Product names, logos, and trademarks belong to their respective owners. References identify their respective services and do not imply endorsement.
+
+## Credits and license
+
+Mist is based on [LastWave Native](https://github.com/Clash-Projects/LastWave-Native) by Clash Projects and its contributors. Mist is an independent project, not an official upstream release. See [upstream credits and third-party acknowledgments](docs/credits.md) and the [GPL-3.0 license](LICENSE).
