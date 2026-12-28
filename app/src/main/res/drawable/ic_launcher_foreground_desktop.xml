@@ -1,0 +1,4 @@
+<!-- Center the Fog Badge strokes within the adaptive icon mask. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_launcher_logo_desktop"
+    android:inset="16.67%" />

@@ -1,0 +1,11 @@
+<resources>
+    <!-- API 24–25 use a circular badge. API 26+ uses the adaptive mipmaps. -->
+    <item type="mipmap" name="ic_launcher">@drawable/ic_launcher_legacy</item>
+    <item type="mipmap" name="ic_launcher_round">@drawable/ic_launcher_legacy</item>
+    <item type="mipmap" name="ic_launcher_desktop">@drawable/ic_launcher_legacy_desktop</item>
+    <item type="mipmap" name="ic_launcher_round_desktop">@drawable/ic_launcher_legacy_desktop</item>
+    <item type="mipmap" name="ic_launcher_black">@drawable/ic_launcher_legacy_black</item>
+    <item type="mipmap" name="ic_launcher_round_black">@drawable/ic_launcher_legacy_black</item>
+    <item type="mipmap" name="ic_launcher_white">@drawable/ic_launcher_legacy_white</item>
+    <item type="mipmap" name="ic_launcher_round_white">@drawable/ic_launcher_legacy_white</item>
+</resources>
