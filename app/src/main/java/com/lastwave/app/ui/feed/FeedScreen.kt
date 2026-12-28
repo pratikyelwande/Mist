@@ -251,12 +251,33 @@ fun FeedScreen(
     val hasFeedContent = state.isChipActive || state.feedData.hasContent
     val showSynthetic = !state.isChipActive
     val listState = rememberLazyListState()
+    val quickPicksListState = rememberLazyListState()
+    var quickPicksResetVersion by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var lastFeedTapMillis by remember { mutableLongStateOf(0L) }
     var isFeedTapRefreshing by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.isRefreshing) {
-        if (!state.isRefreshing) {
+        if (state.isRefreshing) {
+            quickPicksResetVersion++
+        } else {
             isFeedTapRefreshing = false
+            // Re-align once refresh settles too in case data updated or the start animation was interrupted.
+            if (quickPicksResetVersion > 0) {
+                quickPicksResetVersion++
+            }
+        }
+    }
+
+    // Track reset separately so refresh completion re-aligns to start if needed without leaving it stuck mid-scroll.
+    LaunchedEffect(quickPicksResetVersion) {
+        if (quickPicksResetVersion > 0 &&
+            (quickPicksListState.firstVisibleItemIndex != 0 || quickPicksListState.firstVisibleItemScrollOffset != 0)
+        ) {
+            if (quickPicksListState.layoutInfo.visibleItemsInfo.isNotEmpty()) {
+                quickPicksListState.animateScrollToItem(0)
+            } else {
+                quickPicksListState.scrollToItem(0)
+            }
         }
     }
 
@@ -1003,6 +1024,7 @@ fun FeedScreen(
                                                 onPlay = { viewModel.playTrack(track, "Quick Picks") },
                                             )
                                         },
+                                        listState = quickPicksListState,
                                     )
                                 }
                             }
