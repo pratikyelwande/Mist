@@ -9442,7 +9442,6 @@ SPLcom/lastwave/app/data/local/MiscSettings;->getCrossfadeSeconds()I
 SPLcom/lastwave/app/data/local/MiscSettings;->getDownloadFolder()Ljava/lang/String;
 SPLcom/lastwave/app/data/local/MiscSettings;->getDynamicNowPlayingEnabled()Z
 SPLcom/lastwave/app/data/local/MiscSettings;->getEnabledHttpAddons()Ljava/util/List;
-SPLcom/lastwave/app/data/local/MiscSettings;->getHasDismissedJoinSupportPrompt()Z
 SPLcom/lastwave/app/data/local/MiscSettings;->getHiResStart()Lcom/lastwave/app/data/local/HiResStart;
 SPLcom/lastwave/app/data/local/MiscSettings;->getHiddenHomeSections()Ljava/util/Set;
 SPLcom/lastwave/app/data/local/MiscSettings;->getHomeSectionsOrder()Ljava/util/List;
@@ -9552,7 +9551,6 @@ SPLcom/lastwave/app/data/local/SettingsPreferences$Keys;->getDOWNLOAD_STRUCTURE(
 SPLcom/lastwave/app/data/local/SettingsPreferences$Keys;->getDOWNLOAD_TREE_URI()Landroidx/datastore/preferences/core/Preferences$Key;
 SPLcom/lastwave/app/data/local/SettingsPreferences$Keys;->getDYNAMIC_NOW_PLAYING()Landroidx/datastore/preferences/core/Preferences$Key;
 SPLcom/lastwave/app/data/local/SettingsPreferences$Keys;->getFLUID_BEAT_SYNC_ENABLED()Landroidx/datastore/preferences/core/Preferences$Key;
-SPLcom/lastwave/app/data/local/SettingsPreferences$Keys;->getHAS_DISMISSED_JOIN_SUPPORT_PROMPT()Landroidx/datastore/preferences/core/Preferences$Key;
 SPLcom/lastwave/app/data/local/SettingsPreferences$Keys;->getHIDDEN_HOME_SECTIONS()Landroidx/datastore/preferences/core/Preferences$Key;
 SPLcom/lastwave/app/data/local/SettingsPreferences$Keys;->getHI_RES_START()Landroidx/datastore/preferences/core/Preferences$Key;
 SPLcom/lastwave/app/data/local/SettingsPreferences$Keys;->getHOME_SECTIONS_ORDER()Landroidx/datastore/preferences/core/Preferences$Key;

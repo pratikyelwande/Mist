@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">Logo alb cu linii de benzi negre</string>
     <string name="app_icon_black">Negru Obsidian</string>
     <string name="app_icon_black_sub">Logo negru cu linii de benzi albe</string>
-    <string name="settings_lastwave_theme">Tema semnături LastWave</string>
+    <string name="settings_lastwave_theme">Tema semnături Mist</string>
     <string name="settings_lastwave_theme_sub">Paletă pentru logo-ul Bespoke • Electric Lime &amp; Teal Obsidian</string>
     <string name="settings_amoled">Mod AMOLED</string>
     <string name="settings_amoled_sub">Fundal negru pur (doar modul Arc)</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">Restaurează</string>
     <string name="settings_restore_sub">Încarcă o copie de rezervă sau o listă de redare JSON</string>
     <string name="settings_section_about">Despre</string>
-    <string name="settings_updates_support">Actualizări &amp; Suport</string>
-    <string name="settings_more_from_us">Mai multe de la noi</string>
     <string name="settings_diagnostics">Diagnosticare export</string>
     <string name="settings_diagnostics_sub">Distribuie jurnalele pentru depanare</string>
     <string name="settings_check_updates">Verifică pentru actualizări</string>
     <string name="settings_source_code">Cod sursă</string>
-    <string name="about_made_by">Făcut de echipa LastWave</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">Anulează</string>
     <string name="common_done">Terminat</string>
@@ -717,7 +714,7 @@
     <string name="menu_start_mix_short">Începe un amestec</string>
     <string name="menu_audio_details">Detalii audio</string>
     <string name="menu_cast_short">Transmite</string>
-    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="settings_jam_title">Jam</string>
     <string name="settings_jam_sub">Ascultă împreună în timp real \u2022 Gazdă sau alătură-te cu codul</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Cele mai noi</string>
@@ -1043,11 +1040,6 @@
     <string name="set_discord_paused_title">Arată când este oprit</string>
     <string name="set_discord_paused_on">Pe un card întrerupt rămâne până la 10 minute</string>
     <string name="set_discord_paused_off">Opriți • cardul se curăță imediat ce întrerupeți</string>
-    <string name="set_tg_sub">Alătură-te @ciocnire pe Telegram</string>
-    <string name="set_discord_support">Asistență Discord</string>
-    <string name="set_discord_support_sub">Alătură-te comunității noastre Discord</string>
-    <string name="set_more_apps_sub">Alătură-te @MaterialYouApp pe Telegram</string>
-    <string name="toast_no_browser_tg">Nu este disponibil niciun browser compatibil sau Telegram</string>
     <string name="toast_no_browser">Nu este disponibil niciun browser compatibil</string>
     <string name="toast_no_browser_plain">Nu este disponibil niciun browser</string>
     <string name="toast_no_browser_lfm">Niciun browser disponibil pentru a conecta Last.fm</string>
@@ -1314,7 +1306,7 @@
     <string name="lyshare_color_white">Alb</string>
     <string name="lyshare_color_black">Negru</string>
     <string name="lyshare_color_accent">Accent</string>
-    <string name="lyshare_color_brand">Limita LastWave</string>
+    <string name="lyshare_color_brand">Limita Mist</string>
     <string name="lyshare_accessibility_line_selected">Selectat, linia %1$d din %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Linia %1$d din %2$d</string>
     <!-- Remaining screen strings -->

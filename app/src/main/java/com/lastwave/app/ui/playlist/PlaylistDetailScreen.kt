@@ -67,6 +67,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Luggage
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
@@ -198,6 +199,7 @@ fun PlaylistDetailScreen(
     val haptic = LocalHapticFeedback.current
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
     val playbackState by musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
+    var saveForTripOpen by remember { mutableStateOf(false) }
 
     // M3U8 export goes through the system document picker so the user picks
     // where the file lands; prepareM3u8Export supplies the suggested name.
@@ -229,6 +231,16 @@ fun PlaylistDetailScreen(
         }
     }
     val playlist = currentFound ?: cachedPlaylist
+
+    if (saveForTripOpen && playlist != null) {
+        com.lastwave.app.ui.travel.SaveForTripSheet(
+            playlistId = if (initialOfflinePlaylistId == null) playlistId else null,
+            offlinePlaylistId = initialOfflinePlaylistId,
+            initialTitle = playlist.title,
+            onDismiss = { saveForTripOpen = false },
+            onSaved = { saveForTripOpen = false },
+        )
+    }
 
     if (playlist == null) {
         if (state.isDetailLoading) {
@@ -1141,6 +1153,15 @@ fun PlaylistDetailScreen(
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                                     viewModel.downloadPlaylist(playlistId)
+                                    overflowMenuOpen = false
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.travel_save_for_trip)) },
+                                leadingIcon = { Icon(Icons.Rounded.Luggage, contentDescription = null) },
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                    saveForTripOpen = true
                                     overflowMenuOpen = false
                                 },
                             )

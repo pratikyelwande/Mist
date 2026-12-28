@@ -115,8 +115,8 @@
     <string name="app_icon_white_sub">White logo with black strip lines</string>
     <string name="app_icon_black">Obsidian Black</string>
     <string name="app_icon_black_sub">Black logo with white strip lines</string>
-    <string name="settings_lastwave_theme">LastWave Signature Theme</string>
-    <string name="settings_lastwave_theme_sub">Bespoke logo palette • Electric Lime &amp; Obsidian Teal</string>
+    <string name="settings_lastwave_theme">Signature Theme</string>
+    <string name="settings_lastwave_theme_sub">Electric Lime &amp; Obsidian Teal palette</string>
     <string name="settings_amoled">AMOLED Mode</string>
     <string name="settings_amoled_sub">Pure black background (Dark mode only)</string>
     <string name="settings_legacy_colors">Use legacy colours</string>
@@ -292,13 +292,10 @@
     <string name="settings_restore_sub">Load a backup or playlist JSON</string>
 
     <string name="settings_section_about">About</string>
-    <string name="settings_updates_support">Updates &amp; Support</string>
-    <string name="settings_more_from_us">More From Us</string>
     <string name="settings_diagnostics">Export diagnostics</string>
     <string name="settings_diagnostics_sub">Share logs for troubleshooting</string>
     <string name="settings_check_updates">Check for Updates</string>
     <string name="settings_source_code">Source Code</string>
-    <string name="about_made_by">Made by LastWave Team</string>
 
     <!-- Common dialog buttons -->
     <string name="common_cancel">Cancel</string>
@@ -749,7 +746,7 @@
     <string name="menu_start_mix_short">Start a mix</string>
     <string name="menu_audio_details">Audio details</string>
     <string name="menu_cast_short">Cast</string>
-    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="settings_jam_title">Jam</string>
     <string name="settings_jam_sub">Listen together in real-time \u2022 Host or join with code</string>
 
     <!-- Playlists screen -->
@@ -1089,11 +1086,6 @@
     <string name="set_discord_paused_title">Show When Paused</string>
     <string name="set_discord_paused_on">On • a Paused card stays up for up to 10 minutes</string>
     <string name="set_discord_paused_off">Off • the card clears as soon as you pause</string>
-    <string name="set_tg_sub">Join @clashprojects on Telegram</string>
-    <string name="set_discord_support">Discord Support</string>
-    <string name="set_discord_support_sub">Join our Discord community</string>
-    <string name="set_more_apps_sub">Join @MaterialYouApp on Telegram</string>
-    <string name="toast_no_browser_tg">No compatible browser or Telegram app is available</string>
     <string name="toast_no_browser">No compatible browser is available</string>
     <string name="toast_no_browser_plain">No browser is available</string>
     <string name="toast_no_browser_lfm">No browser available to connect Last.fm</string>
@@ -1165,7 +1157,7 @@
     <string name="set_cat_data">Data &amp; Storage</string>
     <string name="set_cat_data_sub">Backup &amp; Restore, Cache clearing, CSV history, Reset data</string>
     <string name="set_cat_about">About &amp; System</string>
-    <string name="set_cat_about_sub">App language, Updates, Community, Diagnostics, Source code</string>
+    <string name="set_cat_about_sub">App language, Updates, Diagnostics, Source code</string>
     <string name="set_dlq_suffix">Lossless &amp; YouTube</string>
     <string name="battery_restricted_warning">Music will stop in the background. Set App info → Battery to Unrestricted.</string>
     <string name="set_battery_restricted">Restricted • Tap to exempt from Samsung Device Care / sleeping apps</string>
@@ -1380,7 +1372,7 @@
     <string name="lyshare_color_white">White</string>
     <string name="lyshare_color_black">Black</string>
     <string name="lyshare_color_accent">Accent</string>
-    <string name="lyshare_color_brand">LastWave Lime</string>
+    <string name="lyshare_color_brand">Electric Lime</string>
     <string name="lyshare_accessibility_line_selected">Selected, line %1$d of %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Line %1$d of %2$d</string>
     <!-- Remaining screen strings -->
@@ -1543,4 +1535,35 @@
     <string name="recognize_error_network">The recognition service could not be reached. Check your connection and try again.</string>
     <string name="settings_crash_reporting">Crash reporting</string>
     <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
+    <string name="travel_mode_title">Travel Mode</string>
+    <string name="travel_save_for_trip">Save for trip</string>
+    <string name="travel_save_title">Save for trip</string>
+    <string name="travel_trip_name_label">Trip name</string>
+    <string name="travel_expiry_section">Expiry deadline</string>
+    <string name="travel_three_days">3 days</string>
+    <string name="travel_pick_date">Pick date</string>
+    <string name="travel_deadline_preview">Expires %1$s (local time)</string>
+    <string name="travel_cleanup_honest_note">Playback stops at the deadline. Physical cleanup runs in the background after expiry and may be deferred by Android while the phone is off or idle.</string>
+    <string name="travel_wifi_only">Wi-Fi only</string>
+    <string name="travel_wifi_only_sub">Never switch to mobile data automatically</string>
+    <string name="travel_storage_cap">Storage cap</string>
+    <string name="travel_quality_original_note">Quality: Original / Best available (remote quality options require an approved provider)</string>
+    <string name="travel_preview_counts">Local refs: %1$d · Eligible: %2$d · Unavailable: %3$d · Unsupported: %4$d</string>
+    <string name="travel_storage_summary">New space: %1$s · Free: %2$s · Safety margin: %3$s</string>
+    <string name="travel_phase_a_provider_note">Online-only tracks are skipped until an approved offline download provider is enabled.</string>
+    <string name="travel_low_storage_warning">Not enough free storage above the safety margin.</string>
+    <string name="travel_start_button">Save trip</string>
+    <string name="travel_check_expiry">Clean up</string>
+    <string name="travel_empty_title">No trips yet</string>
+    <string name="travel_empty_sub">Open a playlist or Liked Songs and choose Save for trip.</string>
+    <string name="travel_expires_at">Expires %1$s</string>
+    <string name="travel_cleanup_summary_line">Last cleanup: %1$d removed, %2$s freed</string>
+    <string name="travel_play_offline">Play offline</string>
+    <string name="travel_pause">Pause</string>
+    <string name="travel_resume">Resume</string>
+    <string name="travel_extend_day">+1 day</string>
+    <string name="travel_end_early">End early</string>
+    <string name="travel_keep_all_offline">Keep all offline</string>
+    <string name="travel_prioritize_cd">Prioritize track</string>
+    <string name="travel_keep_offline_cd">Keep track offline</string>
 </resources>

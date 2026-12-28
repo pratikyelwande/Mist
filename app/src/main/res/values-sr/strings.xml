@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">Бели логотип са црним пругама</string>
     <string name="app_icon_black">Опсидијан црна</string>
     <string name="app_icon_black_sub">Црни логотип са белим пругама</string>
-    <string name="settings_lastwave_theme">LastWave препознатљива тема</string>
+    <string name="settings_lastwave_theme">Mist препознатљива тема</string>
     <string name="settings_lastwave_theme_sub">Прилагођена палета логотипа • електрично лимета &amp; опсидијан тиркизна</string>
     <string name="settings_amoled">AMOLED режим</string>
     <string name="settings_amoled_sub">Чисто црна позадина (само у тамном режиму)</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">Врати</string>
     <string name="settings_restore_sub">Учитајте резервну копију или JSON плејлисте</string>
     <string name="settings_section_about">О апликацији</string>
-    <string name="settings_updates_support">Ажурирања &amp; подршка</string>
-    <string name="settings_more_from_us">Још од нас</string>
     <string name="settings_diagnostics">Извези дијагностику</string>
     <string name="settings_diagnostics_sub">Поделите евиденције за решавање проблема</string>
     <string name="settings_check_updates">Провери ажурирања</string>
     <string name="settings_source_code">Изворни код</string>
-    <string name="about_made_by">Направио LastWave тим</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">Откажи</string>
     <string name="common_done">Готово</string>
@@ -717,7 +714,7 @@
     <string name="menu_start_mix_short">Start a mix</string>
     <string name="menu_audio_details">Audio details</string>
     <string name="menu_cast_short">Cast</string>
-    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="settings_jam_title">Jam</string>
     <string name="settings_jam_sub">Listen together in real-time \u2022 Host or join with code</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Newest first</string>
@@ -1043,11 +1040,6 @@
     <string name="set_discord_paused_title">Show When Paused</string>
     <string name="set_discord_paused_on">On • a Paused card stays up for up to 10 minutes</string>
     <string name="set_discord_paused_off">Off • the card clears as soon as you pause</string>
-    <string name="set_tg_sub">Join @clashprojects on Telegram</string>
-    <string name="set_discord_support">Discord Support</string>
-    <string name="set_discord_support_sub">Join our Discord community</string>
-    <string name="set_more_apps_sub">Join @MaterialYouApp on Telegram</string>
-    <string name="toast_no_browser_tg">No compatible browser or Telegram app is available</string>
     <string name="toast_no_browser">No compatible browser is available</string>
     <string name="toast_no_browser_plain">No browser is available</string>
     <string name="toast_no_browser_lfm">No browser available to connect Last.fm</string>
@@ -1314,7 +1306,7 @@
     <string name="lyshare_color_white">White</string>
     <string name="lyshare_color_black">Black</string>
     <string name="lyshare_color_accent">Accent</string>
-    <string name="lyshare_color_brand">LastWave Lime</string>
+    <string name="lyshare_color_brand">Electric Lime</string>
     <string name="lyshare_accessibility_line_selected">Selected, line %1$d of %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Line %1$d of %2$d</string>
     <!-- Remaining screen strings -->

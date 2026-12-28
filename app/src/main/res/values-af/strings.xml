@@ -105,7 +105,7 @@
     <string name="app_icon_white_sub">Wit logo met swart lyne</string>
     <string name="app_icon_black">Obsidiaan swart</string>
     <string name="app_icon_black_sub">Swart logo met wit strype</string>
-    <string name="settings_lastwave_theme">Lastwave Kenmerk Tema</string>
+    <string name="settings_lastwave_theme">Mist Kenmerk Tema</string>
     <string name="settings_lastwave_theme_sub">Pasgemaakte logo kleurpallet • Elektriese Lemmetjie &amp; Obsidiaan Blougroen</string>
     <string name="settings_amoled">AMOLED Modus</string>
     <string name="settings_amoled_sub">Suiwer swart agtergrond (Slegs Swartmodus)</string>
@@ -272,13 +272,10 @@
     <string name="settings_restore">Herstel</string>
     <string name="settings_restore_sub">Laai \'n rugsteun- of speellys-JSON</string>
     <string name="settings_section_about">Oor</string>
-    <string name="settings_updates_support">Bywerkings &amp; Ondersteuning</string>
-    <string name="settings_more_from_us">Meer van ons</string>
     <string name="settings_diagnostics">Voer diagnostiek uit</string>
     <string name="settings_diagnostics_sub">Deel logboeke vir probleemoplossing</string>
     <string name="settings_check_updates">Kyk vir bywerkings</string>
     <string name="settings_source_code">Bronkode</string>
-    <string name="about_made_by">Gemaak deur die LastWave-span</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">Kanselleer</string>
     <string name="common_done">Klaar</string>
@@ -717,7 +714,7 @@
     <string name="menu_start_mix_short">Begin \'n mengsel</string>
     <string name="menu_audio_details">Oudiobesonderhede</string>
     <string name="menu_cast_short">Saai uit</string>
-    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="settings_jam_title">Jam</string>
     <string name="settings_jam_sub">Luister saam in reële tyd \u2022 Bied aan of sluit aan met kode</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Nuutste eerste</string>
@@ -1043,11 +1040,6 @@
     <string name="set_discord_paused_title">Wys wanneer onderbreek</string>
     <string name="set_discord_paused_on">Op • \'n Gestopte kaart bly vir tot 10 minute</string>
     <string name="set_discord_paused_off">Af • die kaart word skoongemaak sodra jy pouseer</string>
-    <string name="set_tg_sub">Sluit aan by @clashprojects op Telegram</string>
-    <string name="set_discord_support">Discord Ondersteuning</string>
-    <string name="set_discord_support_sub">Sluit aan by ons Discord-gemeenskap</string>
-    <string name="set_more_apps_sub">Sluit aan by @MaterialYouApp op Telegram</string>
-    <string name="toast_no_browser_tg">Geen versoenbare blaaier of Telegram-toepassing is beskikbaar nie</string>
     <string name="toast_no_browser">Geen versoenbare blaaier is beskikbaar nie</string>
     <string name="toast_no_browser_plain">Geen blaaier is beskikbaar nie</string>
     <string name="toast_no_browser_lfm">Geen blaaier beskikbaar om Last.fm te koppel nie</string>
@@ -1314,7 +1306,7 @@
     <string name="lyshare_color_white">Wit</string>
     <string name="lyshare_color_black">Swart</string>
     <string name="lyshare_color_accent">Aksent</string>
-    <string name="lyshare_color_brand">LastWave Kalk</string>
+    <string name="lyshare_color_brand">Mist Kalk</string>
     <string name="lyshare_accessibility_line_selected">Gekies, lyn %1$d van %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Lyn %1$d van %2$d</string>
     <!-- Remaining screen strings -->

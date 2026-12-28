@@ -388,8 +388,7 @@ data class MiscSettings(
     val pauseOnZeroVolume: Boolean = false,
     val persistentShuffle: Boolean = false,
     val suppressYouTubeLoginPrompt: Boolean = false,
-    val hasDismissedJoinSupportPrompt: Boolean = false,
-    /** Display name used in LastWave Jam sessions. */
+    /** Display name used in Jam sessions. */
     val jamDisplayName: String = "",
     /** Custom Jam WebSocket server URL. */
     val jamServerUrl: String = "wss://jam.clashgram.org/ws",
@@ -636,7 +635,6 @@ class SettingsPreferences @Inject constructor(
         val PAUSE_ON_ZERO_VOLUME = booleanPreferencesKey("lw_pause_on_zero_volume")
         val PERSISTENT_SHUFFLE = booleanPreferencesKey("persistent_shuffle")
         val SUPPRESS_YOUTUBE_LOGIN_PROMPT = booleanPreferencesKey("lw_suppress_youtube_login_prompt")
-        val HAS_DISMISSED_JOIN_SUPPORT_PROMPT = booleanPreferencesKey("lw_has_dismissed_join_support_prompt")
         val JAM_DISPLAY_NAME = stringPreferencesKey("lw_jam_display_name")
         val JAM_SERVER_URL = stringPreferencesKey("lw_jam_server_url")
         val JAM_ROOM_MODE = stringPreferencesKey("lw_jam_room_mode")
@@ -779,7 +777,6 @@ class SettingsPreferences @Inject constructor(
                 pauseOnZeroVolume = p.readSafely(Keys.PAUSE_ON_ZERO_VOLUME) ?: false,
                 persistentShuffle = p.readSafely(Keys.PERSISTENT_SHUFFLE) ?: false,
                 suppressYouTubeLoginPrompt = p.readSafely(Keys.SUPPRESS_YOUTUBE_LOGIN_PROMPT) ?: false,
-                hasDismissedJoinSupportPrompt = p.readSafely(Keys.HAS_DISMISSED_JOIN_SUPPORT_PROMPT) ?: false,
                 jamDisplayName = p.readSafely(Keys.JAM_DISPLAY_NAME)?.trim().orEmpty(),
                 jamServerUrl = p.readSafely(Keys.JAM_SERVER_URL)?.trim().let { raw ->
                     when {
@@ -1083,9 +1080,6 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit { it[Keys.SUPPRESS_YOUTUBE_LOGIN_PROMPT] = suppress }
     }
 
-    suspend fun setDismissedJoinSupportPrompt(dismissed: Boolean = true) {
-        dataStore.edit { it[Keys.HAS_DISMISSED_JOIN_SUPPORT_PROMPT] = dismissed }
-    }
 
     suspend fun setPreferLosslessStreaming(enabled: Boolean) {
         dataStore.edit {

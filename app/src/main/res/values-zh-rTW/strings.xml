@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">白色標誌搭配黑色條紋線條</string>
     <string name="app_icon_black">黑曜黑</string>
     <string name="app_icon_black_sub">黑色標誌搭配白色條紋線條</string>
-    <string name="settings_lastwave_theme">LastWave 經典主題</string>
+    <string name="settings_lastwave_theme">Mist 經典主題</string>
     <string name="settings_lastwave_theme_sub">專屬標誌配色 • 電光萊姆 &amp; 黑曜青</string>
     <string name="settings_amoled">AMOLED 模式</string>
     <string name="settings_amoled_sub">純黑背景（僅限深色模式）</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">還原</string>
     <string name="settings_restore_sub">載入備份檔或播放清單 JSON</string>
     <string name="settings_section_about">關於</string>
-    <string name="settings_updates_support">更新 &amp; 支援</string>
-    <string name="settings_more_from_us">更多作品</string>
     <string name="settings_diagnostics">匯出診斷資料</string>
     <string name="settings_diagnostics_sub">分享紀錄檔以協助排解問題</string>
     <string name="settings_check_updates">檢查更新</string>
     <string name="settings_source_code">原始碼</string>
-    <string name="about_made_by">由 LastWave Team 製作</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">取消</string>
     <string name="common_done">完成</string>
@@ -715,7 +712,7 @@
     <string name="menu_start_mix_short">開始混音</string>
     <string name="menu_audio_details">音頻細節</string>
     <string name="menu_cast_short">演員陣容</string>
-    <string name="settings_jam_title">LastWave 果醬</string>
+    <string name="settings_jam_title">Mist 果醬</string>
     <string name="settings_jam_sub">即時一起收聽並主持或透過程式碼加入</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">最新的優先</string>
@@ -1041,11 +1038,6 @@
     <string name="set_discord_paused_title">暫停時顯示</string>
     <string name="set_discord_paused_on">開啟 • 已暫停的卡片最多可停留 10 分鐘</string>
     <string name="set_discord_paused_off">關閉 • 一旦暫停，卡片就會被清除</string>
-    <string name="set_tg_sub">在 Telegram 上加入 @clashprojects</string>
-    <string name="set_discord_support">Discord 支持</string>
-    <string name="set_discord_support_sub">加入我們的 Discord 社區</string>
-    <string name="set_more_apps_sub">在 Telegram 加入 @MaterialYouApp</string>
-    <string name="toast_no_browser_tg">沒有相容的瀏覽器或 Telegram 應用程式可用</string>
     <string name="toast_no_browser">沒有可用的相容瀏覽器</string>
     <string name="toast_no_browser_plain">沒有可用的瀏覽器</string>
     <string name="toast_no_browser_lfm">沒有可用於連接 Last.fm 的瀏覽器</string>
@@ -1312,7 +1304,7 @@
     <string name="lyshare_color_white">白色</string>
     <string name="lyshare_color_black">黑色</string>
     <string name="lyshare_color_accent">口音</string>
-    <string name="lyshare_color_brand">LastWave 石灰</string>
+    <string name="lyshare_color_brand">Mist 石灰</string>
     <string name="lyshare_accessibility_line_selected">已选择，%2$d 行 %1$d</string>
     <string name="lyshare_accessibility_line_unselected">%2$d線%1$d</string>
     <!-- Remaining screen strings -->

@@ -27,6 +27,7 @@ sealed class Screen(val route: String) {
     data object DesktopRemote : Screen("desktop_companion")
     data object Storage : Screen("storage")
     data object Downloads : Screen("downloads")
+    data object TravelTrips : Screen("travel_trips")
     data object ProviderModules : Screen("provider_modules")
     data object HomeSections : Screen("home_sections")
     data object ExcludedSongs : Screen("excluded_songs")

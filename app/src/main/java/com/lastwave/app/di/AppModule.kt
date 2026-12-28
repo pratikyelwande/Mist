@@ -1,5 +1,7 @@
 package com.lastwave.app.di
 
+import com.lastwave.app.data.travel.SystemTravelClock
+import com.lastwave.app.data.travel.TravelClock
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -17,4 +19,8 @@ object AppModule {
     @Singleton
     fun provideApplicationScope(): CoroutineScope =
         CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @Provides
+    @Singleton
+    fun provideTravelClock(): TravelClock = SystemTravelClock
 }

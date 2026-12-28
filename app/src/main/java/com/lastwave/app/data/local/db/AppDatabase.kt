@@ -4,6 +4,10 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.lastwave.app.data.podcast.PodcastProgressDao
 import com.lastwave.app.data.podcast.PodcastProgressEntity
+import com.lastwave.app.data.travel.TravelAssetEntity
+import com.lastwave.app.data.travel.TravelDao
+import com.lastwave.app.data.travel.TravelTripEntity
+import com.lastwave.app.data.travel.TravelTripTrackEntity
 
 @Database(
     entities = [
@@ -15,8 +19,11 @@ import com.lastwave.app.data.podcast.PodcastProgressEntity
         ListeningHistoryEntity::class,
         RelatedGraphEdgeEntity::class,
         PodcastProgressEntity::class,
+        TravelTripEntity::class,
+        TravelAssetEntity::class,
+        TravelTripTrackEntity::class,
     ],
-    version = 17,
+    version = 18,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -28,4 +35,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun listeningHistoryDao(): ListeningHistoryDao
     abstract fun relatedGraphDao(): RelatedGraphDao
     abstract fun podcastProgressDao(): PodcastProgressDao
+    abstract fun travelDao(): TravelDao
 }

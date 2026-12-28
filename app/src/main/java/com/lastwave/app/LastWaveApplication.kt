@@ -44,6 +44,8 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     @Inject lateinit var autoSaveLikedManager: dagger.Lazy<com.lastwave.app.data.download.AutoSaveLikedManager>
     @Inject lateinit var discordPresenceManager: dagger.Lazy<com.lastwave.app.presence.DiscordPresenceManager>
     @Inject lateinit var appLocaleManager: dagger.Lazy<com.lastwave.app.util.AppLocaleManager>
+    @Inject lateinit var travelExpiryReconciler: dagger.Lazy<com.lastwave.app.data.travel.TravelExpiryReconciler>
+    @Inject lateinit var travelExpiryScheduler: dagger.Lazy<com.lastwave.app.data.travel.TravelExpiryScheduler>
     @Inject lateinit var settingsPreferences: SettingsPreferences
 
     @Volatile private var cacheTrackingImageLoader: ImageLoader? = null
@@ -149,6 +151,20 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             delay(OPTIONAL_STARTUP_DELAY_MS)
             runCatching { ytMusicHistorySyncManager.get().start() }
                 .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "YT history sync startup disabled", it) }
+        }
+        applicationScope.launch(Dispatchers.IO) {
+            delay(OPTIONAL_STARTUP_DELAY_MS)
+            runCatching {
+                com.lastwave.app.data.travel.TravelPlaybackLease.setReleaseListener {
+                    applicationScope.launch(Dispatchers.IO) {
+                        runCatching { travelExpiryReconciler.get().reconcileNow(scheduleNext = true) }
+                    }
+                }
+                travelExpiryScheduler.get().ensureSafetyNetPeriodic()
+                travelExpiryReconciler.get().reconcileNow(scheduleNext = true)
+            }.onFailure {
+                com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "Travel Mode reconciliation failed", it)
+            }
         }
         applicationScope.launch(Dispatchers.IO) {
             delay(OPTIONAL_STARTUP_DELAY_MS)

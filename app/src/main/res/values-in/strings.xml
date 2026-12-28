@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">Logo putih dengan garis strip hitam</string>
     <string name="app_icon_black">\"hitam obsidia\"</string>
     <string name="app_icon_black_sub">Logo hitam dengan garis strip putih</string>
-    <string name="settings_lastwave_theme">Tema Khas LastWave</string>
+    <string name="settings_lastwave_theme">Tema Khas Mist</string>
     <string name="settings_lastwave_theme_sub">Palet logo khusus • Electric Lime &amp; Obsidian Teal</string>
     <string name="settings_amoled">Mode AMOLED</string>
     <string name="settings_amoled_sub">Latar hitam pekat</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">Pulihkan</string>
     <string name="settings_restore_sub">Muat cadangan atau JSON playlist</string>
     <string name="settings_section_about">Tentang</string>
-    <string name="settings_updates_support">Pembaruan &amp; Dukungan</string>
-    <string name="settings_more_from_us">Lainnya dari kami</string>
     <string name="settings_diagnostics">Ekspor diagnostik</string>
     <string name="settings_diagnostics_sub">Bagikan log untuk pemecahan masalah</string>
     <string name="settings_check_updates">Periksa pembaruan</string>
     <string name="settings_source_code">Kode sumber</string>
-    <string name="about_made_by">Dibuat oleh Tim LastWave</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">Batal</string>
     <string name="common_done">Selesai</string>
@@ -715,7 +712,7 @@
     <string name="menu_start_mix_short">Mulai mix</string>
     <string name="menu_audio_details">Detail audio</string>
     <string name="menu_cast_short">Cast</string>
-    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="settings_jam_title">Jam</string>
     <string name="settings_jam_sub">Dengarkan bersama secara real-time \u2022 Buat atau gabung dengan kode</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Yang terbaru dulu</string>
@@ -1041,11 +1038,6 @@
     <string name="set_discord_paused_title">Tampilkan Saat Dijeda</string>
     <string name="set_discord_paused_on">Aktif • kartu Dijeda tetap tampil hingga 10 menit</string>
     <string name="set_discord_paused_off">Nonaktif • kartu langsung hilang saat Anda menjeda</string>
-    <string name="set_tg_sub">Bergabunglah dengan @clashprojects di Telegram</string>
-    <string name="set_discord_support">Dukungan Perselisihan</string>
-    <string name="set_discord_support_sub">Bergabunglah dengan komunitas Perselisihan kami</string>
-    <string name="set_more_apps_sub">Bergabunglah dengan @MaterialYouApp di Telegram</string>
-    <string name="toast_no_browser_tg">Tidak ada browser atau aplikasi Telegram yang kompatibel yang tersedia</string>
     <string name="toast_no_browser">Tidak ada browser yang kompatibel tersedia</string>
     <string name="toast_no_browser_plain">Tidak ada peramban yang tersedia</string>
     <string name="toast_no_browser_lfm">Tidak ada browser yang tersedia untuk menghubungkan Last.fm</string>
@@ -1312,7 +1304,7 @@
     <string name="lyshare_color_white">Putih</string>
     <string name="lyshare_color_black">Hitam</string>
     <string name="lyshare_color_accent">Aksen</string>
-    <string name="lyshare_color_brand">LastWave Lime</string>
+    <string name="lyshare_color_brand">Electric Lime</string>
     <string name="lyshare_accessibility_line_selected">Dipilih, baris %1$d dari %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Baris %1$d dari %2$d</string>
     <!-- Remaining screen strings -->

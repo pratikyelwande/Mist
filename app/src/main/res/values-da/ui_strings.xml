@@ -127,15 +127,11 @@
     <string name="pl_choose" formatted="false">"Vælg en eller flere afspilningslister"</string>
     <string name="set_quality_hint" formatted="false">"Vælg den foretrukne kvalitet for denne forbindelse"</string>
     <string name="player_choose_video" formatted="false">"Vælg video"</string>
-    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects på Telegram"</string>
-    <string name="profile_clashprojects_support" formatted="false">"ClashProjects Support"</string>
     <string name="player_close_video" formatted="false">"Luk video"</string>
     <string name="player_close_video_show_album_art" formatted="false">"Luk video, vis albumillustrationer"</string>
-    <string name="profile_community_and_discussions" formatted="false">"Community &amp; diskussioner"</string>
     <string name="set_connect_an_account_first" formatted="false">"Forbind først en konto"</string>
     <string name="set_account" formatted="false">"Forbind Spotify Konto"</string>
     <string name="mod_connect_sub" formatted="false">"Opret forbindelse til din personlige eller brugerdefinerede Addon server URL"</string>
-    <string name="profile_connect_with_us" formatted="false">"Forbind med os"</string>
     <string name="set_connected" formatted="false">"Forbundet"</string>
     <string name="set_connected_sp_dc" formatted="false">"Forbundet (sp_dc)"</string>
     <string name="set_connecting_to_last_fm" formatted="false">"Forbinder til Last.fm…"</string>
@@ -170,7 +166,6 @@
     <string name="haptics_strong_pulses" formatted="false">"Fuld-styrke pulser til bas dråber."</string>
     <string name="player_fullscreen_lyrics" formatted="false">"Fuldskærm sangtekster"</string>
     <string name="profile_get_better_recommendations" formatted="false">"Få bedre anbefalinger"</string>
-    <string name="set_community_support_sub" formatted="false">"Få hjælp i realtid, rapportfejl, find nye udgivelser, og forbind dig direkte med udviklerfællesskabet."</string>
     <string name="set_haptic_mode" formatted="false">"Haptisk Tilstand"</string>
     <string name="haptics_usb_paused" formatted="false">"Haptics suspenderet, mens Bit-Perfect USB DAC bypass er aktiv"</string>
     <string name="set_hardware" formatted="false">"Hardware"</string>
@@ -192,12 +187,10 @@
     <string name="player_pitch_sub" formatted="false">"Uafhængig tempo og pitch stretch"</string>
     <string name="set_india" formatted="false">"Indien"</string>
     <string name="player_intensity" formatted="false">"Intensitet"</string>
-    <string name="profile_join_support" formatted="false">"Deltag I Support"</string>
     <string name="set_sync_library_sub" formatted="false">"Hold dit YT Musik bibliotek synkroniseret med Mist"</string>
     <string name="player_kick_cue_value_ms">"VIK CUE +%1$sms"</string>
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm tillader kun scrobbling gennem en underskrevet session, og den eneste måde at få en uden en browser er med din adgangskode. Det er sendt én gang, direkte til Last.fm over HTTPS, og aldrig gemt."</string>
     <string name="set_sync_retry" formatted="false">"Sidste pass fejlede — vil forsøge igen automatisk"</string>
-    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
     <string name="haptics_vocals_sub" formatted="false">"Bly vokal frasering · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • sandsynlig match"</string>
     <string name="player_linked" formatted="false">"Linket"</string>
@@ -209,10 +202,7 @@
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
     <string name="player_lyrics_options" formatted="false">"Indstillinger for sangtekster"</string>
     <string name="common_lyrics_style" formatted="false">"Sangtekst stil"</string>
-    <string name="profile_material_you_apps" formatted="false">"Materiale Dig Apps"</string>
-    <string name="profile_material_you_channel" formatted="false">"Materiale Dig Kanal"</string>
     <string name="player_minimize_to_player" formatted="false">"Minimér til at spille nu"</string>
-    <string name="set_more_from_us" formatted="false">"Mere fra os"</string>
     <string name="common_music_haptics" formatted="false">"Musik Haptik"</string>
     <string name="haptics_native_filters" formatted="false">"Indfødt for hele sang; DSP for filtre"</string>
     <string name="profile_browser_hint" formatted="false">"Ingen browser tilgængelig til at åbne link"</string>
@@ -290,7 +280,6 @@
     <string name="set_tap_to_download_new_version" formatted="false">"Tryk for at downloade ny version"</string>
     <string name="set_tap_to_manage_session" formatted="false">"Tryk for at administrere session"</string>
     <string name="player_tap_to_retry" formatted="false">"Tryk for at prøve igen"</string>
-    <string name="profile_telegram_support" formatted="false">"Telegram Support"</string>
     <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; pitch linket"</string>
     <string name="player_text_size" formatted="false">"Tekst størrelse"</string>
     <string name="pl_merge_confirm">"Dette vil flette %1$s afspilningsliste(r) fra den lokale JSON-fil og genoprette automatisk synkronisering."</string>
@@ -335,7 +324,7 @@
     <string name="addon_active_connected">Aktiv og forbundet</string>
     <string name="addon_active_connected_info">Aktiv og forbundet • %1$s</string>
     <string name="lyrics_contribute">Bidrag sangtekster</string>
-    <string name="lyrics_contribute_on">Del synkroniserede sangtekster og sangkoder, som app-fundet med LastWave sangtekster</string>
+    <string name="lyrics_contribute_on">Del synkroniserede sangtekster og sangkoder, som app-fundet med Mist sangtekster</string>
     <string name="lyrics_contribute_off">Intet er delt</string>
     <string name="jiosaavn_enabled_sub">Aktiveret • native JioSaavn fallback</string>
     <string name="jiosaavn_disabled_sub">Deaktiveret • JioSaavn vil ikke blive brugt</string>
