@@ -1,11 +1,5 @@
-# Builds
+# Mist Android builds
 
-- **Release Artifact:** `LastWave-v5.0.0-release.apk`
-  - Variant: `release` (`:app:assembleRelease`)
-  - Optimizations: R8 code shrinking, dead-code elimination, resource shrinking (`isMinifyEnabled = true`, `isShrinkResources = true`)
-- **Debug Artifact:** `LastWave-v5.0.0-debug.apk`
-  - Variant: `debug` (`:app:assembleDebug`)
-  - Uncompressed full DEX with all debug symbols, no R8 shrinking
-- **Version:** `5.0.0` (versionCode `27`)
-- **Feature:** Full Screen Cover Art implementation (static & animated canvas full-bleed hero with dynamic bottom fade and scrim protection)
-- **Toolchain:** Gradle 9.3.1, OpenJDK 17, Android compileSdk 37, targetSdk 35, minSdk 29
+Follow the [contributor build guide](../CONTRIBUTING.md) for local setup. Debug APKs appear under `app/build/outputs/apk/debug/` after a successful build.
+
+The [Mist Releases page](https://github.com/pratikyelwande/Mist/releases) lists any published builds. Don’t add APKs, signing keys, or local SDK files to this folder.

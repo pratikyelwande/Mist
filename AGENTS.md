@@ -1,17 +1,15 @@
-# AGENTS.md — LastWave (Android)
+# AGENTS.md — Mist (Android)
 
 Rules for every agent working in this repo. Read this before touching code.
 For any UI or visual work, also read [DESIGN.md](DESIGN.md).
 
 ## 0. App overview
 
-LastWave is a native Android YouTube Music client written in Kotlin and Jetpack
-Compose (`com.lastwave.app`, version `5.2.1` / code `33`). Alongside YouTube
-Music browsing and streaming, it includes offline downloads, local device audio,
-Spotify imports/Canvas, Last.fm scrobbling and stats, podcasts, Listen Together
-(`jam`), Discord Rich Presence, Google Cast, Android Auto, Glance home-screen
-widgets, and a C++/Oboe audiophile audio pipeline (parametric EQ, AutoEQ,
-Automix transitions, lossless addons, and Bit-Perfect USB DAC output).
+Mist is an independent, streaming-first Android music player built with Kotlin
+and Jetpack Compose. Its standard Android application ID is
+`com.pratikyelwande.mist`. Some internal package paths and diagnostic tags
+retain historical names for compatibility; they are not public branding.
+Open contributor PRs into `dev`; do not push directly to `dev` or `main`.
 
 ### Modules and build
 
@@ -125,7 +123,7 @@ If the user says "don't build", do not run Gradle. Verify by reading the code.
   24 needs a `Build.VERSION.SDK_INT` guard or an AndroidX compat call.
   `Notification.Builder.setColorized` (26) has crashed Android 7 before.
 - **vivo build** (`-PvivoOrigin=true`) ships as package `com.tencent.qqmusic`. Do not
-  assume `context.packageName == "com.lastwave.app"`.
+  assume a fixed package name; check the selected build variant.
 - **Native libs must be 16 KB-aligned.** `libffmpegJNI.so` (media3-ffmpeg-decoder
   1.2.1+1) is not, so FFmpeg is gated by `FfmpegCompat.isUsable`.
 - **InnerTubeX is called by reflection** (`InnerTubeXStreamExtractor`) because its
