@@ -11,6 +11,31 @@ Mist is an independent Android project maintained by [Pratik Yelwande](https://g
 
 **[Download Mist 5.6.0 for Android 10 or newer](https://github.com/pratikyelwande/Mist/releases/latest)** · [Changelog](CHANGELOG.md) · [All releases](https://github.com/pratikyelwande/Mist/releases)
 
+## Screenshots
+
+<p align="center">
+  <a href="docs/screenshots/mist-home.webp"><img src="docs/screenshots/mist-home.webp" alt="Mist Home showing Quick Picks and Infinite Radio" width="210" /></a>
+  <a href="docs/screenshots/mist-now-playing-card.webp"><img src="docs/screenshots/mist-now-playing-card.webp" alt="Mist Now Playing with full-screen artwork and playback controls" width="210" /></a>
+  <a href="docs/screenshots/mist-themes.webp"><img src="docs/screenshots/mist-themes.webp" alt="Mist appearance settings showing five themes" width="210" /></a>
+</p>
+<p align="center">
+  <a href="docs/screenshots/mist-travel-mode.webp"><img src="docs/screenshots/mist-travel-mode.webp" alt="Mist Travel Mode settings for saving music before a trip" width="210" /></a>
+  <a href="docs/screenshots/mist-stats.webp"><img src="docs/screenshots/mist-stats.webp" alt="Mist listening statistics and recent tracks" width="210" /></a>
+</p>
+
+<details>
+<summary>Experimental feature and design previews</summary>
+
+The Speaker Mode screen is from an experimental build. The artwork study and Stats redesign are mockups, not screenshots of released features.
+
+<p align="center">
+  <a href="docs/screenshots/mist-speaker-mode.webp"><img src="docs/screenshots/mist-speaker-mode.webp" alt="Experimental Speaker Mode setup on Android" width="210" /></a>
+  <a href="docs/screenshots/mist-now-playing-artwork-study.webp"><img src="docs/screenshots/mist-now-playing-artwork-study.webp" alt="Now Playing artwork study with a fictional demo track" width="210" /></a>
+  <a href="docs/screenshots/mist-stats-concept.webp"><img src="docs/screenshots/mist-stats-concept.webp" alt="Listening Stats redesign concept with sample data" width="210" /></a>
+</p>
+
+</details>
+
 ## Travel Mode
 
 Choose **Save for trip** on a song, playlist, or Liked Songs. Set an expiry time, storage cap, and download quality. Mist reuses local files and permanent downloads. Only temporary copies are cleaned up when the trip ends. Use offline saving only where the source permits it.
