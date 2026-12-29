@@ -1555,7 +1555,7 @@
     <string name="travel_start_button">Save trip</string>
     <string name="travel_check_expiry">Clean up</string>
     <string name="travel_empty_title">No trips yet</string>
-    <string name="travel_empty_sub">Open a playlist or Liked Songs and choose Save for trip.</string>
+    <string name="travel_empty_sub">Open any song, playlist, or Liked Songs and choose Save for trip.</string>
     <string name="travel_expires_at">Expires %1$s</string>
     <string name="travel_cleanup_summary_line">Last cleanup: %1$d removed, %2$s freed</string>
     <string name="travel_play_offline">Play offline</string>
@@ -1584,4 +1584,8 @@
     <string name="travel_status_expired">Expired</string>
     <string name="travel_status_cleaned">Cleaned</string>
     <string name="travel_status_cancelled">Cancelled</string>
+    <string name="travel_header_sub">Temporary offline trips</string>
+    <string name="travel_empty_sources_note">Supports device audio, existing downloads, and Creative Commons / Public Domain Internet Archive tracks.</string>
+    <string name="travel_load_error_title">Could not load Travel Mode</string>
+    <string name="travel_preview_error">Couldn\'t load tracks for this playlist.</string>
 </resources>

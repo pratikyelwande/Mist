@@ -319,7 +319,7 @@ private fun KeptShell(
                     navController.navigate(Screen.Downloads.route)
                 },
                 onOpenTravelTrips = {
-                    navController.navigate(Screen.TravelTrips.route)
+                    navController.navigate(Screen.TravelTrips.route) { launchSingleTop = true }
                 },
                 onOpenPodcasts = {
                     navController.navigate(Screen.Podcasts.route)

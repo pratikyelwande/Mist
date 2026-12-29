@@ -60,6 +60,7 @@ private val STORAGE_CAP_PRESETS = listOf(
 fun SaveForTripSheet(
     playlistId: Long? = null,
     offlinePlaylistId: String? = null,
+    singleTrack: com.lastwave.app.data.generate.GeneratedTrack? = null,
     initialTitle: String,
     onDismiss: () -> Unit,
     onSaved: () -> Unit,
@@ -68,6 +69,7 @@ fun SaveForTripSheet(
     val context = LocalContext.current
     val preview by viewModel.preview.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoadingPreview.collectAsStateWithLifecycle()
+    val loadError by viewModel.loadError.collectAsStateWithLifecycle()
     val toast by viewModel.toastMessage.collectAsStateWithLifecycle()
     val zone = remember { ZoneId.systemDefault() }
     val startNow = remember { Instant.ofEpochMilli(viewModel.nowMs()).atZone(zone) }
@@ -81,8 +83,9 @@ fun SaveForTripSheet(
     var qualityPolicy by remember { mutableStateOf(TravelQualityPolicy.ORIGINAL_BEST) }
     var lossyFallbackAccepted by remember { mutableStateOf(false) }
 
-    LaunchedEffect(playlistId, offlinePlaylistId, storageCapBytes, qualityPolicy) {
+    LaunchedEffect(playlistId, offlinePlaylistId, singleTrack, storageCapBytes, qualityPolicy) {
         when {
+            singleTrack != null -> viewModel.loadSingleTrackPreview(singleTrack, storageCapBytes, qualityPolicy)
             offlinePlaylistId != null -> viewModel.loadOfflinePlaylistPreview(offlinePlaylistId, storageCapBytes, qualityPolicy)
             playlistId != null -> viewModel.loadSavedPlaylistPreview(playlistId, storageCapBytes, qualityPolicy)
         }
@@ -308,6 +311,11 @@ fun SaveForTripSheet(
                         }
                     }
                 }
+                else -> Text(
+                    text = loadError ?: stringResource(R.string.travel_preview_error),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
 
             val needsLossyConfirm = currentPreview != null &&

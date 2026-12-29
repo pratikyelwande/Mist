@@ -433,6 +433,7 @@ fun MainShell(
                             onOpenFeedPlaylist = onOpenFeedPlaylist,
                             onOpenNewReleases = onOpenNewReleases,
                             onOpenDownloads = onOpenDownloads,
+                            onOpenTravelTrips = onOpenTravelTrips,
                             onOpenPodcasts = onOpenPodcasts,
                             onOpenPodcastShow = onOpenPodcastShow,
                             onOpenYouTubeLogin = onOpenYouTubeLogin,

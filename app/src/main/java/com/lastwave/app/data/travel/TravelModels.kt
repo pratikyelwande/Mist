@@ -22,6 +22,7 @@ enum class TravelSourceKind {
     SAVED_PLAYLIST,
     LIKED,
     LOCAL_OFFLINE_PLAYLIST,
+    SINGLE_TRACK,
 }
 
 enum class TravelTripStatus {

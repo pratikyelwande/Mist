@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -39,14 +40,27 @@ class TravelViewModel @Inject constructor(
 
     private val json = Json { ignoreUnknownKeys = true }
 
+    private val _loadError = MutableStateFlow<String?>(null)
+    val loadError: StateFlow<String?> = _loadError.asStateFlow()
+
     val trips: StateFlow<List<TravelTripEntity>> = repository.observeTrips()
+        .catch { err ->
+            _loadError.value = err.message ?: "Could not load saved trips"
+            emit(emptyList())
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _selectedTripId = MutableStateFlow<String?>(null)
     val selectedTripId: StateFlow<String?> = _selectedTripId.asStateFlow()
 
     val selectedTripDetail: StateFlow<TravelTripDetail?> = _selectedTripId
-        .flatMapLatest { id -> if (id == null) flowOf(null) else repository.observeTripDetail(id) }
+        .flatMapLatest { id ->
+            if (id == null) flowOf(null)
+            else repository.observeTripDetail(id).catch { err ->
+                _loadError.value = err.message ?: "Could not load trip details"
+                emit(null)
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _preview = MutableStateFlow<TravelTripPreview?>(null)
@@ -75,8 +89,15 @@ class TravelViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             _isLoadingPreview.value = true
+            _loadError.value = null
             try {
                 _preview.value = repository.buildPreviewForSavedPlaylist(playlistId, storageCapBytes, qualityPolicy)
+                if (_preview.value == null) {
+                    _loadError.value = "Couldn't load this playlist for Travel Mode."
+                }
+            } catch (err: Exception) {
+                _preview.value = null
+                _loadError.value = err.message ?: "Couldn't load this playlist for Travel Mode."
             } finally {
                 _isLoadingPreview.value = false
             }
@@ -90,8 +111,34 @@ class TravelViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             _isLoadingPreview.value = true
+            _loadError.value = null
             try {
                 _preview.value = repository.buildPreviewForOfflinePlaylist(offlineId, storageCapBytes, qualityPolicy)
+                if (_preview.value == null) {
+                    _loadError.value = "Couldn't load this offline playlist for Travel Mode."
+                }
+            } catch (err: Exception) {
+                _preview.value = null
+                _loadError.value = err.message ?: "Couldn't load this offline playlist for Travel Mode."
+            } finally {
+                _isLoadingPreview.value = false
+            }
+        }
+    }
+
+    fun loadSingleTrackPreview(
+        track: com.lastwave.app.data.generate.GeneratedTrack,
+        storageCapBytes: Long = TravelRepository.DEFAULT_STORAGE_CAP_BYTES,
+        qualityPolicy: TravelQualityPolicy = TravelQualityPolicy.ORIGINAL_BEST,
+    ) {
+        viewModelScope.launch {
+            _isLoadingPreview.value = true
+            _loadError.value = null
+            try {
+                _preview.value = repository.buildPreviewForSingleTrack(track, storageCapBytes, qualityPolicy)
+            } catch (err: Exception) {
+                _preview.value = null
+                _loadError.value = err.message ?: "Couldn't load this song for Travel Mode."
             } finally {
                 _isLoadingPreview.value = false
             }
@@ -100,6 +147,7 @@ class TravelViewModel @Inject constructor(
 
     fun clearPreview() {
         _preview.value = null
+        _loadError.value = null
     }
 
     fun createTrip(

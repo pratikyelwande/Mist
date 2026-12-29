@@ -285,6 +285,7 @@ fun TrackContextMenuSheet(
     val musicPlayer = LocalMusicPlayer.current
     val addToPlaylist = LocalAddToPlaylist.current
     var showDetailsSheet by remember { mutableStateOf(false) }
+    var showSaveForTripSheet by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
     var showSyncedVideoDialog by remember { mutableStateOf(false) }
     val openSyncedVideo = {
@@ -356,6 +357,32 @@ fun TrackContextMenuSheet(
             musicPlayer = musicPlayer,
             onDismiss = {
                 showSyncedVideoDialog = false
+                onDismiss()
+            },
+        )
+        return
+    }
+
+    if (showSaveForTripSheet && target is TrackMenuTarget.Track) {
+        val playable = playableTrack ?: PlayableTrack(title = target.name, artist = target.artist)
+        val resolvedUrl = playable.playbackUrl?.takeIf(String::isNotBlank)
+            ?: target.url.takeIf(String::isNotBlank)
+            ?: ""
+        com.lastwave.app.ui.travel.SaveForTripSheet(
+            singleTrack = com.lastwave.app.data.generate.GeneratedTrack(
+                name = target.name,
+                artist = target.artist,
+                album = playable.album,
+                durationMs = playable.durationMs,
+                url = resolvedUrl,
+            ),
+            initialTitle = target.name,
+            onDismiss = {
+                showSaveForTripSheet = false
+                onDismiss()
+            },
+            onSaved = {
+                showSaveForTripSheet = false
                 onDismiss()
             },
         )
@@ -507,6 +534,7 @@ fun TrackContextMenuSheet(
                 trackLinkViewModel = trackLinkViewModel,
                 exclusionViewModel = exclusionViewModel,
                 openDetails = { showDetailsSheet = true },
+                openSaveForTrip = { showSaveForTripSheet = true },
                 openJam = { showJamSheet = true },
                 openSyncedVideo = openSyncedVideo,
                 openTimer = { showTimerDialog = true },
@@ -538,6 +566,7 @@ fun TrackContextMenuSheet(
                 trackLinkViewModel = trackLinkViewModel,
                 exclusionViewModel = exclusionViewModel,
                 openDetails = { showDetailsSheet = true },
+                openSaveForTrip = { showSaveForTripSheet = true },
                 openJam = { showJamSheet = true },
                 openSyncedVideo = openSyncedVideo,
                 openTimer = { showTimerDialog = true },

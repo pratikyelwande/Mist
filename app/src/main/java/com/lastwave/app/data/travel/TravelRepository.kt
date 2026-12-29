@@ -83,6 +83,22 @@ class TravelRepository @Inject constructor(
         )
     }
 
+    suspend fun buildPreviewForSingleTrack(
+        track: GeneratedTrack,
+        storageCapBytes: Long = DEFAULT_STORAGE_CAP_BYTES,
+        qualityPolicy: TravelQualityPolicy = TravelQualityPolicy.ORIGINAL_BEST,
+    ): TravelTripPreview = withContext(Dispatchers.IO) {
+        val sourceId = TrackDownloadManager.makeDownloadKey(track.name, track.artist)
+        buildPreviewFromTracks(
+            sourceKind = TravelSourceKind.SINGLE_TRACK,
+            sourceId = sourceId,
+            sourceTitle = track.name,
+            tracks = listOf(track),
+            storageCapBytes = storageCapBytes,
+            qualityPolicy = qualityPolicy,
+        )
+    }
+
     private suspend fun buildPreviewFromTracks(
         sourceKind: TravelSourceKind,
         sourceId: String,

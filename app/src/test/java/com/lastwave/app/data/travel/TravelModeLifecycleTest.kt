@@ -396,4 +396,28 @@ class TravelModeLifecycleTest {
         assertThat(queue).hasSize(1)
         assertThat(File(queue.first().playbackUrl!!).exists()).isTrue()
     }
+
+    @Test
+    fun singleTrackSnapshot_referencesLocalFileWithoutDuplicatingOrDeleting() = runTest {
+        val localFile = createDummyAudio("single_track.flac", bytes = 4096)
+        val preview = repository.buildPreviewForSingleTrack(
+            GeneratedTrack(name = "Solo Song", artist = "Solo Artist", url = localFile.absolutePath),
+        )
+        assertThat(preview.sourceKind).isEqualTo(TravelSourceKind.SINGLE_TRACK)
+        assertThat(preview.alreadyLocalRefCount).isEqualTo(1)
+        assertThat(preview.estimatedManagedBytes).isEqualTo(0L)
+
+        val trip = repository.createTrip(
+            preview = preview,
+            name = "Solo Trip",
+            expiresAtMs = fakeNowMs + 60_000L,
+            displayTimeZoneId = zone.id,
+        )
+        assertThat(repository.buildPlayableQueue(trip.tripId)).hasSize(1)
+
+        fakeNowMs += 120_000L
+        val summary = reconciler.reconcileNow(scheduleNext = false)
+        assertThat(summary.removedAssets).isEqualTo(0)
+        assertThat(localFile.exists()).isTrue()
+    }
 }

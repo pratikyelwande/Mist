@@ -4,6 +4,7 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,17 +13,24 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Luggage
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PriorityHigh
@@ -37,11 +45,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -62,9 +69,10 @@ import com.lastwave.app.data.travel.TravelCleanupSummary
 import com.lastwave.app.data.travel.TravelExpiryCalculator
 import com.lastwave.app.data.travel.TravelTrackStatus
 import com.lastwave.app.data.travel.TravelTripDetail
-import com.lastwave.app.data.travel.TravelTripEntity
 import com.lastwave.app.data.travel.TravelTripStatus
-import com.lastwave.app.data.travel.TravelTripTrackWithAsset
+import com.lastwave.app.ui.common.ExpressiveHeader
+import com.lastwave.app.ui.common.adaptiveContentWidth
+import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 import com.lastwave.app.ui.player.LocalMusicPlayer
 import java.time.Instant
 import java.time.LocalDate
@@ -82,7 +90,9 @@ fun TravelTripsScreen(
     val trips by viewModel.trips.collectAsStateWithLifecycle()
     val selectedId by viewModel.selectedTripId.collectAsStateWithLifecycle()
     val selectedDetail by viewModel.selectedTripDetail.collectAsStateWithLifecycle()
+    val loadError by viewModel.loadError.collectAsStateWithLifecycle()
     val toast by viewModel.toastMessage.collectAsStateWithLifecycle()
+    val bottomClearance = LocalMiniPlayerScrollClearance.current
 
     var pendingConfirmAction by remember { mutableStateOf<Pair<String, String>?>(null) }
 
@@ -127,25 +137,27 @@ fun TravelTripsScreen(
         )
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = selectedDetail?.trip?.name ?: stringResource(R.string.travel_mode_title),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .adaptiveContentWidth(maxWidth = 860.dp)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+        ) {
+            ExpressiveHeader(
+                title = selectedDetail?.trip?.name ?: stringResource(R.string.travel_mode_title),
+                subtitle = if (selectedDetail == null) {
+                    stringResource(R.string.travel_header_sub)
+                } else {
+                    statusLabel(selectedDetail!!.trip.status)
                 },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        if (selectedId != null) viewModel.selectTrip(null) else onBack()
-                    }) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.pd_back_cd),
-                        )
-                    }
+                onBack = {
+                    if (selectedId != null) viewModel.selectTrip(null) else onBack()
                 },
                 actions = {
                     if (selectedId == null) {
@@ -158,123 +170,173 @@ fun TravelTripsScreen(
                     }
                 },
             )
-        },
-    ) { padding ->
-        val detail = selectedDetail
-        if (detail != null) {
-            TripDetailContent(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                detail = detail,
-                summary = viewModel.parseSummary(detail.trip.lastCleanupSummaryJson),
-                onPlayOffline = {
-                    viewModel.playTrip(detail.trip.tripId) { label, queue ->
-                        musicPlayer.playQueue(queue, startIndex = 0, sourceLabel = label)
-                    }
-                },
-                onPause = { viewModel.pauseTrip(detail.trip.tripId) },
-                onResume = { viewModel.resumeTrip(detail.trip.tripId) },
-                onRetryFailed = { viewModel.retryFailedTracks(detail.trip.tripId) },
-                onExtendOneDay = { viewModel.extendTripOneDay(detail.trip) },
-                onExtendCustom = {
-                    val zone = runCatching { ZoneId.of(detail.trip.displayTimeZoneId) }.getOrElse { ZoneId.systemDefault() }
-                    val current = Instant.ofEpochMilli(maxOf(detail.trip.expiresAtMs, viewModel.nowMs())).atZone(zone)
-                    DatePickerDialog(
-                        context,
-                        { _, y, m, d ->
-                            val pickedDate = LocalDate.of(y, m + 1, d)
-                            TimePickerDialog(
-                                context,
-                                { _, h, min -> viewModel.extendTripTo(detail.trip, pickedDate, LocalTime.of(h, min)) },
-                                current.hour,
-                                current.minute,
-                                DateFormat.is24HourFormat(context),
-                            ).show()
-                        },
-                        current.year,
-                        current.monthValue - 1,
-                        current.dayOfMonth,
-                    ).show()
-                },
-                onEndEarly = { pendingConfirmAction = "end" to detail.trip.tripId },
-                onCancel = { pendingConfirmAction = "cancel" to detail.trip.tripId },
-                onRemoveHistory = { viewModel.removeEndedTrip(detail.trip.tripId) },
-                onKeepAllOffline = { viewModel.keepTripOffline(detail.trip.tripId) },
-                onKeepTrackOffline = { pos -> viewModel.keepTrackOffline(detail.trip.tripId, pos) },
-                onPrioritize = { pos -> viewModel.prioritizeTrack(detail.trip.tripId, pos) },
-            )
-        } else if (trips.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+
+            val detail = selectedDetail
+            val contentModifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+
+            if (detail != null) {
+                TripDetailContent(
+                    modifier = contentModifier,
+                    detail = detail,
+                    bottomPadding = bottomClearance,
+                    summary = viewModel.parseSummary(detail.trip.lastCleanupSummaryJson),
+                    onPlayOffline = {
+                        viewModel.playTrip(detail.trip.tripId) { label, queue ->
+                            musicPlayer.playQueue(queue, startIndex = 0, sourceLabel = label)
+                        }
+                    },
+                    onPause = { viewModel.pauseTrip(detail.trip.tripId) },
+                    onResume = { viewModel.resumeTrip(detail.trip.tripId) },
+                    onRetryFailed = { viewModel.retryFailedTracks(detail.trip.tripId) },
+                    onExtendOneDay = { viewModel.extendTripOneDay(detail.trip) },
+                    onExtendCustom = {
+                        val zone = runCatching { ZoneId.of(detail.trip.displayTimeZoneId) }.getOrElse { ZoneId.systemDefault() }
+                        val current = Instant.ofEpochMilli(maxOf(detail.trip.expiresAtMs, viewModel.nowMs())).atZone(zone)
+                        DatePickerDialog(
+                            context,
+                            { _, y, m, d ->
+                                val pickedDate = LocalDate.of(y, m + 1, d)
+                                TimePickerDialog(
+                                    context,
+                                    { _, h, min -> viewModel.extendTripTo(detail.trip, pickedDate, LocalTime.of(h, min)) },
+                                    current.hour,
+                                    current.minute,
+                                    DateFormat.is24HourFormat(context),
+                                ).show()
+                            },
+                            current.year,
+                            current.monthValue - 1,
+                            current.dayOfMonth,
+                        ).show()
+                    },
+                    onEndEarly = { pendingConfirmAction = "end" to detail.trip.tripId },
+                    onCancel = { pendingConfirmAction = "cancel" to detail.trip.tripId },
+                    onRemoveHistory = { viewModel.removeEndedTrip(detail.trip.tripId) },
+                    onKeepAllOffline = { viewModel.keepTripOffline(detail.trip.tripId) },
+                    onKeepTrackOffline = { pos -> viewModel.keepTrackOffline(detail.trip.tripId, pos) },
+                    onPrioritize = { pos -> viewModel.prioritizeTrack(detail.trip.tripId, pos) },
+                )
+            } else if (loadError != null && trips.isEmpty()) {
+                Box(
+                    modifier = contentModifier.padding(24.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        stringResource(R.string.travel_empty_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        stringResource(R.string.travel_empty_sub),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(vertical = 8.dp),
-            ) {
-                items(trips, key = { it.tripId }) { trip ->
-                    val deadline = TravelExpiryCalculator.formatDeadline(trip.expiresAtMs, trip.displayTimeZoneId)
-                    val summary = viewModel.parseSummary(trip.lastCleanupSummaryJson)
-                    val isActive = trip.status in ACTIVE_STATUS_NAMES
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { viewModel.selectTrip(trip.tripId) }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                        Text(
+                            text = stringResource(R.string.travel_load_error_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Text(
+                            text = loadError.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            } else if (trips.isEmpty()) {
+                Box(
+                    modifier = contentModifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            modifier = Modifier.size(64.dp),
                         ) {
-                            Text(
-                                text = trip.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f).padding(end = 8.dp),
-                            )
-                            Text(
-                                text = statusLabel(trip.status),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (isActive) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Rounded.Luggage,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(32.dp),
+                                )
+                            }
                         }
                         Text(
-                            text = stringResource(R.string.travel_expires_at, deadline),
+                            text = stringResource(R.string.travel_empty_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = stringResource(R.string.travel_empty_sub),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            text = stringResource(R.string.travel_empty_sources_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                         )
-                        if (summary != null) {
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = contentModifier,
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp + bottomClearance),
+                ) {
+                    items(trips, key = { it.tripId }) { trip ->
+                        val deadline = TravelExpiryCalculator.formatDeadline(trip.expiresAtMs, trip.displayTimeZoneId)
+                        val summary = viewModel.parseSummary(trip.lastCleanupSummaryJson)
+                        val isActive = trip.status in ACTIVE_STATUS_NAMES
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.selectTrip(trip.tripId) }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = trip.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                )
+                                Text(
+                                    text = statusLabel(trip.status),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isActive) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                            }
                             Text(
-                                text = formatSummaryLine(summary),
+                                text = stringResource(R.string.travel_expires_at, deadline),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (summary != null) {
+                                Text(
+                                    text = formatSummaryLine(summary),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     }
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 }
             }
         }
@@ -286,6 +348,7 @@ fun TravelTripsScreen(
 private fun TripDetailContent(
     modifier: Modifier,
     detail: TravelTripDetail,
+    bottomPadding: androidx.compose.ui.unit.Dp,
     summary: TravelCleanupSummary?,
     onPlayOffline: () -> Unit,
     onPause: () -> Unit,
@@ -310,7 +373,7 @@ private fun TripDetailContent(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
