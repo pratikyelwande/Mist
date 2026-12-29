@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">Bílé logo s černými pruhy</string>
     <string name="app_icon_black">Obsidiánská čerň</string>
     <string name="app_icon_black_sub">Černé logo s bílými pruhy</string>
-    <string name="settings_lastwave_theme">Motiv podpisu LastWave</string>
+    <string name="settings_lastwave_theme">Motiv podpisu Mist</string>
     <string name="settings_lastwave_theme_sub">Paleta s logem Bespoke • Elektrický Lime &amp; Obsidian Teal</string>
     <string name="settings_amoled">AMOLED režim</string>
     <string name="settings_amoled_sub">Čistě černé pozadí (pouze režim \"Darkem\")</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">Obnovit</string>
     <string name="settings_restore_sub">Načíst zálohu nebo playlist JSON</string>
     <string name="settings_section_about">O aplikaci</string>
-    <string name="settings_updates_support">Aktualizace &amp; Podpora</string>
-    <string name="settings_more_from_us">Více od nás</string>
     <string name="settings_diagnostics">Exportovat diagnostiku</string>
     <string name="settings_diagnostics_sub">Sdílet protokoly pro řešení problémů</string>
     <string name="settings_check_updates">Zkontrolovat aktualizace</string>
     <string name="settings_source_code">Zdrojový kód</string>
-    <string name="about_made_by">Vyrobeno týmem LastWave</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">Zrušit</string>
     <string name="common_done">Hotovo</string>
@@ -1044,11 +1041,6 @@
     <string name="set_discord_paused_title">Zobrazit při pozastavení</string>
     <string name="set_discord_paused_on">Na • pozastavená karta zůstane až 10 minut</string>
     <string name="set_discord_paused_off">Vypnuto • karta bude vymazána, jakmile pozastavíte</string>
-    <string name="set_tg_sub">Připojte se na Telegram na @clashprojects</string>
-    <string name="set_discord_support">Discord podpora</string>
-    <string name="set_discord_support_sub">Připojte se k naší Discord komunitě</string>
-    <string name="set_more_apps_sub">Připojte se na Telegram na @MaterialYouApp</string>
-    <string name="toast_no_browser_tg">Není dostupný žádný kompatibilní prohlížeč nebo aplikace Telegram</string>
     <string name="toast_no_browser">Není dostupný žádný kompatibilní prohlížeč</string>
     <string name="toast_no_browser_plain">Není dostupný žádný prohlížeč</string>
     <string name="toast_no_browser_lfm">Žádný prohlížeč není k dispozici k připojení Last.fm</string>

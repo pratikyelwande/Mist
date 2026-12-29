@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">Fehér logó fekete csíkokkal</string>
     <string name="app_icon_black">Obszidián fekete</string>
     <string name="app_icon_black_sub">Fekete logó fehér csíkokkal</string>
-    <string name="settings_lastwave_theme">LastWave egyedi téma</string>
+    <string name="settings_lastwave_theme">Mist egyedi téma</string>
     <string name="settings_lastwave_theme_sub">Egyedi logó-színpaletta • Electric Lime &amp; Obsidian Teal</string>
     <string name="settings_amoled">AMOLED mód</string>
     <string name="settings_amoled_sub">Tiszta fekete háttér (csak sötét módban)</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">Visszaállítás</string>
     <string name="settings_restore_sub">Biztonsági mentés vagy lejátszási lista JSON betöltése</string>
     <string name="settings_section_about">Névjegy</string>
-    <string name="settings_updates_support">Frissítések &amp; támogatás</string>
-    <string name="settings_more_from_us">Továbbiak tőlünk</string>
     <string name="settings_diagnostics">Diagnosztika exportálása</string>
     <string name="settings_diagnostics_sub">Naplók megosztása hibaelhárításhoz</string>
     <string name="settings_check_updates">Frissítések keresése</string>
     <string name="settings_source_code">Forráskód</string>
-    <string name="about_made_by">Készítette a LastWave csapata</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">Mégse</string>
     <string name="common_done">Kész</string>
@@ -716,7 +713,7 @@
     <string name="menu_start_mix_short">Indítson el egy mixet</string>
     <string name="menu_audio_details">Hangrészletek</string>
     <string name="menu_cast_short">Szereplők</string>
-    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="settings_jam_title">Jam</string>
     <string name="settings_jam_sub">Hallgassa meg együtt valós időben \u2022 Host vagy csatlakozzon kóddal</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Először a legújabb</string>
@@ -1042,11 +1039,6 @@
     <string name="set_discord_paused_title">Megjelenítés szüneteltetéskor</string>
     <string name="set_discord_paused_on">Be • A szüneteltetett kártya legfeljebb 10 percig működik</string>
     <string name="set_discord_paused_off">Ki • a kártya törlődik, amint szünetet tart</string>
-    <string name="set_tg_sub">Csatlakozz a @clashprojects programhoz a Telegramon</string>
-    <string name="set_discord_support">Discord támogatás</string>
-    <string name="set_discord_support_sub">Csatlakozz Discord közösségünkhöz</string>
-    <string name="set_more_apps_sub">Csatlakozzon a @MaterialYouApp alkalmazáshoz a Telegramon</string>
-    <string name="toast_no_browser_tg">Nem érhető el kompatibilis böngésző vagy Telegram alkalmazás</string>
     <string name="toast_no_browser">Nem áll rendelkezésre kompatibilis böngésző</string>
     <string name="toast_no_browser_plain">Nem érhető el böngésző</string>
     <string name="toast_no_browser_lfm">Nem érhető el böngésző az Last.fm csatlakoztatásához</string>
@@ -1313,7 +1305,7 @@
     <string name="lyshare_color_white">fehér</string>
     <string name="lyshare_color_black">Fekete</string>
     <string name="lyshare_color_accent">Akcent</string>
-    <string name="lyshare_color_brand">LastWave mész</string>
+    <string name="lyshare_color_brand">Mist mész</string>
     <string name="lyshare_accessibility_line_selected">Kijelölve, %2$d/%1$d sora</string>
     <string name="lyshare_accessibility_line_unselected">%2$d/%1$d sor</string>
     <!-- Remaining screen strings -->

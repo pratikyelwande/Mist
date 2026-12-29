@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">Logotip blanc amb línies negres</string>
     <string name="app_icon_black">Negre obsidiana</string>
     <string name="app_icon_black_sub">Logotip negre amb línies blanques</string>
-    <string name="settings_lastwave_theme">Tema distintiu de LastWave</string>
+    <string name="settings_lastwave_theme">Tema distintiu de Mist</string>
     <string name="settings_lastwave_theme_sub">Paleta exclusiva del logotip • Electric Lime i Obsidian Teal</string>
     <string name="settings_amoled">Mode AMOLED</string>
     <string name="settings_amoled_sub">Fons negre pur (només en mode fosc)</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">Restaura</string>
     <string name="settings_restore_sub">Carrega una còpia de seguretat o un JSON de llista de reproducció</string>
     <string name="settings_section_about">Quant a</string>
-    <string name="settings_updates_support">Actualitzacions i suport</string>
-    <string name="settings_more_from_us">Més de nosaltres</string>
     <string name="settings_diagnostics">Exporta els diagnòstics</string>
     <string name="settings_diagnostics_sub">Comparteix registres per solucionar problemes</string>
     <string name="settings_check_updates">Cerca actualitzacions</string>
     <string name="settings_source_code">Codi font</string>
-    <string name="about_made_by">Creat per l\'equip de LastWave</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">Cancel·la</string>
     <string name="common_done">Fet</string>
@@ -716,7 +713,7 @@
     <string name="menu_start_mix_short">Inicia un mix</string>
     <string name="menu_audio_details">Detalls de l\'àudio</string>
     <string name="menu_cast_short">Envia</string>
-    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="settings_jam_title">Jam</string>
     <string name="settings_jam_sub">Escolteu junts en temps real \u2022 Crea o uneix-te amb un codi</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Més recents primer</string>
@@ -1042,11 +1039,6 @@
     <string name="set_discord_paused_title">Mostra en pausa</string>
     <string name="set_discord_paused_on">Activat • la targeta d\'En pausa es manté visible fins a 10 minuts</string>
     <string name="set_discord_paused_off">Desactivat • la targeta s\'esborra tan bon punt pauses la reproducció</string>
-    <string name="set_tg_sub">Uneix-te a @clashprojects a Telegram</string>
-    <string name="set_discord_support">Assistència a Discord</string>
-    <string name="set_discord_support_sub">Uneix-te a la nostra comunitat de Discord</string>
-    <string name="set_more_apps_sub">Uneix-te a @MaterialYouApp a Telegram</string>
-    <string name="toast_no_browser_tg">No hi ha cap navegador compatible ni aplicació de Telegram disponible</string>
     <string name="toast_no_browser">No hi ha cap navegador compatible disponible</string>
     <string name="toast_no_browser_plain">No hi ha cap navegador disponible</string>
     <string name="toast_no_browser_lfm">No hi ha cap navegador disponible per connectar Last.fm</string>
@@ -1313,7 +1305,7 @@
     <string name="lyshare_color_white">Blanc</string>
     <string name="lyshare_color_black">Negre</string>
     <string name="lyshare_color_accent">Accent</string>
-    <string name="lyshare_color_brand">Llima LastWave</string>
+    <string name="lyshare_color_brand">Llima Mist</string>
     <string name="lyshare_accessibility_line_selected">Seleccionada, línia %1$d de %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Línia %1$d de %2$d</string>
     <!-- Remaining screen strings -->

@@ -1,32 +1,7 @@
-# Security Policy
+# Mist Security Policy
 
-## Supported Versions
+Mist is in development. When reporting a security issue, include the affected commit or build and Android version. There is no promised response time or legacy-version support.
 
-Security fixes are provided for the latest stable release of LastWave.
+Report suspected vulnerabilities privately through [Mist’s GitHub Security page](https://github.com/pratikyelwande/Mist/security) using **Report a vulnerability** if that option is available. If it isn’t available, ask [the maintainer](https://github.com/pratikyelwande) for a private reporting channel without posting any vulnerability details publicly.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.0.x   | Yes                |
-| < 5.0.0 | No                 |
-
-## Reporting a Vulnerability
-
-If you discover a security vulnerability in LastWave, please report it privately rather than creating a public issue.
-
-### How to Report
-* Reach out privately to the maintainers on Telegram:
-  * Channel: https://t.me/clashprojects
-  * Discussion Group: https://t.me/clashdiscussion
-* Alternatively, submit a private security advisory through the GitHub repository.
-* Include:
-  * Description of the vulnerability
-  * Affected versions and components
-  * Steps to reproduce or proof-of-concept
-  * Potential impact assessment
-
-### Response Timeline
-* **Initial acknowledgment:** Within 48 hours.
-* **Assessment & mitigation plan:** Within 5 business days.
-* **Public disclosure:** Coordinated after a patched release is published.
-
-Thank you for helping keep LastWave secure for all users.
+Include a short description, affected component, impact, and safe reproduction steps. Remove credentials, session cookies, tokens, and personal data from all attachments. Ordinary bugs belong in [Mist Issues](https://github.com/pratikyelwande/Mist/issues).

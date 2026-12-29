@@ -1,28 +1,83 @@
 <div align="center">
-  <img src="mist-logo.png" alt="Mist logo: three dark fog strokes on a blue circle" width="144" />
+  <img src="mist-logo.png" alt="Mist logo" width="144" />
   <h1>Mist</h1>
-  <p>An Android music player project focused on fast playback and a library that stays on your device.</p>
+  <p>A streaming-first, open-source music player for Android.</p>
+  <p><a href="https://pratikyelwande.github.io/Mist/"><strong>Visit the Mist website ↗</strong></a> · <a href="https://github.com/pratikyelwande/Mist/issues">Report an issue</a></p>
 </div>
 
-## Project status
+## About Mist
 
-Mist is in planning. This repository currently contains the project documentation and logo, not a buildable Android app. There is no APK yet.
+Mist is an independent Android project maintained by [Pratik Yelwande](https://github.com/pratikyelwande). It’s designed around fast online listening, an easy-to-control queue, and clear feedback when a track can’t play. Local playback is optional. Mist doesn’t run its own music-hosting backend or require a Mist account.
 
-## What we're building
+**[Download Mist for Android 10 or newer](https://github.com/pratikyelwande/Mist/releases/latest)** · [All releases](https://github.com/pratikyelwande/Mist/releases)
 
-- A native Android app using Kotlin, Jetpack Compose, and Media3.
-- Local music playback, including FLAC, with the actual source quality displayed when known.
-- On-device discovery based on likes, replays, and skips, with Marathi, Hindi, and English listening in mind.
-- No Mist-hosted backend. GitHub is for source code and future releases, not for hosting music.
-- Optional online playback only after we verify an authorized provider. A commercial catalog and online lossless streaming are not part of the initial setup.
+## Travel Mode
 
-## Development roadmap
+Choose **Save for trip** on a song, playlist, or Liked Songs. Set an expiry time, storage cap, and download quality. Mist reuses local files and permanent downloads. Only temporary copies are cleaned up when the trip ends. Use offline saving only where the source permits it.
 
-1. Verify a clean upstream build and measure app launch and tap-to-audio on a physical Android device.
-2. Give Mist its own Android application ID and branding so it can install alongside LastWave.
-3. Validate local playback, queue restore, and background playback.
-4. Add on-device discovery and publish the first Android release after testing.
+## Roadmap
 
-## Credits and licensing
+- Reduce the time from tapping a track to hearing audio.
+- Make queue, background playback, and lock-screen controls reliable.
+- Improve discovery across Marathi, Hindi, and English music.
 
-Mist plans to build on [LastWave Native](https://github.com/Clash-Projects/LastWave-Native) by [Clash Projects](https://github.com/Clash-Projects) and its contributors. LastWave Native is distributed under [GPL-3.0](https://github.com/Clash-Projects/LastWave-Native/blob/main/LICENSE). When upstream code is imported, its license and attribution will be retained. Mist is an independent project and is not an official LastWave release.
+## Build and contribute
+
+Mist uses Kotlin, Jetpack Compose, and Media3. See [Contributing](CONTRIBUTING.md) for Android setup, local checks, and contributor PRs into `dev`. See the [Code of Conduct](CODE_OF_CONDUCT.md) and [Security Policy](SECURITY.md) before reporting concerns.
+
+## Disclaimer
+
+Mist is an independent, open-source Android music player developed for educational and research purposes.
+
+- **No affiliation:** Mist isn’t sponsored, endorsed, or operated by Google LLC, YouTube, YouTube Music, Spotify, Apple Inc., Last.fm, or their affiliates.
+- **Content delivery:** Mist does not operate a music catalog, host songs on a project server, or distribute music in this repository. Availability depends on the source, and use remains subject to applicable law and provider terms. Offline saving should only be used where permitted.
+- **Trademarks:** Product names, logos, and trademarks belong to their respective owners. References identify their respective services and do not imply endorsement.
+
+## Credits and license
+
+Mist is based on [LastWave Native](https://github.com/Clash-Projects/LastWave-Native) by Clash Projects and its contributors. Mist is an independent project, not an official upstream release.
+
+Thank you to everyone whose work Mist builds on:
+
+### Open-source projects
+
+- [Metrolist](https://github.com/MetrolistGroup/Metrolist): InnerTubeX & stream resolving
+- [InnerTubeX](https://github.com/MetrolistGroup/innertubex): YouTube stream extraction engine used for playback
+- [faraday](https://github.com/MetrolistGroup/faraday): player-config registry for deciphering age-restricted streams
+- [SimpMusic](https://github.com/maxrave-dev/SimpMusic): Canvas extraction & Liquid Glass inspiration
+- [InnerTune](https://github.com/z-huang/InnerTune): InnerTube extraction architecture
+- [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor): stream extraction & media URL resolving
+- [Decent USB Audio Driver](https://github.com/silva96/decent-usb-audio-driver): bit-perfect direct USB DAC audio engine
+- [AutoEQ](https://github.com/jaakkopasanen/AutoEq): headphone & IEM frequency-response calibration targets
+- [SponsorBlock](https://sponsor.ajay.app/): video segment detection for music video intro sync
+- [LRCLIB](https://lrclib.net/): synced lyrics database
+- [Better Lyrics](https://github.com/better-lyrics/better-lyrics): word-synced lyrics API & Unison community lyrics
+- [YouLyPlus / LyricsPlus](https://github.com/ibratabian17/YouLyPlus): word-synced lyrics backend
+- [Paxsenix Lyrics API](https://lyrics.paxsenix.org/): Apple Music lyrics lookups
+- [SoX Resampler (libsoxr)](https://github.com/chirlu/soxr): high-quality sample-rate conversion in the native audio engine
+- [Oboe](https://github.com/google/oboe): low-latency native audio output
+- [Jellyfin media3-ffmpeg-decoder](https://github.com/jellyfin/jellyfin-androidx-media): FFmpeg audio decoding for ExoPlayer
+
+### Libraries
+
+- [AndroidX Media3 / ExoPlayer](https://github.com/androidx/media): playback, HLS & DASH
+- [Jetpack Compose & Material 3](https://developer.android.com/jetpack/compose), Navigation, Room, DataStore, Glance, Car App
+- [Kyant Backdrop & Shapes](https://github.com/Kyant0/AndroidLiquidGlass): Liquid Glass effects
+- [Liquid](https://github.com/FletchMcKee/liquid) by FletchMcKee: Liquid Glass shaders
+- [Hilt / Dagger](https://github.com/google/dagger): dependency injection
+- [Kotlin Coroutines](https://github.com/Kotlin/kotlinx.coroutines) & [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization)
+- [OkHttp](https://github.com/square/okhttp) & [Retrofit](https://github.com/square/retrofit)
+- [Ktor](https://github.com/ktor/ktor): HTTP client for InnerTubeX
+- [Coil](https://github.com/coil-kt/coil): image loading
+- [jsoup](https://github.com/jhy/jsoup): HTML parsing
+- [NanoHTTPD](https://github.com/NanoHttpd/nanohttpd): local server for Cast
+- [Guava](https://github.com/google/guava)
+
+### Free & community services
+
+- [ListenBrainz](https://listenbrainz.org/), [MusicBrainz](https://musicbrainz.org/) & [Cover Art Archive](https://coverartarchive.org/): listening history, metadata & covers
+- [Libre.fm](https://libre.fm/): open scrobbling
+- [lastfm.ghan.nl](https://lastfm.ghan.nl/) & [mainstream.ghan.nl](https://mainstream.ghan.nl/): scrobble CSV exports
+- [lrc.red](https://lrc.red/): community synced lyrics
+
+See [full upstream credits and contributor acknowledgments](docs/credits.md) and the [GPL-3.0 license](LICENSE).

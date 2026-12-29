@@ -1,8 +1,8 @@
-# Credits
+# Mist credits and upstream acknowledgments
 
-Here are many more who helped us a lot, thankuuuuuuuuu >3333
+Mist is maintained by [Pratik Yelwande](https://github.com/pratikyelwande) and is based on [LastWave Native](https://github.com/Clash-Projects/LastWave-Native) by Clash Projects and its contributors. This file preserves upstream contributor and dependency acknowledgments. Mist is an independent project and is not an official upstream edition.
 
-Everyone and everything LastWave builds on, in one place.
+For upstream documentation, see the [source README at the imported revision](https://github.com/pratikyelwande/LastWave-Native/blob/a44f94e9e7f6880bdce700a0008adbe2ca8f735e/README.md) and its [changelog](https://github.com/pratikyelwande/LastWave-Native/blob/a44f94e9e7f6880bdce700a0008adbe2ca8f735e/CHANGELOG.md). See [LICENSE](../LICENSE) for Mist's license.
 
 ## Open-source projects
 
@@ -45,13 +45,13 @@ Everyone and everything LastWave builds on, in one place.
 - **[lastfm.ghan.nl](https://lastfm.ghan.nl/)** & **[mainstream.ghan.nl](https://mainstream.ghan.nl/)**: scrobble CSV exports
 - **[lrc.red](https://lrc.red/)**: community synced lyrics
 
-## Sister projects
+## Related upstream projects
 
 - **LastWave Desktop**: client order and resolver ideas shared with Native
 - **[LastWave-X](https://github.com/Clash-Projects/LastWave-X)**: auto-Premium stream detection
 - **[LastWave Lyrics API](https://github.com/Clash-Projects/LastWaveLyricsAPI)**: LastWave's own lyrics server
 
-## People
+## Upstream contributors
 
 Everyone who has committed to LastWave Native, including those the contributors graph misses:
 

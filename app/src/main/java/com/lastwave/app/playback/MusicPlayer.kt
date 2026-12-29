@@ -1467,7 +1467,12 @@ class MusicPlayer @Inject constructor(
                         publishLocalTrackQuality(currentTrack)
                     }
                 }
+                com.lastwave.app.data.travel.TravelPlaybackLease.setActiveAsset(currentTrack.travelAssetId)
                 updateBitPerfectState()
+                if (currentTrack.travelAssetId != null) {
+                    // Travel Mode queues stay strictly local: no online enrichment, recommendations, or remote preloads.
+                    return
+                }
                 enrichUpcomingQueue(currentIndex)
                 scheduleDeferredRecommendations()
                 if (player.repeatMode != Player.REPEAT_MODE_ONE && _state.value.repeatMode != Player.REPEAT_MODE_ONE) {
@@ -2323,6 +2328,7 @@ class MusicPlayer @Inject constructor(
 
     @MainThread
     fun release() {
+        com.lastwave.app.data.travel.TravelPlaybackLease.setActiveAsset(null)
         onTransportAction()
         abandonMediaAudioFocus()
         if (noisyReceiverRegistered) {
@@ -4699,6 +4705,7 @@ class MusicPlayer @Inject constructor(
      *   time the app opens.
      */
     fun stopAndClear(clearSession: Boolean = true) = onMain {
+        com.lastwave.app.data.travel.TravelPlaybackLease.setActiveAsset(null)
         onTransportAction()
         // Captured before the player is torn down: afterwards it reports 0.
         val stoppedAtMs = runCatching {
@@ -10315,6 +10322,7 @@ internal fun PlayableTrack.toMediaItem(resolved: MusicPlayer.ResolvedStream? = n
                         resolved?.sourceName?.takeIf { it.isNotBlank() }?.let { putString("sourceName", it) }
                         putString("mediaType", mediaType.name)
                         showId?.takeIf { it.isNotBlank() }?.let { putString("showId", it) }
+                        travelAssetId?.takeIf { it.isNotBlank() }?.let { putString("travelAssetId", it) }
                     }
                 )
                 .build(),
@@ -10407,6 +10415,7 @@ internal fun MediaItem.toPlayableTrack(): PlayableTrack {
         mediaType = mediaType,
         showId = mediaMetadata.extras?.getString("showId"),
         trackNumber = mediaMetadata.trackNumber ?: mediaMetadata.extras?.getInt("trackNumber")?.takeIf { it > 0 },
+        travelAssetId = mediaMetadata.extras?.getString("travelAssetId"),
     )
 }
 

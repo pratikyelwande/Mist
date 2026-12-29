@@ -170,6 +170,8 @@ data class PlayableTrack(
     /** Podcast show id (MPSPPLâ€¦) when this entry is a podcast episode. */
     val showId: String? = null,
     val trackNumber: Int? = null,
+    /** Set only for strict offline Travel Mode playback to guard against mid-song file expiry. */
+    val travelAssetId: String? = null,
 )
 
 @Serializable

@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.ThumbDown
+import androidx.compose.material.icons.rounded.Luggage
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -97,6 +98,7 @@ internal fun ColumnScope.ClassicTrackMenuContent(
     trackLinkViewModel: TrackLinkViewModel,
     exclusionViewModel: RecommendationExclusionMenuViewModel,
     openDetails: () -> Unit,
+    openSaveForTrip: () -> Unit,
     openJam: () -> Unit,
     openSyncedVideo: () -> Unit,
     openTimer: () -> Unit,
@@ -253,6 +255,16 @@ internal fun ColumnScope.ClassicTrackMenuContent(
                     ClassicMenuActionRow(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.menu_add_queue), position = pos, enabled = !dismissing) {
                         musicPlayer.addToQueue(playable)
                         dismissMenu()
+                    }
+                }
+                add { pos ->
+                    ClassicMenuActionRow(
+                        Icons.Rounded.Luggage,
+                        stringResource(R.string.travel_save_for_trip),
+                        position = pos,
+                        enabled = !dismissing,
+                    ) {
+                        openSaveForTrip()
                     }
                 }
                 add { pos ->
