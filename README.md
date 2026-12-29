@@ -9,14 +9,17 @@
 
 Mist is an independent Android project maintained by [Pratik Yelwande](https://github.com/pratikyelwande). It’s designed around fast online listening, an easy-to-control queue, and clear feedback when a track can’t play. Local playback is optional. Mist doesn’t run its own music-hosting backend or require a Mist account.
 
-**Status:** In development. Android source is available. See [Mist Releases](https://github.com/pratikyelwande/Mist/releases) for any published builds. Roadmap items aren’t release promises.
+**[Download Mist for Android 10 or newer](https://github.com/pratikyelwande/Mist/releases/latest)** · [All releases](https://github.com/pratikyelwande/Mist/releases)
+
+## Travel Mode
+
+Choose **Save for trip** on a song, playlist, or Liked Songs. Set an expiry time, storage cap, and download quality. Mist reuses local files and permanent downloads. Only temporary copies are cleaned up when the trip ends. Use offline saving only where the source permits it.
 
 ## Roadmap
 
 - Reduce the time from tapping a track to hearing audio.
 - Make queue, background playback, and lock-screen controls reliable.
 - Improve discovery across Marathi, Hindi, and English music.
-- Make Travel Mode clear about what’s already available offline and when trip copies expire. Batch streaming downloads aren’t part of the current scope unless a provider supports and permits them.
 
 ## Build and contribute
 
