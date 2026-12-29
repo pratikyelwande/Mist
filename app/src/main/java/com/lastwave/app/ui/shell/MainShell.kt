@@ -306,7 +306,8 @@ fun MainShell(
         !ytConnection.isConnected &&
         currentSettings.enabledHttpAddons.isEmpty() &&
         !currentSettings.suppressYouTubeLoginPrompt &&
-        !promptDismissedThisSession
+        !promptDismissedThisSession &&
+        ytConnection.deviceSession == null
 
     if (shouldShowLoginPrompt && !launching) {
         var dontShowAgain by remember { mutableStateOf(false) }
@@ -323,7 +324,7 @@ fun MainShell(
             },
             title = {
                 Text(
-                    text = textContext.getString(R.string.profile_get_better_recommendations),
+                    text = textContext.getString(R.string.settings_connect_yt),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
@@ -331,7 +332,7 @@ fun MainShell(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
-                        text = textContext.getString(R.string.youtube_login_personalization_sub),
+                        text = textContext.getString(R.string.yt_device_description),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -363,7 +364,7 @@ fun MainShell(
                     },
                     shapes = ButtonDefaults.shapes(),
                 ) {
-                    Text(textContext.getString(R.string.profile_take_me_to_yt_music_login))
+                    Text(textContext.getString(R.string.settings_connect_yt))
                 }
             },
             dismissButton = {
@@ -465,7 +466,7 @@ fun MainShell(
                             onOpenGenres = onOpenGenres,
                             onOpenListeningStats = onOpenListeningStats,
                             onOpenDownloads = onOpenDownloads,
-                            avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
+                            avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.hasVerifiedChannel },
                         )
                         MainTab.PLAYLISTS -> PlaylistScreen(
                             onOpenPlaylist = onOpenPlaylist,
@@ -658,7 +659,7 @@ fun MainShell(
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
                 ) {
                     com.lastwave.app.ui.home.ProfileAvatar(
-                        avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
+                        avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.hasVerifiedChannel },
                         modifier = Modifier.size(64.dp),
                     )
                     Column(
@@ -666,14 +667,14 @@ fun MainShell(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Text(
-                            text = if (ytConnection.isConnected) {
+                            text = if (ytConnection.hasVerifiedChannel) {
                                 ytConnection.accountName
                             } else {
                                 "Not connected to YouTube Music"
                             },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (ytConnection.isConnected) {
+                            color = if (ytConnection.hasVerifiedChannel) {
                                 MaterialTheme.colorScheme.onSurface
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -682,7 +683,7 @@ fun MainShell(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 6.dp),
                         )
-                        if (ytConnection.isConnected && !ytConnection.channelHandle.isNullOrBlank()) {
+                        if (ytConnection.hasVerifiedChannel && !ytConnection.channelHandle.isNullOrBlank()) {
                             Text(
                                 text = ytConnection.channelHandle.orEmpty(),
                                 style = MaterialTheme.typography.bodySmall,
@@ -727,6 +728,13 @@ fun MainShell(
                             }
                         }
                     }
+                }
+
+                if (ytConnection.deviceSession?.reconnect == true) {
+                    TextButton(onClick = {
+                        showAccountMenu = false
+                        onOpenYouTubeLogin()
+                    }) { Text(textContext.getString(R.string.yt_reconnect)) }
                 }
 
                 // Featured entry to native LastWave Wrapped 2026 story experience

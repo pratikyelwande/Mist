@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">YouTube hudba</string>
     <string name="playback_vpn_youtube_login_required">Přehrávání VPN vyžaduje připojený YouTube Music účet. Přihlaste se v Nastavení, poté to zkuste znovu.</string>
     <string name="settings_connect_yt">Připojit YouTube Music</string>
-    <string name="settings_connect_yt_sub">Přihlaste se pro zobrazení a synchronizaci každého seznamu skladeb</string>
     <string name="settings_cookie_login">Přihlášení k Music Cookie YouTube</string>
     <string name="settings_cookie_login_sub">Přihlásit se pomocí exportovaných cookies relací</string>
     <string name="cookie_login_instructions">Vložte cookies pro relaci z music.youtube.com (raw Cookie hlavička, Netscape cookies.txt nebo JSON array). Musí obsahovat SAPISID nebo __Secure-3PAPISID.</string>
@@ -1333,9 +1332,7 @@
     <string name="ytimport_import_n">Importovat %1$d skladby</string>
     <string name="ytimport_clear_cd">Vyčistit</string>
     <string name="ytimport_paste_cd">Vložit ze schránky</string>
-    <string name="ytlogin_continue">Pokračovat</string>
     <string name="ytlogin_verifying">Ověřování…</string>
-    <string name="ytlogin_signed_in">Jsem přihlášený</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Zdroj</string>
     <string name="sig_node_dsp">DSP</string>

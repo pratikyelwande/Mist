@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">YouTube Musik</string>
     <string name="playback_vpn_youtube_login_required">VPN-afspilning kræver en tilsluttet YouTube-musikkonto. Log ind under Indstillinger, og prøv igen.</string>
     <string name="settings_connect_yt">Forbind YouTube Musik</string>
-    <string name="settings_connect_yt_sub">Log ind for at se og synkronisere hver spilleliste</string>
     <string name="settings_cookie_login">YouTube Musik Cookie Login</string>
     <string name="settings_cookie_login_sub">Log ind med eksporterede sessionscookies</string>
     <string name="cookie_login_instructions">Indsæt dine sessionscookies fra music.youtube.com (rå Cookie header, Netscape cookies.txt, eller JSON array). Skal indeholde SAPISID eller __Secure-3PAPISID.</string>
@@ -1331,9 +1330,7 @@
     <string name="ytimport_import_n">Importér %1$d Sange</string>
     <string name="ytimport_clear_cd">Ryd</string>
     <string name="ytimport_paste_cd">Indsæt fra udklipsholder</string>
-    <string name="ytlogin_continue">Fortsæt</string>
     <string name="ytlogin_verifying">Verificerer…</string>
-    <string name="ytlogin_signed_in">Jeg er logget ind</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Kilde</string>
     <string name="sig_node_dsp">DSP</string>

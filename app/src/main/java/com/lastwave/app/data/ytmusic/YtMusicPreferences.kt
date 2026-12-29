@@ -1,6 +1,7 @@
 package com.lastwave.app.data.ytmusic
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -66,19 +67,25 @@ data class YtConnection(
     val onBehalfOfUser: String? = null,
     val authUserIndex: Int? = null,
     val pageId: String = "",
+    val deviceSession: DeviceSession? = null,
 ) {
+    val hasVerifiedChannel: Boolean get() = isConnected || deviceSession?.reconnect == false
+
+    /** Only a Music session can authenticate the existing library, playback and history endpoints. */
     val isConnected: Boolean
         get() = cookies.isNotEmpty() && accountName.isNotBlank()
 
     /** Session + selected channel key, stable while placeholder identity resolves to the real name. */
-    fun channelScopeKey(): String = if (!isConnected) "" else {
+    fun channelScopeKey(): String = deviceScope() ?: if (!isConnected) "" else {
         "$connectedAtMillis|${authUserIndex?.toString().orEmpty()}|${onBehalfOfUser.orEmpty()}|$pageId"
     }
 
     /** Full account + channel key (never contains cookies or tokens) for cache isolation. */
-    fun accountScopeKey(): String = if (!isConnected) "" else {
+    fun accountScopeKey(): String = deviceScope() ?: if (!isConnected) "" else {
         "$connectedAtMillis|${authUserIndex?.toString().orEmpty()}|${onBehalfOfUser.orEmpty()}|$pageId|$accountName|${channelHandle.orEmpty()}"
     }
+
+    private fun deviceScope() = deviceSession?.takeUnless { it.reconnect }?.let { "device|${it.channel.id}" }
 
     companion object {
         val DISCONNECTED = YtConnection()
@@ -103,6 +110,14 @@ class YtMusicPreferences @Inject constructor(
     val connection: Flow<YtConnection> = dataStore.data
         .recoverPreferences("YtMusicPreferences")
         .map { prefs ->
+            prefs.deviceSession()?.let { session ->
+                return@map YtConnection(
+                    accountName = session.channel.title,
+                    channelHandle = session.channel.handle,
+                    photoUrl = session.channel.photoUrl,
+                    deviceSession = session,
+                )
+            }
             val cookies = prefs.readSafely(COOKIES_KEY)?.let { raw ->
                 runCatching { json.decodeFromString<Map<String, String>>(raw) }.getOrNull()
             } ?: emptyMap()
@@ -268,6 +283,25 @@ class YtMusicPreferences @Inject constructor(
         }
     }
 
+    private fun Preferences.deviceSession(): DeviceSession? =
+        readSafely(DEVICE_SESSION_KEY)?.let { raw ->
+            runCatching { json.decodeFromString<DeviceSession>(raw) }.getOrNull()
+                ?.takeIf { it.account.isNotBlank() && it.channel.id.isNotBlank() && it.channel.title.isNotBlank() }
+        }
+
+    suspend fun connectDevice(session: DeviceSession) {
+        dataStore.edit { prefs ->
+            prefs.clearYouTube()
+            prefs[DEVICE_SESSION_KEY] = json.encodeToString(session)
+        }
+    }
+
+    suspend fun updateDeviceSession(expected: DeviceSession, updated: DeviceSession) {
+        dataStore.edit { prefs ->
+            if (prefs.deviceSession() == expected) prefs[DEVICE_SESSION_KEY] = json.encodeToString(updated)
+        }
+    }
+
     suspend fun saveConnection(
         cookies: Map<String, String>,
         accountName: String,
@@ -278,6 +312,7 @@ class YtMusicPreferences @Inject constructor(
         pageId: String = "",
     ) {
         dataStore.edit { prefs ->
+            if (prefs.contains(DEVICE_SESSION_KEY)) prefs.clearYouTube()
             prefs[COOKIES_KEY] = json.encodeToString(cookies)
             prefs[ACCOUNT_NAME_KEY] = accountName
             if (channelHandle != null) prefs[CHANNEL_HANDLE_KEY] = channelHandle else prefs.remove(CHANNEL_HANDLE_KEY)
@@ -335,20 +370,26 @@ class YtMusicPreferences @Inject constructor(
     }
 
     suspend fun clearConnection() {
-        dataStore.edit { prefs ->
-            prefs.remove(COOKIES_KEY)
-            prefs.remove(ACCOUNT_NAME_KEY)
-            prefs.remove(CHANNEL_HANDLE_KEY)
-            prefs.remove(PHOTO_URL_KEY)
-            prefs.remove(CONNECTED_AT_KEY)
-            prefs.remove(MAPPINGS_KEY)
-            prefs.remove(LIBRARY_CACHE_KEY)
-            prefs.remove(HIDDEN_LIBRARY_PLAYLIST_IDS_KEY)
-            prefs.remove(ON_BEHALF_OF_USER_KEY)
-            prefs.remove(AUTH_USER_INDEX_KEY)
-            prefs.remove(PAGE_ID_KEY)
-            prefs[SYNC_ENABLED_KEY] = false
-        }
+        dataStore.edit { it.clearYouTube() }
+    }
+
+    private fun MutablePreferences.clearYouTube() {
+        remove(DEVICE_SESSION_KEY)
+        remove(COOKIES_KEY)
+        remove(ACCOUNT_NAME_KEY)
+        remove(CHANNEL_HANDLE_KEY)
+        remove(PHOTO_URL_KEY)
+        remove(CONNECTED_AT_KEY)
+        remove(MAPPINGS_KEY)
+        remove(LIBRARY_CACHE_KEY)
+        remove(HIDDEN_LIBRARY_PLAYLIST_IDS_KEY)
+        remove(PINNED_LIBRARY_PLAYLIST_IDS_KEY)
+        remove(SYNCED_PLAYLIST_IDS_KEY)
+        remove(LAST_SYNC_KEY)
+        remove(ON_BEHALF_OF_USER_KEY)
+        remove(AUTH_USER_INDEX_KEY)
+        remove(PAGE_ID_KEY)
+        this[SYNC_ENABLED_KEY] = false
     }
 
     val syncedPlaylistIds: Flow<Set<Long>?> = dataStore.data
@@ -457,6 +498,7 @@ class YtMusicPreferences @Inject constructor(
         const val DEFAULT_CHANNEL_BUCKET = "||"
         /** Pre-PageId default bucket (`auth|user`), kept for migration reads. */
         const val LEGACY_DEFAULT_CHANNEL_BUCKET = "|"
+        val DEVICE_SESSION_KEY = stringPreferencesKey("ytm_device_session")
         val COOKIES_KEY = stringPreferencesKey("ytm_cookies")
         val ACCOUNT_NAME_KEY = stringPreferencesKey("ytm_account_name")
         val CHANNEL_HANDLE_KEY = stringPreferencesKey("ytm_channel_handle")

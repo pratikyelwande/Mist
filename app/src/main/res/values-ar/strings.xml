@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">يوتيوب ميوزك</string>
     <string name="playback_vpn_youtube_login_required">يتطلب التشغيل عبر VPN حساب يوتيوب ميوزك متصلًا. سجّل الدخول من الإعدادات، ثم حاول مرة أخرى.</string>
     <string name="settings_connect_yt">ربط YouTube Music</string>
-    <string name="settings_connect_yt_sub">سجّل الدخول لعرض جميع القوائم ومزامنتها</string>
     <string name="settings_cookie_login">تسجيل الدخول إلى يوتيوب ميوزك عبر ملفات تعريف الارتباط</string>
     <string name="settings_cookie_login_sub">سجّل الدخول باستخدام ملفات تعريف ارتباط الجلسة المُصدّرة</string>
     <string name="cookie_login_instructions">الصق ملفات تعريف ارتباط الجلسة من music.youtube.com (ترويسة Cookie خام، أو ملف Netscape cookies.txt، أو مصفوفة JSON). يجب أن تحتوي على SAPISID أو __Secure-3PAPISID.</string>
@@ -1335,9 +1334,7 @@
     <string name="ytimport_import_n">استيراد %1$d أغنية</string>
     <string name="ytimport_clear_cd">مسح</string>
     <string name="ytimport_paste_cd">لصق من الحافظة</string>
-    <string name="ytlogin_continue">متابعة</string>
     <string name="ytlogin_verifying">جارٍ التحقق…</string>
-    <string name="ytlogin_signed_in">لقد سجلت الدخول</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">المصدر</string>
     <string name="sig_node_dsp">DSP</string>

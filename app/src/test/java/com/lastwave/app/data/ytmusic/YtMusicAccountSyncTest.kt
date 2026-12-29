@@ -100,16 +100,6 @@ class YtMusicAccountSyncTest {
     }
 
     @Test
-    fun isMusicYouTubeUrlRejectsGoogleRedirectUrls() {
-        assertThat(YtMusicAuthManager.isMusicYouTubeUrl("https://accounts.google.com/ServiceLogin")).isFalse()
-        assertThat(YtMusicAuthManager.isMusicYouTubeUrl("https://www.youtube.com/signin")).isFalse()
-        assertThat(YtMusicAuthManager.isMusicYouTubeUrl(null)).isFalse()
-        assertThat(YtMusicAuthManager.isMusicYouTubeUrl("not a url")).isFalse()
-        assertThat(YtMusicAuthManager.isMusicYouTubeUrl("https://music.youtube.com/")).isTrue()
-        assertThat(YtMusicAuthManager.isMusicYouTubeUrl("https://MUSIC.YOUTUBE.COM/library")).isTrue()
-    }
-
-    @Test
     fun hasRequiredSessionTokensRequiresBothSapisidAndSid() {
         assertThat(YtMusicAuthManager.hasRequiredSessionTokens("SAPISID=abc")).isFalse()
         assertThat(YtMusicAuthManager.hasRequiredSessionTokens("SID=xyz")).isFalse()

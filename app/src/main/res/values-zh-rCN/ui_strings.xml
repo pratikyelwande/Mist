@@ -203,7 +203,6 @@
     <string name="player_linked" formatted="false">"已关联"</string>
     <string name="jam_listen_together" formatted="false">"一起听"</string>
     <string name="common_listening_stats" formatted="false">"收听统计"</string>
-    <string name="youtube_login_personalization_sub" formatted="false">"登录 YouTube Music 或免费创建账号，获取个性化歌曲与播放队列。"</string>
     <string name="set_data_saver_sub" formatted="false">"使用较低比特率，减少移动数据消耗"</string>
     <string name="player_lpf_value_hz">"低通：%1$s Hz"</string>
     <string name="player_lpf_20khz_open" formatted="false">"低通：20 kHz 开放"</string>
@@ -284,7 +283,6 @@
     <string name="set_system_and_about" formatted="false">"系统与关于"</string>
     <string name="player_tail_55_freeze" formatted="false">"尾音：55% 冻结"</string>
     <string name="player_tail_dry" formatted="false">"尾音：干声"</string>
-    <string name="profile_take_me_to_yt_music_login" formatted="false">"前往 YouTube Music 登录"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"直接从个人或社区扩展服务获取音频。多个启用的扩展会并行查询，以获取最佳音频流。"</string>
     <string name="set_tap_to_download_value">"点按下载 %1$s"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"点按下载新版本"</string>

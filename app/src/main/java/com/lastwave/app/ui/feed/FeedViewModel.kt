@@ -238,7 +238,7 @@ class FeedViewModel @Inject constructor(
                     tasteProfileProvider.invalidate()
                 }
                 val cached = repository.getCachedFeed(username.takeIf(String::isNotBlank), connection)
-                val ytPhoto = connection.photoUrl?.takeIf { connection.isConnected && it.isNotBlank() }
+                val ytPhoto = connection.photoUrl?.takeIf { connection.hasVerifiedChannel && it.isNotBlank() }
                 _uiState.update { current ->
                     current.copy(
                         isLoading = cached == null,

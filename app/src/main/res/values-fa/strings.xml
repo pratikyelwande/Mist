@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">YouTube Music</string>
     <string name="playback_vpn_youtube_login_required">پخش با VPN نیازمند حساب متصل YouTube Music است. در بخش تنظیمات وارد شوید و دوباره امتحان کنید.</string>
     <string name="settings_connect_yt">اتصال YouTube Music</string>
-    <string name="settings_connect_yt_sub">برای مشاهده و همگام‌سازی همه فهرست‌های پخش وارد شوید</string>
     <string name="settings_cookie_login">ورود با کوکی YouTube Music</string>
     <string name="settings_cookie_login_sub">ورود با کوکی‌های نشست خروجی‌گرفته‌شده</string>
     <string name="cookie_login_instructions">کوکی‌های نشست خود را از music.youtube.com جای‌گذاری کنید (هدر خام Cookie، فایل Netscape cookies.txt یا آرایه JSON). باید شامل SAPISID یا __Secure-3PAPISID باشد.</string>
@@ -1331,9 +1330,7 @@
     <string name="ytimport_import_n">وارد کردن آهنگ های %1$d</string>
     <string name="ytimport_clear_cd">پاک کردن</string>
     <string name="ytimport_paste_cd">چسباندن از کلیپ بورد</string>
-    <string name="ytlogin_continue">ادامه دهید</string>
     <string name="ytlogin_verifying">در حال تأیید…</string>
-    <string name="ytlogin_signed_in">من وارد شده ام</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">منبع</string>
     <string name="sig_node_dsp">DSP</string>

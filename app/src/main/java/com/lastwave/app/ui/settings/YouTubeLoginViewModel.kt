@@ -1,104 +1,90 @@
 package com.lastwave.app.ui.settings
 
+import android.app.PendingIntent
+import android.content.Intent
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lastwave.app.R
 import com.lastwave.app.data.feed.FeedRepository
 import com.lastwave.app.data.generate.TasteProfileProvider
 import com.lastwave.app.data.local.SessionPreferences
-import com.lastwave.app.data.music.InnerTubeMusicApi
-import com.lastwave.app.data.ytmusic.YtConnectOutcome
-import com.lastwave.app.data.ytmusic.YtMusicAuthManager
-import com.lastwave.app.data.ytmusic.YtMusicLibraryManager
-import com.lastwave.app.data.ytmusic.YtMusicSyncManager
-import com.lastwave.app.data.ytmusic.verifyAndConnectYouTubeAccount
+import com.lastwave.app.data.ytmusic.DeviceAccess
+import com.lastwave.app.data.ytmusic.DeviceChannel
+import com.lastwave.app.data.ytmusic.DeviceSession
+import com.lastwave.app.data.ytmusic.DeviceYouTubeSignIn
+import com.lastwave.app.data.ytmusic.YtMusicPreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
-data class YouTubeLoginUiState(
+internal data class YouTubeLoginUiState(
     val verifying: Boolean = false,
-    val connectedName: String? = null,
-    val errorMessage: String? = null,
+    val consent: PendingIntent? = null,
+    val channels: List<DeviceChannel> = emptyList(),
+    val error: Int? = null,
+    val done: Boolean = false,
+    val cancelled: Boolean = false,
 )
 
 @HiltViewModel
-class YouTubeLoginViewModel @Inject constructor(
-    private val ytAuthManager: YtMusicAuthManager,
-    private val innerTube: InnerTubeMusicApi,
-    private val syncManager: YtMusicSyncManager,
-    private val libraryManager: YtMusicLibraryManager,
+class YouTubeLoginViewModel @Inject internal constructor(
+    private val saved: SavedStateHandle,
+    private val signIn: DeviceYouTubeSignIn,
+    private val preferences: YtMusicPreferences,
+    private val sessionPreferences: SessionPreferences,
     private val tasteProfileProvider: TasteProfileProvider,
     private val feedRepository: FeedRepository,
-    private val sessionPreferences: SessionPreferences,
-    private val applicationScope: CoroutineScope,
 ) : ViewModel() {
+    private val state = MutableStateFlow(YouTubeLoginUiState())
+    internal val uiState = state.asStateFlow()
 
-    private val _uiState = MutableStateFlow(YouTubeLoginUiState())
-    val uiState: StateFlow<YouTubeLoginUiState> = _uiState.asStateFlow()
-
-    /** Connects with pasted cookies (raw header, Netscape cookies.txt, or JSON array). */
-    fun attemptCookieConnect(rawText: String) {
-        attemptConnect(rawText, fromWebView = false)
+    fun unavailable() {
+        state.value = YouTubeLoginUiState(error = R.string.yt_google_unavailable)
     }
 
-    /**
-     * Verifies captured cookies against YouTube Music before persisting auth state.
-     * Never reports "Connected" with a placeholder name when verification fails.
-     */
-    fun attemptConnect(rawCookieHeader: String?, fromWebView: Boolean = true) {
-        if (_uiState.value.verifying) return
-        _uiState.update { it.copy(verifying = true, errorMessage = null) }
+    fun authorize(account: String, result: Intent? = null) {
+        if (state.value.verifying) return
+        saved["googleAccount"] = account
+        state.value = YouTubeLoginUiState(verifying = true)
         viewModelScope.launch {
-            try {
-                val outcome = verifyAndConnectYouTubeAccount(
-                    rawCookieHeader = rawCookieHeader,
-                    ytAuthManager = ytAuthManager,
-                    innerTube = innerTube,
-                    sessionPreferences = sessionPreferences,
-                    libraryManager = libraryManager,
-                    syncManager = syncManager,
-                    tasteProfileProvider = tasteProfileProvider,
-                    feedRepository = feedRepository,
-                    applicationScope = applicationScope,
-                    readFreshCookies = if (fromWebView) YtMusicAuthManager::readYouTubeSessionCookies else null,
-                )
-                when (outcome) {
-                    is YtConnectOutcome.Connected -> {
-                        _uiState.update {
-                            it.copy(verifying = false, connectedName = outcome.info.accountName)
-                        }
-                    }
-                    is YtConnectOutcome.Failed -> {
-                        _uiState.update {
-                            it.copy(verifying = false, errorMessage = outcome.failure.message)
-                        }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: LinkageError) {
-                _uiState.update {
-                    it.copy(
-                        verifying = false,
-                        errorMessage = "YouTube Music sign-in isn't supported by this ROM.",
-                    )
-                }
-            } catch (_: Exception) {
-                _uiState.update {
-                    it.copy(
-                        verifying = false,
-                        errorMessage = "Couldn't verify your YouTube Music session. Please try again.",
-                    )
-                }
+            state.value = when (val access = signIn.authorize(account, result)) {
+                is DeviceAccess.Consent -> YouTubeLoginUiState(consent = access.intent)
+                is DeviceAccess.Verified -> YouTubeLoginUiState(channels = access.channels)
+                is DeviceAccess.Error -> YouTubeLoginUiState(error = access.message)
+                DeviceAccess.Cancelled -> YouTubeLoginUiState(cancelled = true)
             }
         }
     }
 
-    fun dismissError() = _uiState.update { it.copy(errorMessage = null) }
+    fun consentLaunched() {
+        state.value = YouTubeLoginUiState()
+    }
+
+    fun consentResult(data: Intent) {
+        val account = saved.get<String>("googleAccount") ?: return unavailable()
+        authorize(account, data)
+    }
+
+    fun connect(channel: DeviceChannel) {
+        if (channel !in state.value.channels) return
+        val account = saved.get<String>("googleAccount") ?: return unavailable()
+        state.value = YouTubeLoginUiState(verifying = true)
+        viewModelScope.launch {
+            try {
+                preferences.connectDevice(DeviceSession(account, channel))
+                feedRepository.clearAccountCache()
+                tasteProfileProvider.invalidate()
+                sessionPreferences.exitGuestMode()
+                state.value = YouTubeLoginUiState(done = true)
+            } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
+                state.value = YouTubeLoginUiState(error = R.string.yt_save_error)
+            }
+        }
+    }
 }

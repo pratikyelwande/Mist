@@ -203,7 +203,6 @@
     <string name="player_linked" formatted="false">"Összekapcsolva"</string>
     <string name="jam_listen_together" formatted="false">"HALLGASSUK EGYÜTT"</string>
     <string name="common_listening_stats" formatted="false">"Hallgatási statisztika"</string>
-    <string name="youtube_login_personalization_sub" formatted="false">"Jelentkezzen be az YouTube Music-be, vagy hozzon létre egy ingyenes fiókot, hogy személyre szabott dalokat és sorokat kaphasson."</string>
     <string name="set_data_saver_sub" formatted="false">"Alacsony bitsebességű hang a mobil adathasználat csökkentése érdekében"</string>
     <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20 kHz nyitott"</string>
@@ -284,7 +283,6 @@
     <string name="set_system_and_about" formatted="false">"Rendszer &amp; Névjegy"</string>
     <string name="player_tail_55_freeze" formatted="false">"Farok: 55% Freeze"</string>
     <string name="player_tail_dry" formatted="false">"Farok: Száraz"</string>
-    <string name="profile_take_me_to_yt_music_login" formatted="false">"Vigyen a YT Music bejelentkezéshez"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"Fogadjon kéréseket közvetlenül a személyes vagy közösségi Addon szolgáltatásoktól. Több engedélyezett bővítmény egyidejűleg lekérdezi a legjobb hangfolyamot."</string>
     <string name="set_tap_to_download_value">"Érintse meg az %1$s letöltéséhez"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Érintse meg az új verzió letöltéséhez"</string>

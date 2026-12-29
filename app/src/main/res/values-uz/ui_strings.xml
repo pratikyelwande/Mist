@@ -203,7 +203,6 @@
     <string name="player_linked" formatted="false">"Bog'langan"</string>
     <string name="jam_listen_together" formatted="false">"BIRGA TINGLASHING"</string>
     <string name="common_listening_stats" formatted="false">"Tinglash statistikasi"</string>
-    <string name="youtube_login_personalization_sub" formatted="false">"Shaxsiylashtirilgan qo'shiqlar va navbatlarni olish uchun YouTube Music tizimiga kiring yoki bepul hisob yarating."</string>
     <string name="set_data_saver_sub" formatted="false">"Mobil ma'lumotlardan foydalanishni kamaytirish uchun past bit tezligi"</string>
     <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20 kHz ochiq"</string>
@@ -284,7 +283,6 @@
     <string name="set_system_and_about" formatted="false">"&amp; tizimi haqida"</string>
     <string name="player_tail_55_freeze" formatted="false">"Quyruq: 55% Freeze"</string>
     <string name="player_tail_dry" formatted="false">"Quyruq: quruq"</string>
-    <string name="profile_take_me_to_yt_music_login" formatted="false">"Meni YT Music tizimiga olib boring"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"So'rovlarni bevosita shaxsiy yoki jamoat Addon xizmatlaridan qabul qiling. Eng yaxshi audio oqim uchun bir vaqtning o'zida bir nechta yoqilgan qo'shimchalar so'rovi."</string>
     <string name="set_tap_to_download_value">"%1$s-ni yuklab olish uchun bosing"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Yangi versiyani yuklab olish uchun bosing"</string>

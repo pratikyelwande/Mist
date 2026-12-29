@@ -203,7 +203,6 @@
     <string name="player_linked" formatted="false">"연결됨"</string>
     <string name="jam_listen_together" formatted="false">"함께 들어보세요"</string>
     <string name="common_listening_stats" formatted="false">"청취 통계"</string>
-    <string name="youtube_login_personalization_sub" formatted="false">"YouTube Music에 로그인하거나 무료 계정을 만들어 개인화된 노래와 대기열을 받으세요."</string>
     <string name="set_data_saver_sub" formatted="false">"모바일 데이터 사용을 줄이기 위한 낮은 비트 전송률 오디오"</string>
     <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz 개방"</string>
@@ -284,7 +283,6 @@
     <string name="set_system_and_about" formatted="false">"시스템 &amp;"</string>
     <string name="player_tail_55_freeze" formatted="false">"꼬리: 55% Freeze"</string>
     <string name="player_tail_dry" formatted="false">"꼬리: 건조"</string>
-    <string name="profile_take_me_to_yt_music_login" formatted="false">"YT Music 로그인으로 이동"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"개인 또는 커뮤니티 애드온 서비스에서 직접 요청을 받습니다. 최상의 오디오 스트림을 위해 여러 개의 활성화된 애드온이 동시에 쿼리됩니다."</string>
     <string name="set_tap_to_download_value">"%1$s를 다운로드하려면 탭하세요."</string>
     <string name="set_tap_to_download_new_version" formatted="false">"새 버전을 다운로드하려면 탭하세요."</string>

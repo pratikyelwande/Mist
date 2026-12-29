@@ -203,7 +203,6 @@
     <string name="player_linked" formatted="false">"リンク"</string>
     <string name="jam_listen_together" formatted="false">"トーゲザーを再生"</string>
     <string name="common_listening_stats" formatted="false">"統計を聴いています"</string>
-    <string name="youtube_login_personalization_sub" formatted="false">"YouTubeの音楽にログインするか、無料のアカウントを作成して、パーソナライズされた曲やキューを取得します。"</string>
     <string name="set_data_saver_sub" formatted="false">"モバイルデータ使用量を減らすための低ビットレートオーディオ"</string>
     <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
@@ -284,7 +283,6 @@
     <string name="set_system_and_about" formatted="false">"システム &amp; について"</string>
     <string name="player_tail_55_freeze" formatted="false">"テール：55% フリーズ"</string>
     <string name="player_tail_dry" formatted="false">"テール：ドライ"</string>
-    <string name="profile_take_me_to_yt_music_login" formatted="false">"YT Musicにログインする"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"個人またはコミュニティのアドオンサービスから直接リクエストを取ります。複数の有効化されたアドオンのクエリが同時に最高のオーディオストリームに対応します。"</string>
     <string name="set_tap_to_download_value">"タップして %1$s をダウンロード"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"タップして新しいバージョンをダウンロード"</string>

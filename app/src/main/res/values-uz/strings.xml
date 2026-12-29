@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">YouTube Music</string>
     <string name="playback_vpn_youtube_login_required">VPN orqali ijro etish uchun ulangan YouTube Music hisobi kerak. Sozlamalar bo‘limida tizimga kiring va qayta urinib ko‘ring.</string>
     <string name="settings_connect_yt">YouTube Music’ni ulash</string>
-    <string name="settings_connect_yt_sub">Barcha pleylistlarni ko‘rish va sinxronlash uchun tizimga kiring</string>
     <string name="settings_cookie_login">YouTube Music cookie orqali kirish</string>
     <string name="settings_cookie_login_sub">Eksport qilingan sessiya cookie-fayllari bilan kirish</string>
     <string name="cookie_login_instructions">music.youtube.com saytidan olingan sessiya cookie-fayllarini joylashtiring (xom Cookie sarlavhasi, Netscape cookies.txt yoki JSON massivi). Tarkibida SAPISID yoki __Secure-3PAPISID bo‘lishi shart.</string>
@@ -1331,9 +1330,7 @@
     <string name="ytimport_import_n">%1$d qo\'shiqlarini import qiling</string>
     <string name="ytimport_clear_cd">Toza</string>
     <string name="ytimport_paste_cd">Buferdan joylashtirish</string>
-    <string name="ytlogin_continue">Davom eting</string>
     <string name="ytlogin_verifying">Tekshirilmoqda…</string>
-    <string name="ytlogin_signed_in">Men tizimga kirdim</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Manba</string>
     <string name="sig_node_dsp">DSP</string>

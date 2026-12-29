@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">YouTube Music</string>
     <string name="playback_vpn_youtube_login_required">VPN प्लेबैक के लिए कनेक्टेड YouTube Music खाते की आवश्यकता है। सेटिंग्स में साइन इन करें, फिर पुनः प्रयास करें।</string>
     <string name="settings_connect_yt">YouTube Music कनेक्ट करें</string>
-    <string name="settings_connect_yt_sub">सभी प्लेलिस्ट देखने और सिंक करने के लिए साइन इन करें</string>
     <string name="settings_cookie_login">YouTube Music कुकी लॉगिन</string>
     <string name="settings_cookie_login_sub">निर्यात की गई सेशन कुकीज़ से साइन इन करें</string>
     <string name="cookie_login_instructions">music.youtube.com से अपनी सेशन कुकीज़ (रॉ Cookie हेडर, Netscape cookies.txt, या JSON ऐरे) पेस्ट करें। इसमें SAPISID या __Secure-3PAPISID होना आवश्यक है।</string>
@@ -1331,9 +1330,7 @@
     <string name="ytimport_import_n">%1$d गाने आयात करें</string>
     <string name="ytimport_clear_cd">साफ़ करें</string>
     <string name="ytimport_paste_cd">क्लिपबोर्ड से पेस्ट करें</string>
-    <string name="ytlogin_continue">जारी रखें</string>
     <string name="ytlogin_verifying">सत्यापित हो रहा है…</string>
-    <string name="ytlogin_signed_in">मैंने साइन इन कर लिया है</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">स्रोत</string>
     <string name="sig_node_dsp">DSP</string>

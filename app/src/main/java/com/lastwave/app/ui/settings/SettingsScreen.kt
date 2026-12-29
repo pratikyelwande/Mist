@@ -2163,40 +2163,48 @@ fun SettingsScreen(
                             it.authUserIndex == ytConnection.authUserIndex &&
                             it.pageId == ytConnection.pageId
                     }?.accountName ?: ytConnection.accountName
-                    val ytRowCount = if (ytConnected) 7 else 3
+                    val deviceSession = ytConnection.deviceSession
+                    val ytRowCount = if (ytConnected) 7 else if (deviceSession != null) 3 else 2
                     SettingsGroup(rowCount = ytRowCount) { index, position ->
                         if (!ytConnected) {
-                            when (index) {
-                                0 -> SettingsActionCard(
+                            when {
+                                index == 0 && deviceSession != null ->
+                                    YouTubeAccountRow(
+                                        accountName = ytConnection.accountName,
+                                        channelHandle = ytConnection.channelHandle,
+                                        onDisconnect = { showYtDisconnectConfirm = true },
+                                        position = position,
+                                        isHighlighted = highlightedSettingId == "youtube.account",
+                                    )
+                                index == 0 -> SettingsActionCard(
                                     icon = SettingsServiceGlyphs.YouTube,
                                     iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                     iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     title = stringResource(R.string.settings_connect_yt),
-                                    subtitle = stringResource(R.string.settings_connect_yt_sub),
+                                    subtitle = stringResource(R.string.yt_device_sub),
                                     onClick = onOpenYouTubeLogin,
                                     position = position,
-                                    isHighlighted = (highlightedSettingId == "youtube.account"),
+                                    isHighlighted = highlightedSettingId == "youtube.account",
                                 )
-                                1 -> SettingsActionCard(
+                                index == 1 && deviceSession != null ->
+                                    SettingsActionCard(
+                                        icon = Icons.Rounded.SwitchAccount,
+                                        iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        title = stringResource(if (deviceSession.reconnect) R.string.yt_reconnect else R.string.yt_switch_account),
+                                        subtitle = stringResource(if (deviceSession.reconnect) R.string.yt_access_required else R.string.yt_device_sub),
+                                        onClick = onOpenYouTubeLogin,
+                                        position = position,
+                                    )
+                                else -> SettingsActionCard(
                                     icon = Icons.Rounded.Key,
                                     iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                     iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     title = stringResource(R.string.settings_cookie_login),
-                                    subtitle = stringResource(R.string.settings_cookie_login_sub),
+                                    subtitle = stringResource(if (deviceSession == null) R.string.settings_cookie_login_sub else R.string.yt_music_session),
                                     onClick = { showCookieLoginDialog = true },
                                     position = position,
-                                    isHighlighted = (highlightedSettingId == "youtube.cookie_login"),
-                                )
-                                2 -> SettingsToggleCard(
-                                    icon = Icons.Rounded.CloudSync,
-                                    iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    title = stringResource(R.string.settings_yt_sync),
-                                    subtitle = syncSubtitle,
-                                    checked = false,
-                                    onCheckedChange = viewModel::setYtSyncEnabled,
-                                    position = position,
-                                    isHighlighted = (highlightedSettingId == "youtube.sync"),
+                                    isHighlighted = highlightedSettingId == "youtube.cookie_login",
                                 )
                             }
                         } else {
@@ -3076,7 +3084,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showYtDisconnectConfirm = false },
             title = { Text(stringResource(R.string.dialog_disconnect_yt_title)) },
-            text = { Text(stringResource(R.string.dialog_disconnect_yt_text)) },
+            text = { Text(stringResource(if (ytConnection.deviceSession != null) R.string.yt_device_disconnect else R.string.dialog_disconnect_yt_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     showYtDisconnectConfirm = false

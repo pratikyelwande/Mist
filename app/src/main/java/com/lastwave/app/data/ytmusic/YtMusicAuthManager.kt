@@ -23,8 +23,8 @@ import javax.inject.Singleton
  * per-request SAPISIDHASH Authorization header that InnerTube write endpoints
  * require (same scheme music.youtube.com itself uses in the browser).
  *
- * Cookies are captured by [com.lastwave.app.ui.settings.YouTubeLoginScreen]'s
- * WebView sign-in flow and persisted via [YtMusicPreferences].
+ * Device authorization never supplies cookies. Only an existing or explicitly
+ * imported Music session can be used for these requests.
  */
 @Singleton
 class YtMusicAuthManager @Inject constructor(
@@ -155,8 +155,10 @@ class YtMusicAuthManager @Inject constructor(
      *  wipes the WebView's own cookie jar so a later sign-in can never
      *  auto-capture the previous account's stale session. */
     suspend fun signOut() {
+        val deviceOnly = _connection.value.deviceSession != null
         _connection.value = YtConnection.DISCONNECTED
         preferences.clearConnection()
+        if (deviceOnly) return
         runCatching {
             withContext(Dispatchers.Main) {
                 val cm = CookieManager.getInstance()
@@ -212,13 +214,6 @@ class YtMusicAuthManager @Inject constructor(
             "https://www.youtube.com",
             "https://music.youtube.com",
         )
-
-        fun isMusicYouTubeUrl(url: String?): Boolean {
-            if (url.isNullOrBlank()) return false
-            return runCatching {
-                java.net.URI(url).host?.equals("music.youtube.com", ignoreCase = true) == true
-            }.getOrDefault(false)
-        }
 
         fun hasRequiredSessionTokens(cookies: Map<String, String>): Boolean {
             val hasSapisid = cookies.containsKey("SAPISID") ||

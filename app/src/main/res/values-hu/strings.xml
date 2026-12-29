@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">YouTube Music</string>
     <string name="playback_vpn_youtube_login_required">A VPN-lejátszáshoz csatlakoztatott YouTube Music-fiók szükséges. Jelentkezz be a Beállításokban, majd próbáld újra.</string>
     <string name="settings_connect_yt">YouTube Music csatlakoztatása</string>
-    <string name="settings_connect_yt_sub">Jelentkezz be az összes lejátszási lista megjelenítéséhez és szinkronizálásához</string>
     <string name="settings_cookie_login">YouTube Music cookie-bejelentkezés</string>
     <string name="settings_cookie_login_sub">Bejelentkezés exportált munkamenet-cookie-kkal</string>
     <string name="cookie_login_instructions">Illeszd be a munkamenet-cookie-kat a music.youtube.com oldalról (nyers Cookie-fejléc, Netscape cookies.txt vagy JSON-tömb). Tartalmaznia kell a SAPISID vagy a __Secure-3PAPISID értéket.</string>
@@ -1331,9 +1330,7 @@
     <string name="ytimport_import_n">%1$d dalok importálása</string>
     <string name="ytimport_clear_cd">Világos</string>
     <string name="ytimport_paste_cd">Beillesztés a vágólapról</string>
-    <string name="ytlogin_continue">Folytatás</string>
     <string name="ytlogin_verifying">Ellenőrzés…</string>
-    <string name="ytlogin_signed_in">Be vagyok jelentkezve</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Forrás</string>
     <string name="sig_node_dsp">DSP</string>

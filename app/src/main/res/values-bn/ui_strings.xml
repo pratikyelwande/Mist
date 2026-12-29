@@ -203,7 +203,6 @@
     <string name="player_linked" formatted="false">"সংযুক্ত"</string>
     <string name="jam_listen_together" formatted="false">"একসাথে শুনুন"</string>
     <string name="common_listening_stats" formatted="false">"গান শোনার পরিসংখ্যান"</string>
-    <string name="youtube_login_personalization_sub" formatted="false">"পছন্দসই গান এবং কিউ পেতে YouTube Music-এ লগ ইন করুন অথবা একটি ফ্রি অ্যাকাউন্ট তৈরি করুন।"</string>
     <string name="set_data_saver_sub" formatted="false">"মোবাইল ডেটা খরচ কমাতে কম বিটরেটের অডিও"</string>
     <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz ওপেন"</string>
@@ -284,7 +283,6 @@
     <string name="set_system_and_about" formatted="false">"সিস্টেম ও পরিচিতি"</string>
     <string name="player_tail_55_freeze" formatted="false">"টেইল: ৫৫% ফ্রিজ"</string>
     <string name="player_tail_dry" formatted="false">"টেইল: ড্রাই"</string>
-    <string name="profile_take_me_to_yt_music_login" formatted="false">"আমাকে YT Music লগইনে নিয়ে যান"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"সরাসরি ব্যক্তিগত বা কমিউনিটি অ্যাডঅন সার্ভিস থেকে রিকোয়েস্ট নিন। সেরা অডিও স্ট্রিমের জন্য সক্রিয় থাকা একাধিক অ্যাডঅন একসাথে কাজ করে।"</string>
     <string name="set_tap_to_download_value">"%1$s ডাউনলোড করতে ট্যাপ করুন"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"নতুন সংস্করণ ডাউনলোড করতে ট্যাপ করুন"</string>

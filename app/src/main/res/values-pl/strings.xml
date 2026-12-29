@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">Muzyka YouTube</string>
     <string name="playback_vpn_youtube_login_required">Odtwarzanie VPN wymaga połączenia z YouTube Music. Zaloguj się w Ustawieniach, a następnie spróbuj ponownie.</string>
     <string name="settings_connect_yt">Połącz muzykę YouTube</string>
-    <string name="settings_connect_yt_sub">Zaloguj się, aby zobaczyć i zsynchronizować każdą playlistę</string>
     <string name="settings_cookie_login">Logowanie do ciasteczka YouTube</string>
     <string name="settings_cookie_login_sub">Zaloguj się za pomocą wyeksportowanych ciasteczek sesji</string>
     <string name="cookie_login_instructions">Wklej ciasteczka sesji z music.youtube.com (raw Cookie header, Netscape cookies.txt lub JSON). Musi zawierać SAPISID lub __Secure-3PAPISID.</string>
@@ -1333,9 +1332,7 @@
     <string name="ytimport_import_n">Importuj %1$d Utwory</string>
     <string name="ytimport_clear_cd">Wyczyść</string>
     <string name="ytimport_paste_cd">Wklej ze schowka</string>
-    <string name="ytlogin_continue">Kontynuuj</string>
     <string name="ytlogin_verifying">Weryfikowanie…</string>
-    <string name="ytlogin_signed_in">Jestem zalogowany</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Źródło</string>
     <string name="sig_node_dsp">DSP</string>

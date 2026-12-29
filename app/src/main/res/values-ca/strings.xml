@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">YouTube Music</string>
     <string name="playback_vpn_youtube_login_required">La reproducció per VPN requereix un compte de YouTube Music connectat. Inicia la sessió a la Configuració i torna-ho a provar.</string>
     <string name="settings_connect_yt">Connecta YouTube Music</string>
-    <string name="settings_connect_yt_sub">Inicia la sessió per veure i sincronitzar totes les llistes de reproducció</string>
     <string name="settings_cookie_login">Inici de sessió amb galetes de YouTube Music</string>
     <string name="settings_cookie_login_sub">Inicia la sessió amb galetes de sessió exportades</string>
     <string name="cookie_login_instructions">Enganxa les teves galetes de sessió de music.youtube.com (capçalera Cookie en brut, cookies.txt de Netscape o matriu JSON). Ha de contenir SAPISID o __Secure-3PAPISID.</string>
@@ -1331,9 +1330,7 @@
     <string name="ytimport_import_n">Importa %1$d cançons</string>
     <string name="ytimport_clear_cd">Esborra</string>
     <string name="ytimport_paste_cd">Enganxa des del porta-retalls</string>
-    <string name="ytlogin_continue">Continua</string>
     <string name="ytlogin_verifying">S\'està verificant…</string>
-    <string name="ytlogin_signed_in">Ja he iniciat sessió</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Font</string>
     <string name="sig_node_dsp">DSP</string>

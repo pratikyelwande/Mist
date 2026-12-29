@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">YouTube Music</string>
     <string name="playback_vpn_youtube_login_required">通过 VPN 播放需要连接 YouTube Music 账号。请在“设置”中登录后重试。</string>
     <string name="settings_connect_yt">连接 YouTube Music</string>
-    <string name="settings_connect_yt_sub">登录以查看和同步所有歌单</string>
     <string name="settings_cookie_login">YouTube Music Cookie 登录</string>
     <string name="settings_cookie_login_sub">通过导出的会话 Cookie 登录</string>
     <string name="cookie_login_instructions">粘贴来自 music.youtube.com 的会话 Cookie（原始 Cookie 请求头、Netscape cookies.txt 或 JSON 数组）。必须包含 SAPISID 或 __Secure-3PAPISID。</string>
@@ -1330,9 +1329,7 @@
     <string name="ytimport_import_n">导入 %1$d 首歌曲</string>
     <string name="ytimport_clear_cd">清除</string>
     <string name="ytimport_paste_cd">从剪贴板粘贴</string>
-    <string name="ytlogin_continue">继续</string>
     <string name="ytlogin_verifying">正在验证…</string>
-    <string name="ytlogin_signed_in">我已登录</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">音源</string>
     <string name="sig_node_dsp">数字信号处理 (DSP)</string>
