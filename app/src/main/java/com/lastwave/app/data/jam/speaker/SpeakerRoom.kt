@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.update
 
 internal data class RoomView(
     val members: List<Member> = emptyList(),
-    val target: Int = PHONES,
+    val target: Int = 2,
+    val fixedTarget: Int? = null,
+    val volume: Float = 1f,
     val notice: String? = null,
     val title: String = "",
     val position: Long = 0,
@@ -29,6 +31,7 @@ internal interface RoomOutput {
     fun play()
     fun pause()
     fun speed(value: Float)
+    fun setRoomVolume(level: Float) {}
     fun send(id: String, message: Signal)
     fun disconnect(id: String)
 }
@@ -48,6 +51,7 @@ internal class SpeakerRoom(
     private val clock = RoomClock()
     private val barrier = StartBarrier()
     private var queue: Queue? = null
+    private var queueRevision = 0L
     private var cue = Cue(0, 0, 0)
     private var prepared = false
     private var autoPlay = false
@@ -64,11 +68,50 @@ internal class SpeakerRoom(
 
     fun open(tracks: List<Recording>) {
         check(host && tracks.size in 1..MAX_TRACKS && tracks.all { it.valid(online) })
-        val list = Queue(tracks, online, false)
+        val list = Queue(tracks, online, false, queueRevision)
         list.packet()
         queue = list
         members[HOST] = Member(name, "Preparing")
         recue(0, 0, false)
+    }
+
+    /** Replaces the active room queue across all connected phones (used when the host picks another song). */
+    fun replaceQueue(tracks: List<Recording>, startIndex: Int = 0, autoPlay: Boolean = false) {
+        check(host && tracks.size in 1..MAX_TRACKS && tracks.all { it.valid(online) })
+        val nextRevision = queueRevision + 1
+        val list = Queue(tracks, online, false, nextRevision)
+        list.packet()
+        queueRevision = nextRevision
+        queue = list
+        waiting.clear()
+        started = false
+        recovery = 0
+        members.keys.filter { it != HOST }.forEach { output.send(it, list) }
+        recue(startIndex.coerceIn(tracks.indices), 0, autoPlay, restart = true)
+    }
+
+    /** Null = Auto (2..5 dynamically based on joined phones); 2..5 locks target until changed or dropped. */
+    fun setDesiredTarget(desired: Int?) {
+        if (!host || state.playing || state.scheduled) return
+        require(desired == null || desired in 2..PHONES)
+        val minConnected = maxOf(2, active.size + 1)
+        val nextTarget = when {
+            desired != null -> maxOf(desired, minConnected).coerceIn(2, PHONES)
+            state.dropped.isEmpty() -> minConnected
+            else -> maxOf(state.target, minConnected)
+        }
+        view.update { it.copy(fixedTarget = desired, target = nextTarget) }
+        roster()
+    }
+
+    /** Host-only master volume (0f..1f) pushed to all joined guests, including late joiners. */
+    fun setVolume(level: Float, applyLocally: Boolean = true) {
+        if (!host || !level.isFinite()) return
+        val safe = level.coerceIn(0f, 1f)
+        if (kotlin.math.abs(safe - state.volume) < 0.005f && !applyLocally) return
+        view.update { it.copy(volume = safe) }
+        if (applyLocally) output.setRoomVolume(safe)
+        members.keys.filter { it != HOST }.forEach { output.send(it, Volume(safe)) }
     }
 
     fun connected(id: String) {
@@ -94,7 +137,8 @@ internal class SpeakerRoom(
 
     fun continueWithFewer() {
         if (!host || active.isEmpty() || state.dropped.isEmpty()) return
-        view.update { it.copy(target = active.size + 1, dropped = emptyList()) }
+        val count = maxOf(2, active.size + 1)
+        view.update { it.copy(target = count, fixedTarget = it.fixedTarget?.let { count }, dropped = emptyList()) }
         roster("Waiting for the host to resume")
     }
 
@@ -104,13 +148,26 @@ internal class SpeakerRoom(
         lastSeen[id] = t
         if (host) {
             when {
-                signal is Hello && id !in members && members.size < PHONES -> {
+                signal is Hello && id !in members && members.size < (state.fixedTarget ?: PHONES) -> {
+                    val cleanName = signal.name.take(24)
                     val late = started || barrier.plan != null
                     if (late) waiting.add(id)
-                    members[id] = Member(signal.name.take(24), if (late) "Joins next track" else "Checking queue")
+                    members[id] = Member(cleanName, if (late) "Joins next track" else "Checking queue")
                     output.send(id, checkNotNull(queue).copy(waiting = late))
+                    output.send(id, Volume(state.volume))
                     if (!late) {
-                        view.update { it.copy(target = maxOf(it.target, active.size + 1)) }
+                        val remainingDropped = if (cleanName in state.dropped) {
+                            state.dropped.toMutableList().apply { removeAt(indexOf(cleanName)) }
+                        } else {
+                            state.dropped
+                        }
+                        val minConnected = maxOf(2, active.size + 1)
+                        val nextTarget = when {
+                            state.fixedTarget != null -> maxOf(state.fixedTarget!!, minConnected).coerceIn(2, PHONES)
+                            remainingDropped.isEmpty() -> minConnected
+                            else -> maxOf(state.target, minConnected)
+                        }
+                        view.update { it.copy(target = nextTarget, dropped = remainingDropped) }
                         output.send(id, cue)
                     }
                     roster()
@@ -131,9 +188,17 @@ internal class SpeakerRoom(
         when (signal) {
             is Queue -> {
                 require(signal.online == online) { "Choose the same music mode as the host." }
-                require(queue == null && signal.tracks.size in 1..MAX_TRACKS && signal.tracks.all { it.valid(signal.online) })
+                require((queue == null || signal.revision > queueRevision) &&
+                    signal.tracks.size in 1..MAX_TRACKS && signal.tracks.all { it.valid(signal.online) })
                 queue = signal
+                queueRevision = signal.revision
+                prepared = false
                 view.update { it.copy(waiting = signal.waiting, size = signal.tracks.size) }
+            }
+            is Volume -> {
+                require(signal.level.isFinite() && signal.level in 0f..1f)
+                view.update { it.copy(volume = signal.level) }
+                output.setRoomVolume(signal.level)
             }
             is Roster -> {
                 require(signal.members.size <= PHONES && signal.target in 2..PHONES)
@@ -202,7 +267,13 @@ internal class SpeakerRoom(
             waiting.clear()
             started = false
             recovery = 0
-            view.update { it.copy(target = maxOf(it.target, active.size + 1)) }
+            val minConnected = maxOf(2, active.size + 1)
+            val nextTarget = when {
+                state.fixedTarget != null -> maxOf(state.fixedTarget!!, minConnected).coerceIn(2, PHONES)
+                state.dropped.isEmpty() -> minConnected
+                else -> maxOf(state.target, minConnected)
+            }
+            view.update { it.copy(target = nextTarget) }
         }
         members.keys.filterNot { it in waiting }.forEach { id ->
             members[id] = members.getValue(id).copy(status = "Preparing", ready = false)

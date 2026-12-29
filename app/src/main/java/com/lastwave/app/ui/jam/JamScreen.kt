@@ -126,10 +126,11 @@ fun JamScreen(
     onBack: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var speakerMode by rememberSaveable { mutableStateOf(false) }
-    if (speakerMode) {
-        SpeakerMode(uiState.pendingDisplayName, viewModel::setPendingDisplayName) { speakerMode = false }
-        return
+    val speakerViewModel: SpeakerViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    val activeSpeakerSession by speakerViewModel.session.collectAsStateWithLifecycle()
+    var speakerSetup by rememberSaveable { mutableStateOf(false) }
+    if (speakerSetup && activeSpeakerSession == null) {
+        SpeakerModeSetupDialog(uiState.pendingDisplayName, viewModel::setPendingDisplayName) { speakerSetup = false }
     }
     val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
@@ -249,7 +250,9 @@ fun JamScreen(
                             .padding(horizontal = 20.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        if (!uiState.isConnecting) SpeakerModeButton { speakerMode = true }
+                        if (!uiState.isConnecting) SpeakerModeButton(active = activeSpeakerSession != null) {
+                            if (activeSpeakerSession != null) speakerViewModel.restore() else speakerSetup = true
+                        }
                         // Segmented Action Bar: Join Room vs Create Room
                         Row(
                             modifier = Modifier

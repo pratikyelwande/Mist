@@ -1,12 +1,15 @@
-@file:OptIn(androidx.media3.common.util.UnstableApi::class)
-
 package com.lastwave.app.playback.jam.speaker
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -27,6 +30,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
+import kotlin.math.roundToInt
+
+private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
 
 internal class SpeakerSession @Inject constructor(
     private val music: MusicPlayer,
@@ -40,8 +46,16 @@ internal class SpeakerSession @Inject constructor(
     private var index = -1
     private var upcoming: Pair<Int, ExoPlayer>? = null
     private var load: Job? = null
-    private var checked = false
+    private var queueJob: Job? = null
+    private var checkedRevision = -1L
     private var closed = false
+    private var originalStreamVolume: Int? = null
+    private var lastAppliedStreamVolume = -1
+    private var suppressVolumeEchoUntilMs = 0L
+    private var volumeReceiver: BroadcastReceiver? = null
+    private var playerVolumeFallback = 1f
+    var isNearby: Boolean = false
+        private set
     val problem = MutableStateFlow<String?>(null)
     val progress = MutableStateFlow("")
     lateinit var room: SpeakerRoom
@@ -49,6 +63,11 @@ internal class SpeakerSession @Inject constructor(
     lateinit var link: SpeakerLink
         private set
     override val position get() = deck?.currentPosition ?: 0L
+
+    private fun currentStreamFraction(): Float {
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        return (audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max).coerceIn(0f, 1f)
+    }
 
     private fun speaker(): AudioDeviceInfo? {
         val output = music.internalDirectOutput
@@ -60,10 +79,23 @@ internal class SpeakerSession @Inject constructor(
     }
 
     fun start(host: Boolean, nearby: Boolean, online: Boolean, display: String) {
+        isNearby = nearby
         val name = display.trim().ifBlank { Build.MODEL }.take(24)
         room = SpeakerRoom(host, name, this, SystemClock::elapsedRealtime, online)
         link = if (nearby) NearbySpeakerLink(context, scope, room, name, ::fail)
             else WifiSpeakerLink(context, scope, room, name, ::fail)
+        originalStreamVolume = runCatching { audio.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrNull()
+        room.setVolume(currentStreamFraction(), applyLocally = false)
+        if (host) {
+            registerHostVolumeObserver()
+            music.speakerRoomInterceptor = { tracks, startIndex ->
+                if (closed || !::room.isInitialized || !room.host) false
+                else {
+                    loadTracks(tracks, startIndex, playWhenReady = true)
+                    true
+                }
+            }
+        }
         scope.launch {
             music.internalDirectOutput.deviceChanges.first { speaker() == null }
             fail("Disconnect external audio and use this phone’s speaker.")
@@ -73,7 +105,7 @@ internal class SpeakerSession @Inject constructor(
         val tracks = snapshot.queue.ifEmpty { listOfNotNull(snapshot.current) }
         music.holdQueueForWrapped()
         scope.launch {
-            music.state.dropWhile { it.isPlaying }.first { it.isPlaying || it.isCasting }
+            music.state.dropWhile { it.isPlaying }.first { it.isCasting || (!host && it.isPlaying) }
             fail("Another player took over audio.")
         }
         scope.launch {
@@ -95,25 +127,98 @@ internal class SpeakerSession @Inject constructor(
         }
     }
 
+    /** Replaces the live room queue with [tracks] so the host can change songs without leaving Speaker Mode. */
+    fun loadTracks(tracks: List<PlayableTrack>, startIndex: Int = 0, playWhenReady: Boolean = false) {
+        if (closed || !::room.isInitialized || !room.host || tracks.isEmpty()) return
+        val windowStart = if (tracks.size <= MAX_TRACKS) 0 else startIndex.coerceIn(0, tracks.size - MAX_TRACKS)
+        val window = tracks.subList(windowStart, minOf(tracks.size, windowStart + MAX_TRACKS))
+        val windowIndex = (startIndex - windowStart).coerceIn(window.indices)
+        queueJob?.cancel()
+        queueJob = scope.launch {
+            try {
+                val manifest = library.manifest(window, room.online, files) { progress.value = it }
+                progress.value = ""
+                checkedRevision = -1L
+                val autoPlay = playWhenReady && room.view.value.members.size >= 2
+                room.replaceQueue(manifest, windowIndex, autoPlay = autoPlay)
+            } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
+                progress.value = ""
+                room.report((error as? QueueIssue)?.message ?: "Could not load selected song.")
+            }
+        }
+    }
+
+    /** Loads Mist's current queue (e.g. after browsing Home and adding tracks to queue). */
+    fun loadCurrentMistQueue() {
+        val snapshot = music.state.value
+        val tracks = snapshot.queue.ifEmpty { listOfNotNull(snapshot.current) }
+        if (tracks.isEmpty()) {
+            progress.value = "Queue a song in Mist first."
+            return
+        }
+        loadTracks(tracks, snapshot.currentIndex.coerceIn(tracks.indices))
+    }
+
+    private fun registerHostVolumeObserver() {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                if (closed || intent?.action != VOLUME_CHANGED_ACTION) return
+                val streamType = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1)
+                if (streamType != AudioManager.STREAM_MUSIC) return
+                val newVol = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+                if (SystemClock.elapsedRealtime() < suppressVolumeEchoUntilMs && newVol == lastAppliedStreamVolume) return
+                room.setVolume(currentStreamFraction(), applyLocally = false)
+            }
+        }
+        runCatching {
+            ContextCompat.registerReceiver(
+                context,
+                receiver,
+                IntentFilter(VOLUME_CHANGED_ACTION),
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+            volumeReceiver = receiver
+        }
+    }
+
+    override fun setRoomVolume(level: Float) {
+        val safe = level.coerceIn(0f, 1f)
+        val updatedStream = runCatching {
+            val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val target = (safe * max).roundToInt().coerceIn(0, max)
+            suppressVolumeEchoUntilMs = SystemClock.elapsedRealtime() + 400L
+            lastAppliedStreamVolume = target
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+            audio.getStreamVolume(AudioManager.STREAM_MUSIC) == target
+        }.getOrDefault(false)
+        playerVolumeFallback = if (updatedStream) 1f else safe
+        deck?.volume = playerVolumeFallback
+    }
+
     override fun prepare(queue: Signal.Queue, cue: Signal.Cue) {
         load?.cancel()
         deck?.removeListener(this)
-        // Keep the stream and its buffered data across pause, resume and seeks.
-        if (index != cue.index || deck?.playbackState != Player.STATE_READY) {
+        val queueChanged = queue.revision != checkedRevision
+        // Keep the stream and its buffered data across pause, resume and seeks of the same queue.
+        if (queueChanged || index != cue.index || deck?.playbackState != Player.STATE_READY) {
             deck?.release()
             deck = null
         }
-        index = cue.index
-        if (upcoming?.first != index + 1) {
+        if (queueChanged || upcoming?.first != cue.index + 1) {
             val next = upcoming
             upcoming = null
-            if (next?.first == index && next.second.playbackState == Player.STATE_READY) deck = next.second
-            else next?.second?.release()
+            if (!queueChanged && next?.first == cue.index && next.second.playbackState == Player.STATE_READY) {
+                deck = next.second
+            } else {
+                next?.second?.release()
+            }
         }
+        index = cue.index
         load = scope.launch {
             var title = queue.tracks[cue.index].title
             try {
-                if (!queue.online && !checked) {
+                if (!queue.online && checkedRevision != queue.revision) {
                     if (!room.host) {
                         room.report("Checking queue")
                         files.putAll(library.match(queue.tracks, music.state.value.queue) { progress.value = it })
@@ -135,9 +240,9 @@ internal class SpeakerSession @Inject constructor(
                     check(it.duration > cue.position)
                 } ?: open(queue.tracks[cue.index], queue.online, cue.position)
                 deck = current
-                checked = true
+                checkedRevision = queue.revision
                 current.setAudioAttributes(AudioAttributes.DEFAULT, true)
-                current.volume = 1f
+                current.volume = playerVolumeFallback
                 current.addListener(this@SpeakerSession)
                 room.prepared(cue.round, current.duration)
             } catch (error: Exception) {
@@ -229,6 +334,14 @@ internal class SpeakerSession @Inject constructor(
     fun close() {
         if (closed) return
         closed = true
+        music.speakerRoomInterceptor = null
+        volumeReceiver?.let { runCatching { context.unregisterReceiver(it) } }
+        volumeReceiver = null
+        if (::room.isInitialized && !room.host) {
+            originalStreamVolume?.let { saved ->
+                runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, saved, 0) }
+            }
+        }
         scope.cancel()
         if (::link.isInitialized) link.close()
         deck?.release()

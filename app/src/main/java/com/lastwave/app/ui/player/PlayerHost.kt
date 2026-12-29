@@ -856,6 +856,12 @@ fun PlayerHost(
                 )
             }
 
+            com.lastwave.app.ui.jam.SpeakerModeOverlayHost(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .zIndex(90f),
+            )
+
             MiniPlayerAwareSnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier

@@ -24,8 +24,14 @@ internal data class Member(val name: String, val status: String, val ready: Bool
 @Serializable
 internal sealed interface Signal {
     @Serializable data class Hello(val name: String) : Signal
-    @Serializable data class Queue(val tracks: List<Recording>, val online: Boolean, val waiting: Boolean) : Signal
+    @Serializable data class Queue(
+        val tracks: List<Recording>,
+        val online: Boolean,
+        val waiting: Boolean,
+        val revision: Long = 0,
+    ) : Signal
     @Serializable data class Roster(val members: List<Member>, val target: Int, val notice: String?) : Signal
+    @Serializable data class Volume(val level: Float) : Signal
     @Serializable data class Ping(val sent: Long) : Signal
     @Serializable data class Pong(val sent: Long, val received: Long, val replied: Long) : Signal
     @Serializable data class Cue(val round: Long, val index: Int, val position: Long) : Signal

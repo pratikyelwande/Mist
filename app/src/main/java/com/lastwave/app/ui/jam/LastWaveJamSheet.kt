@@ -107,10 +107,11 @@ fun LastWaveJamSheet(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val jamProgress by viewModel.progress.collectAsStateWithLifecycle()
-    var speakerMode by rememberSaveable { mutableStateOf(false) }
-    if (speakerMode) {
-        SpeakerMode(uiState.pendingDisplayName, viewModel::setPendingDisplayName) { speakerMode = false }
-        return
+    val speakerViewModel: SpeakerViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    val activeSpeakerSession by speakerViewModel.session.collectAsStateWithLifecycle()
+    var speakerSetup by rememberSaveable { mutableStateOf(false) }
+    if (speakerSetup && activeSpeakerSession == null) {
+        SpeakerModeSetupDialog(uiState.pendingDisplayName, viewModel::setPendingDisplayName) { speakerSetup = false }
     }
     val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
@@ -218,7 +219,9 @@ fun LastWaveJamSheet(
 
             if (!uiState.isConnected) {
                 if (!uiState.isConnecting) {
-                    SpeakerModeButton { speakerMode = true }
+                    SpeakerModeButton(active = activeSpeakerSession != null) {
+                        if (activeSpeakerSession != null) speakerViewModel.restore() else speakerSetup = true
+                    }
                     Spacer(Modifier.height(12.dp))
                 }
                 // Pre-connection: SimpMusic / Metrolist segmented tabs

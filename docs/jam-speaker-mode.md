@@ -1,14 +1,15 @@
 # Mist Jam Speaker Mode
 
-Speaker Mode is experimental. It targets one host and four guests on Android. Use built-in speakers and keep the room in the foreground. Leaving the app ends this phone’s connection. The room leaves the ordinary Mist player paused.
+Speaker Mode is experimental. It targets one host and 1–4 guests (2–5 phones total) on Android. Use built-in speakers. You can minimize Speaker Mode with the arrow or Back button to browse Home, Search, and Library while the room stays active; use **End room** or **Leave room** to disconnect. The room leaves the ordinary Mist player paused.
 
 ## Set up a room
 
 1. In Mist, queue 1–60 tracks in playback order. Speaker Mode takes a snapshot of the whole queue from its first entry. For Offline Party, use Local songs or Downloads. Put the same complete files in Mist on each phone before meeting. A different tag, mix or encode changes the file hash.
-2. Open **Jam → Speaker Mode** on each phone. Pick distinct display names and the same connection and music options. Choose **Host my queue** on one phone and **Find a room** on four.
+2. Open **Jam → Speaker Mode** on each phone. Pick distinct display names and the same connection and music options. Choose **Host my queue** on one phone and **Find a room** on 1–4 guests.
 3. On Wi-Fi or a hotspot, select the advertised host. If discovery fails, type one of the host’s local addresses including its port. If traffic between phones is blocked, change networks or use Nearby. Nearby requires Google Play services and chooses the radios. It can work without a shared network.
-4. Compare each code in person. Confirm on both screens only if the codes match. Check that the five expected names appear. The host sends track details, identifiers, readiness and timing messages. Each phone opens its own audio.
-5. Wait for **5 of 5 ready**. The host can play, pause, seek and skip. A missed acknowledgement triggers another countdown. An interrupted player can cause everyone to pause and prepare again. A disconnection requires an explicit host decision to continue with fewer phones. A mid-song arrival waits for the next track.
+4. Compare each code in person. Confirm on both screens only if the codes match. Check that all expected phone names appear. The host sends track details, identifiers, readiness, master volume and timing messages. Each phone opens its own audio.
+5. Choose **Room size** on the host while paused: **Auto** (default, dynamically 2–5 as guests join) or a fixed target (**2**, **3**, **4**, or **5**). When a fixed target is chosen, **Play together** waits until all selected phones join and report ready; extra phones beyond the locked target are declined.
+6. Use the **Room volume** slider or the host’s hardware volume buttons to adjust volume for all joined phones (guests restore their previous media volume when leaving). Tap **Browse songs** (or minimize) to pick another song from Home, Search, or Library while keeping the room live; tapping a song replaces the room queue across all connected phones (windows larger than 60 tracks center around the tapped song), or tap **Load queue** to load Mist’s current queue. A missed acknowledgement triggers another countdown. An interrupted player can cause everyone to pause and prepare again. A disconnection requires an explicit host decision to continue with fewer phones (or for the dropped phone to reconnect before playback starts). A mid-song arrival waits for the next track or queue replacement.
 
 Online rooms require internet and exact video IDs on the host’s queue. Each phone resolves those IDs with its own access and can fail independently. Online preparation covers the current item and attempts to buffer the next. Reopen setup to change connection or music mode.
 

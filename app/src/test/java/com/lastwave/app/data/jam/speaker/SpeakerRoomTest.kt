@@ -20,6 +20,8 @@ class SpeakerRoomTest {
         var skipAck = false
         var started = -1L
         var starts = 0
+        var lastVolume: Float? = null
+        val disconnected = mutableListOf<String>()
         val state get() = room.view.value
         override val position get() = (cue?.position ?: 0) + if (started >= 0) now - started else 0
         override fun prepare(queue: Signal.Queue, cue: Signal.Cue) {
@@ -33,11 +35,15 @@ class SpeakerRoomTest {
         }
         override fun pause() { started = -1 }
         override fun speed(value: Float) = Unit
+        override fun setRoomVolume(level: Float) { lastVolume = level }
         override fun send(id: String, message: Signal) {
             if (skipAck && message is Signal.Ack) return
             messages.add(Triple(this.id, id, decodeSignal(message.packet())))
         }
-        override fun disconnect(id: String) { room.lost(id) }
+        override fun disconnect(id: String) {
+            disconnected.add(id)
+            room.lost(id)
+        }
     }
 
     private fun guest(id: String, offset: Long): Phone {
@@ -218,5 +224,147 @@ class SpeakerRoomTest {
         bytes[bytes.lastIndex] = 1
         assertNotEquals(original.first, bytes.inputStream().recordingId().first)
         assertNotEquals(original.first, bytes.inputStream(0, bytes.lastIndex).recordingId().first)
+    }
+
+    @Test fun twoPhonesCanStartImmediatelyWithoutWaitingForFive() {
+        phones[HOST] = host
+        room.open(tracks)
+        assertEquals(2, host.state.target)
+        assertFalse(host.state.canStart)
+        guest("Aditi", 400)
+        advance(1200)
+        assertEquals(2, host.state.target)
+        assertEquals(2, host.state.ready)
+        assertTrue(host.state.canStart)
+        room.toggle()
+        advance(1400)
+        assertTrue(phones.values.all { it.started == now })
+    }
+
+    @Test fun targetGrowsWithThreeAndFourJoinedPhonesAndWaitsForLatestGuest() {
+        phones[HOST] = host
+        room.open(tracks)
+        guest("Aditi", 200)
+        advance(1200)
+        assertEquals(2, host.state.target)
+        assertTrue(host.state.canStart)
+
+        guest("Ben", -150).slow = true
+        advance(100)
+        assertEquals(3, host.state.target)
+        assertFalse(host.state.canStart)
+        phones.getValue("Ben").ready()
+        advance(1200)
+        assertTrue(host.state.canStart)
+
+        guest("Cleo", 300)
+        advance(1200)
+        assertEquals(4, host.state.target)
+        assertTrue(host.state.canStart)
+    }
+
+    @Test fun reconnectingDroppedGuestBeforeStartClearsDroppedAndRestoresCanStart() {
+        setup()
+        phones.remove("Cleo")
+        room.lost("Cleo")
+        assertEquals(listOf("Cleo"), host.state.dropped)
+        assertFalse(host.state.canStart)
+
+        guest("Cleo", 600)
+        advance(1200)
+        assertTrue(host.state.dropped.isEmpty())
+        assertEquals(5, host.state.target)
+        assertEquals(5, host.state.ready)
+        assertTrue(host.state.canStart)
+    }
+
+    @Test fun desiredTargetLocksAndRejectsExtraPhoneAndAutoReopens() {
+        phones[HOST] = host
+        room.open(tracks)
+        room.setDesiredTarget(3)
+        assertEquals(3, host.state.target)
+        assertEquals(3, host.state.fixedTarget)
+
+        guest("Aditi", 200)
+        advance(1200)
+        assertEquals(2, host.state.ready)
+        assertEquals(3, host.state.target)
+        assertFalse(host.state.canStart)
+
+        guest("Ben", -100)
+        advance(1200)
+        assertEquals(3, host.state.ready)
+        assertTrue(host.state.canStart)
+
+        guest("Cleo", 150)
+        advance(200)
+        assertEquals(3, host.state.members.size)
+        assertTrue("Cleo" in host.disconnected)
+
+        room.setDesiredTarget(null)
+        assertNull(host.state.fixedTarget)
+        assertEquals(3, host.state.target)
+        phones.remove("Cleo")
+        guest("Cleo", 150)
+        advance(1200)
+        assertEquals(4, host.state.target)
+        assertEquals(4, host.state.ready)
+        assertTrue(host.state.canStart)
+
+        room.setDesiredTarget(2)
+        assertEquals(4, host.state.target)
+    }
+
+    @Test fun hostVolumeSyncsToJoinedAndLateGuestsAndClampsInvalidValues() {
+        setup()
+        room.setVolume(0.42f)
+        advance(100)
+        assertTrue(phones.values.all { kotlin.math.abs(it.state.volume - 0.42f) < 0.001f })
+        assertTrue(phones.values.all { kotlin.math.abs((it.lastVolume ?: -1f) - 0.42f) < 0.001f })
+
+        room.setVolume(Float.NaN)
+        advance(50)
+        assertTrue(phones.values.all { kotlin.math.abs(it.state.volume - 0.42f) < 0.001f })
+
+        room.setVolume(1.5f)
+        advance(50)
+        assertTrue(phones.values.all { it.state.volume == 1f })
+
+        room.setVolume(-0.2f)
+        advance(50)
+        assertTrue(phones.values.all { it.state.volume == 0f })
+
+        phones.remove("Cleo")
+        room.lost("Cleo")
+        room.setVolume(0.65f)
+        val rejoined = guest("Cleo", 600)
+        advance(1200)
+        assertEquals(0.65f, rejoined.state.volume, 0.001f)
+        assertEquals(0.65f, rejoined.lastVolume ?: -1f, 0.001f)
+    }
+
+    @Test fun replaceQueueBumpsRevisionClearsWaitingAndRejectsStaleQueue() {
+        setup()
+        room.toggle()
+        advance(1900)
+        room.lost("Cleo")
+        phones.remove("Cleo")
+        val late = guest("Cleo", 500)
+        advance(1200)
+        assertTrue(late.state.waiting)
+
+        val updated = listOf(
+            Recording("New One", "X", "a".repeat(64), 300),
+            Recording("New Two", "Y", "b".repeat(64), 400),
+        )
+        room.replaceQueue(updated, startIndex = 1, autoPlay = false)
+        advance(1200)
+        assertFalse(late.state.waiting)
+        assertEquals(5, host.state.ready)
+        assertTrue(phones.values.all { it.state.index == 1 && it.state.title == "New Two · Y" && !it.state.playing })
+
+        assertThrows(IllegalArgumentException::class.java) {
+            late.room.receive(HOST, Signal.Queue(tracks, false, false, revision = 0))
+        }
     }
 }

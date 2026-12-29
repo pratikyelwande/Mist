@@ -1,17 +1,25 @@
 package com.lastwave.app.ui.jam
 
-import android.app.Activity
-import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SpeakerGroup
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.OpenInFull
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.VolumeMute
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,102 +33,214 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.jam.speaker.*
+import com.lastwave.app.playback.jam.speaker.SpeakerModeController
 import com.lastwave.app.playback.jam.speaker.SpeakerSession
 import com.lastwave.app.ui.common.EdgeToEdgeDialogWindow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import javax.inject.Provider
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 @HiltViewModel
-internal class SpeakerViewModel @Inject constructor(private val factory: Provider<SpeakerSession>) : ViewModel() {
-    var session by mutableStateOf<SpeakerSession?>(null)
-        private set
+internal class SpeakerViewModel @Inject constructor(
+    private val controller: SpeakerModeController,
+) : ViewModel() {
+    val session = controller.session
+    val minimized = controller.minimized
 
     fun start(host: Boolean, nearby: Boolean, online: Boolean, name: String) {
-        if (session != null) return
-        session = factory.get().also { it.start(host, nearby, online, name) }
+        controller.start(host, nearby, online, name)
     }
 
-    fun leave() {
-        session?.close()
-        session = null
-    }
+    fun minimize() = controller.minimize()
 
-    override fun onCleared() = leave()
+    fun restore() = controller.restore()
+
+    fun leave() = controller.leave()
 }
 
 @Composable
-internal fun SpeakerModeButton(open: () -> Unit) {
+internal fun SpeakerModeButton(active: Boolean = false, open: () -> Unit) {
     FilledTonalButton(onClick = open, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Icon(Icons.Outlined.SpeakerGroup, null)
         Spacer(Modifier.width(8.dp))
-        Text("Speaker Mode · Up to 5 phones")
+        Text(if (active) "Return to Speaker Mode" else "Speaker Mode · Up to 5 phones")
     }
 }
 
 @Composable
-internal fun SpeakerMode(name: String, rename: (String) -> Unit, dismiss: () -> Unit) {
+internal fun SpeakerModeSetupDialog(name: String, rename: (String) -> Unit, dismiss: () -> Unit) {
     val model: SpeakerViewModel = hiltViewModel()
-    val session = model.session
+    val session by model.session.collectAsStateWithLifecycle()
     var nearby by rememberSaveable { mutableStateOf(false) }
     var online by rememberSaveable { mutableStateOf(false) }
-    var confirmExit by remember { mutableStateOf(false) }
-    val exit = { if (session == null) dismiss() else confirmExit = true }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val context = LocalContext.current
-    DisposableEffect(lifecycle) {
-        val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP && activity?.isChangingConfigurations != true) model.leave()
-        }
-        lifecycle.addObserver(observer)
-        onDispose {
-            lifecycle.removeObserver(observer)
-            if (activity?.isChangingConfigurations != true) model.leave()
+    LaunchedEffect(session) {
+        if (session != null) dismiss()
+    }
+    if (session != null) return
+    Dialog(
+        onDismissRequest = dismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        EdgeToEdgeDialogWindow(blurBehind = false)
+        Surface(Modifier.fillMaxSize()) {
+            Box(Modifier.safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 24.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+                        Text("Speaker Mode", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        IconButton(onClick = dismiss) { Icon(Icons.Rounded.Close, "Close Speaker Mode setup") }
+                    }
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Setup(name, rename, nearby, { nearby = it }, online, { online = it }) {
+                            model.start(it, nearby, online, name)
+                        }
+                    }
+                }
+            }
         }
     }
-    Dialog(onDismissRequest = exit, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+}
+
+/** Mounted once in PlayerHost so Speaker Mode stays live while browsing Home, Search, and Library. */
+@Composable
+internal fun SpeakerModeOverlayHost(modifier: Modifier = Modifier) {
+    val model: SpeakerViewModel = hiltViewModel()
+    val session by model.session.collectAsStateWithLifecycle()
+    val minimized by model.minimized.collectAsStateWithLifecycle()
+    val active = session ?: return
+    var confirmExit by remember(active) { mutableStateOf(false) }
+    if (minimized) {
+        SpeakerModeMiniBanner(
+            session = active,
+            onOpen = model::restore,
+            modifier = modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+        return
+    }
+    Dialog(
+        onDismissRequest = model::minimize,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
         EdgeToEdgeDialogWindow(blurBehind = false)
         val view = LocalView.current
-        DisposableEffect(session) {
-            view.keepScreenOn = session != null
+        DisposableEffect(active) {
+            view.keepScreenOn = true
             onDispose { view.keepScreenOn = false }
         }
         Surface(Modifier.fillMaxSize()) {
             Box(Modifier.safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 24.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+                        IconButton(onClick = model::minimize) {
+                            Icon(Icons.Rounded.ExpandMore, "Minimize Speaker Mode to browse songs")
+                        }
                         Text("Speaker Mode", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                        IconButton(onClick = exit) { Icon(Icons.Rounded.Close, "Close Speaker Mode") }
+                        IconButton(onClick = { confirmExit = true }) {
+                            Icon(Icons.Rounded.Close, if (active.room.host) "End room" else "Leave room")
+                        }
                     }
-                    key(session) {
-                        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            if (session == null) {
-                                Setup(name, rename, nearby, { nearby = it }, online, { online = it }) {
-                                    model.start(it, nearby, online, name)
-                                }
-                            } else {
-                                Room(session, nearby, model::leave)
-                            }
+                    key(active) {
+                        Column(
+                            Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            Room(active, active.isNearby, minimize = model::minimize, leave = model::leave)
                         }
                     }
                 }
             }
         }
-        if (confirmExit && session != null) {
-            val action = if (session.room.host) "End room" else "Leave room"
-            AlertDialog(onDismissRequest = { confirmExit = false }, title = { Text("$action?") },
-                text = { Text(if (session.room.host) "Playback will stop for everyone." else "The room will pause when you leave.") },
-                confirmButton = { TextButton(onClick = { confirmExit = false; model.leave() }) { Text(action) } },
-                dismissButton = { TextButton(onClick = { confirmExit = false }) { Text("Stay") } })
+        if (confirmExit) {
+            val action = if (active.room.host) "End room" else "Leave room"
+            AlertDialog(
+                onDismissRequest = { confirmExit = false },
+                title = { Text("$action?") },
+                text = {
+                    Text(
+                        if (active.room.host) "Playback will stop for everyone. Use the minimize arrow to browse Home and change songs without ending the room."
+                        else "The room will pause when you leave."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { confirmExit = false; model.leave() }) { Text(action) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmExit = false }) { Text("Stay") }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SpeakerModeMiniBanner(
+    session: SpeakerSession,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by session.room.view.collectAsStateWithLifecycle()
+    val problem by session.problem.collectAsStateWithLifecycle()
+    val progress by session.progress.collectAsStateWithLifecycle()
+    val statusText = when {
+        problem != null -> problem!!
+        progress.isNotEmpty() -> progress
+        else -> "${state.ready}/${state.target} ready · " + when {
+            state.scheduled -> if (state.playing) "Pausing…" else "Starting…"
+            state.playing -> "Playing"
+            state.canStart -> "Ready"
+            else -> "Preparing"
+        }
+    }
+    Surface(
+        modifier = modifier.fillMaxWidth().widthIn(max = 600.dp).clickable(onClick = onOpen),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        tonalElevation = 6.dp,
+        shadowElevation = 4.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(Icons.Outlined.SpeakerGroup, contentDescription = null)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    state.title.ifBlank { "Speaker Mode" },
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    statusText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (problem != null) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (session.room.host && problem == null) {
+                IconButton(
+                    onClick = session.room::toggle,
+                    enabled = !state.scheduled && (state.playing || state.canStart),
+                ) {
+                    Icon(
+                        if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = if (state.playing) "Pause together" else "Play together",
+                    )
+                }
+            }
+            IconButton(onClick = onOpen) {
+                Icon(Icons.Rounded.OpenInFull, contentDescription = "Open Speaker Mode")
+            }
         }
     }
 }
@@ -144,7 +264,7 @@ private fun Setup(
     }
 
     Text("Start together and stay together", style = MaterialTheme.typography.headlineMedium)
-    Detail("Experimental · One host and four guests. Use built-in speakers and keep this screen open on every phone.")
+    Detail("Experimental · 2–5 phones (one host and 1–4 guests). Use built-in speakers. Minimize anytime to browse Home and change songs.")
     OutlinedTextField(name, { rename(it.take(24)) }, Modifier.fillMaxWidth(), label = { Text("Your name") }, singleLine = true)
     Choice("Connection", "Wi-Fi or hotspot", "Nearby", nearby, changeLink)
     Detail(if (nearby) "No router needed. Nearby chooses the wireless connection. Compare the code on both phones."
@@ -176,7 +296,7 @@ private fun Choice(label: String, first: String, second: String, selected: Boole
 }
 
 @Composable
-private fun Room(session: SpeakerSession, nearby: Boolean, leave: () -> Unit) {
+private fun Room(session: SpeakerSession, nearby: Boolean, minimize: () -> Unit, leave: () -> Unit) {
     val link = session.link
     val room = session.room
     val status by link.view.collectAsStateWithLifecycle()
@@ -217,7 +337,19 @@ private fun Room(session: SpeakerSession, nearby: Boolean, leave: () -> Unit) {
             }
         }
     } else {
-        Text("${state.ready} of ${state.target} ready", style = MaterialTheme.typography.headlineMedium)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("${state.ready} of ${state.target} ready", style = MaterialTheme.typography.headlineMedium)
+            Detail(
+                when {
+                    room.host && state.fixedTarget == null -> "Auto room size · 2–$PHONES phones"
+                    room.host -> "Waiting for ${state.fixedTarget} phones"
+                    else -> "Room target · ${state.target} phones"
+                }
+            )
+        }
+        if (room.host && !state.playing && !state.scheduled) {
+            RoomSizePicker(state.fixedTarget, state.members.size, room::setDesiredTarget)
+        }
         if (state.waiting) Detail("You’ll join on the next track.")
         else if (state.title.isNotEmpty()) {
             Text(state.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -236,7 +368,34 @@ private fun Room(session: SpeakerSession, nearby: Boolean, leave: () -> Unit) {
                     color = if (member.ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (room.host) Controls(room, state)
+        if (room.host) {
+            Controls(room, state)
+            MasterVolumeControl(state.volume, room::setVolume)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(minimize, Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Icon(Icons.Rounded.Home, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Browse songs", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                OutlinedButton(session::loadCurrentMistQueue, Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Icon(Icons.Rounded.QueueMusic, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Load queue", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Detail("Tapping a song in Home, Search, or Library updates the room queue while Speaker Mode stays live.")
+        } else {
+            val percent = (state.volume * 100).roundToInt()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(
+                    if (percent == 0) Icons.Rounded.VolumeMute else Icons.Rounded.VolumeUp,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Detail("Room volume · $percent% (synced by host)")
+            }
+            TextButton(minimize, Modifier.heightIn(min = 48.dp)) { Text("Minimize while listening") }
+        }
         if (!state.playing && !state.scheduled) {
             var expanded by remember { mutableStateOf(false) }
             TextButton({ expanded = !expanded }) { Text("Speaker delay on this phone · ${state.delay} ms") }
@@ -248,6 +407,42 @@ private fun Room(session: SpeakerSession, nearby: Boolean, leave: () -> Unit) {
     }
     if (status.hint.isNotEmpty()) Detail(status.hint)
     if (!status.connected) TextButton(leave) { Text("Back to setup") }
+}
+
+@Composable
+private fun RoomSizePicker(selected: Int?, joinedCount: Int, onSelect: (Int?) -> Unit) {
+    val options: List<Int?> = listOf(null, 2, 3, 4, 5)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Room size", style = MaterialTheme.typography.labelLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            options.forEach { size ->
+                val enabled = size == null || size >= maxOf(2, joinedCount)
+                FilterChip(
+                    selected = selected == size,
+                    onClick = { onSelect(size) },
+                    enabled = enabled,
+                    label = { Text(size?.toString() ?: "Auto", maxLines = 1) },
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MasterVolumeControl(volume: Float, onVolumeChange: (Float) -> Unit) {
+    val percent = (volume * 100).roundToInt()
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(
+                if (percent == 0) Icons.Rounded.VolumeMute else Icons.Rounded.VolumeUp,
+                contentDescription = null,
+            )
+            Text("Room volume · $percent%", style = MaterialTheme.typography.labelLarge)
+        }
+        Detail("Adjust with this slider or your volume buttons to sync all joined phones.")
+        Slider(value = volume, onValueChange = onVolumeChange, valueRange = 0f..1f)
+    }
 }
 
 @Composable
