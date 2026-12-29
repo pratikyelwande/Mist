@@ -10,7 +10,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.spyk
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +48,7 @@ class YtRemoteAddGuardTest {
     private lateinit var innerTube: InnerTubeMusicApi
     private lateinit var manager: YtMusicLibraryManager
 
+    private val account = YtConnection(cookies = mapOf("SID" to "test"), accountName = "Test", connectedAtMillis = 1L)
     private val localId = -987654321L
     private val remoteId = "PLTEST12345678901234567890123456"
 
@@ -58,26 +58,30 @@ class YtRemoteAddGuardTest {
         val context = mockk<Context>()
         every { context.cacheDir } returns tmp.root
         val auth = mockk<YtMusicAuthManager>()
-        every { auth.connection } returns MutableStateFlow(YtConnection.DISCONNECTED)
+        every { auth.connection } returns MutableStateFlow(account)
+        coEvery { auth.awaitLoadedConnection() } returns account
         val preferences = mockk<YtMusicPreferences>(relaxed = true)
-        every { preferences.connection } returns flowOf(YtConnection.DISCONNECTED)
+        every { preferences.hiddenLibraryPlaylistIds } returns flowOf(emptySet())
+        every { preferences.pinnedLibraryPlaylistIds } returns flowOf(emptySet())
+        every { preferences.playlistMappings } returns flowOf(emptyMap())
+        coEvery { preferences.cachedLibraryPlaylists(any()) } returns emptyList()
+        val playlists = mockk<PlaylistRepository>(relaxed = true)
+        every { playlists.playlists } returns MutableStateFlow(emptyList())
         innerTube = mockk()
+        coEvery { innerTube.fetchLibraryPlaylists() } returns emptyList()
         coEvery { innerTube.findBestMatchOrNull(any(), any(), any()) } returns
             YouTubeMusicTrack(videoId = "GUESS1234567", title = "Guessed Song", artist = "Someone")
         coEvery { innerTube.addVideosToRemotePlaylist(any(), any()) } returns true
 
-        manager = spyk(
-            YtMusicLibraryManager(
-                context = context,
-                auth = auth,
-                preferences = preferences,
-                innerTube = innerTube,
-                importManager = mockk<PlaylistImportManager>(relaxed = true),
-                playlistRepository = mockk<PlaylistRepository>(relaxed = true),
-                applicationScope = scope,
-            ),
+        manager = YtMusicLibraryManager(
+            context = context,
+            auth = auth,
+            preferences = preferences,
+            innerTube = innerTube,
+            importManager = mockk<PlaylistImportManager>(relaxed = true),
+            playlistRepository = playlists,
+            applicationScope = scope,
         )
-        coEvery { manager.refresh() } returns Unit
     }
 
     @After
@@ -85,13 +89,21 @@ class YtRemoteAddGuardTest {
         scope.cancel()
     }
 
-    /** Disk-cache seam: seeds the manager's remote-id lookup without network. */
-    private suspend fun seedRemoteDetail() {
+    private suspend fun seedRemoteDetail(videoId: String = "abcdefghijk", owner: String = account.channelScopeKey()) {
         withTimeout(10_000) { manager.libraryReady.first { it } }
         val dir = File(tmp.root, "yt_remote_playlists").apply { mkdirs() }
         File(dir, "$localId.json").writeText(
-            """{"id":$localId,"title":"Road Trip","subtitle":"YouTube Music • Connected account","remotePlaylistId":"$remoteId","remoteTrackCount":0,"tracks":[],"cachedAtMillis":0,"playlistContentVersion":2}""",
+            """{"id":$localId,"title":"Road Trip","subtitle":"","remotePlaylistId":"$remoteId",
+                "tracks":[{"name":"Cached","artist":"Other","url":"$videoId"}],
+                "playlistContentVersion":3,"accountScopeKey":"$owner"}""",
         )
+    }
+
+    @Test
+    fun cachedPlaylistFromAnotherChannelCannotReceiveWrites() = runTest {
+        seedRemoteDetail(owner = account.copy(pageId = "different").channelScopeKey())
+        assertFalse(manager.addTrack(localId, GeneratedTrack(name = "Track", artist = "Artist", url = "dQw4w9WgXcQ")))
+        coVerify(exactly = 0) { innerTube.addVideosToRemotePlaylist(any(), any()) }
     }
 
     @Test
@@ -120,12 +132,7 @@ class YtRemoteAddGuardTest {
 
     @Test
     fun exactVideoIdIsNotDoubleAdded() = runTest {
-        seedRemoteDetail()
-        // Already present remotely: same videoId must be refused as duplicate.
-        val dir = File(tmp.root, "yt_remote_playlists")
-        File(dir, "$localId.json").writeText(
-            """{"id":$localId,"title":"Road Trip","subtitle":"YouTube Music • Connected account","remotePlaylistId":"$remoteId","remoteTrackCount":1,"tracks":[{"name":"Known Song","artist":"Known Artist","url":"dQw4w9WgXcQ"}],"cachedAtMillis":0,"playlistContentVersion":2}""",
-        )
+        seedRemoteDetail(videoId = "dQw4w9WgXcQ")
         val track = GeneratedTrack(name = "Known Song", artist = "Known Artist", url = "dQw4w9WgXcQ")
 
         assertFalse(manager.addTrack(localId, track))

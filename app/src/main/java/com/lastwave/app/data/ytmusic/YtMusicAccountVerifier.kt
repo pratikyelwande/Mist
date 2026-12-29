@@ -33,7 +33,6 @@ suspend fun verifyAndConnectYouTubeAccount(
     tasteProfileProvider: TasteProfileProvider,
     feedRepository: FeedRepository,
     applicationScope: CoroutineScope,
-    readFreshCookies: (() -> String?)? = null,
     retryDelaysMs: LongArray = longArrayOf(0L, 1_000L, 2_000L),
 ): YtConnectOutcome {
     val normalized = try {
@@ -46,8 +45,7 @@ suspend fun verifyAndConnectYouTubeAccount(
             ),
         )
     }
-    var activeCookieHeader = normalized
-    var activeCookieMap = YtMusicAuthManager.parseCookieHeader(activeCookieHeader)
+    val activeCookieMap = YtMusicAuthManager.parseCookieHeader(normalized)
     if (!YtMusicAuthManager.hasRequiredSessionTokens(activeCookieMap)) {
         return YtConnectOutcome.Failed(
             YtFetchResult.Failure(
@@ -61,19 +59,8 @@ suspend fun verifyAndConnectYouTubeAccount(
         YtSyncFailureKind.AUTH_EXPIRED,
         "Couldn't verify your YouTube Music session. Please sign in again.",
     )
-    for ((attempt, waitMs) in retryDelaysMs.withIndex()) {
+    for (waitMs in retryDelaysMs) {
         if (waitMs > 0L) delay(waitMs)
-        if (attempt > 0 && readFreshCookies != null) {
-            val freshRaw = runCatching { readFreshCookies() }.getOrNull()
-            if (!freshRaw.isNullOrBlank()) {
-                val freshNormalized = runCatching { CookieNormalizer.normalize(freshRaw) }.getOrDefault(freshRaw)
-                val freshMap = YtMusicAuthManager.parseCookieHeader(freshNormalized)
-                if (YtMusicAuthManager.hasRequiredSessionTokens(freshMap)) {
-                    activeCookieHeader = freshNormalized
-                    activeCookieMap = freshMap
-                }
-            }
-        }
         val candidate = YtConnection(
             cookies = activeCookieMap,
             accountName = YtMusicAuthManager.PLACEHOLDER_ACCOUNT_NAME,
@@ -93,7 +80,7 @@ suspend fun verifyAndConnectYouTubeAccount(
                 feedRepository.clearAccountCache()
                 tasteProfileProvider.invalidate()
                 ytAuthManager.connect(
-                    rawCookieHeader = activeCookieHeader,
+                    rawCookieHeader = normalized,
                     accountName = result.data.accountName,
                     channelHandle = result.data.channelHandle,
                     photoUrl = result.data.photoUrl,
@@ -113,9 +100,7 @@ suspend fun verifyAndConnectYouTubeAccount(
             }
             is YtFetchResult.Failure -> {
                 lastFailure = result
-                val shouldRetry = result.kind == YtSyncFailureKind.NETWORK ||
-                    (readFreshCookies != null && result.kind == YtSyncFailureKind.AUTH_EXPIRED)
-                if (!shouldRetry) break
+                if (result.kind != YtSyncFailureKind.NETWORK) break
             }
         }
     }

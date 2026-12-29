@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">YouTube Musiikki</string>
     <string name="playback_vpn_youtube_login_required">VPN-toisto vaatii yhdistetyn YouTube Music -tilin. Kirjaudu sisään Asetuksista ja yritä sitten uudelleen.</string>
     <string name="settings_connect_yt">Yhdistä YouTube-musiikkiin</string>
-    <string name="settings_connect_yt_sub">Kirjaudu sisään nähdäksesi ja synkronoidaksesi jokaisen soittolistan</string>
     <string name="settings_cookie_login">YouTube Musiikki Evästeen Kirjautuminen</string>
     <string name="settings_cookie_login_sub">Kirjaudu sisään vietyillä istuntoevästeillä</string>
     <string name="cookie_login_instructions">Liitä istuntosi evästeet music.youtube.comista (raaka evästeotsikko, Netscape cookies.txt, tai JSON array). Sisältää: SAPISID tai __Secure-3PAPISID.</string>
@@ -1331,9 +1330,7 @@
     <string name="ytimport_import_n">Tuo %1$d Kappaletta</string>
     <string name="ytimport_clear_cd">Tyhjennä</string>
     <string name="ytimport_paste_cd">Liitä leikepöydältä</string>
-    <string name="ytlogin_continue">Jatka</string>
     <string name="ytlogin_verifying">Tarkistetaan…</string>
-    <string name="ytlogin_signed_in">Olen kirjautunut sisään</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Lähde</string>
     <string name="sig_node_dsp">DSP</string>

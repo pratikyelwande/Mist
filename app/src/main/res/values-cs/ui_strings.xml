@@ -203,7 +203,6 @@
     <string name="player_linked" formatted="false">"Propojeno"</string>
     <string name="jam_listen_together" formatted="false">"ZPŮSOBENÝ TOGEÁT"</string>
     <string name="common_listening_stats" formatted="false">"Statistiky poslech"</string>
-    <string name="youtube_login_personalization_sub" formatted="false">"Přihlaste se do YouTube Music, nebo si vytvořte účet zdarma, abyste získali osobní písně a fronty."</string>
     <string name="set_data_saver_sub" formatted="false">"Nízký bitrate audio pro snížení využití mobilních dat"</string>
     <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
@@ -284,7 +283,6 @@
     <string name="set_system_and_about" formatted="false">"Systém &amp; O"</string>
     <string name="player_tail_55_freeze" formatted="false">"Zmrazení: 55 %"</string>
     <string name="player_tail_dry" formatted="false">"Okrasnění: suchý"</string>
-    <string name="profile_take_me_to_yt_music_login" formatted="false">"Přejít do YT Music přihlášení"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"Přijměte požadavky přímo z osobních nebo komunitních doplňků. Více povolených doplňků se shoduje s dotazem pro nejlepší audio stream."</string>
     <string name="set_tap_to_download_value">"Klepnutím stáhnete %1$s"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Klepnutím stáhnete novou verzi"</string>

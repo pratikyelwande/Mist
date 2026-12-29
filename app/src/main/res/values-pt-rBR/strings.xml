@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">YouTube Music</string>
     <string name="playback_vpn_youtube_login_required">A reprodução de VPN requer uma conta conectada ao YouTube Música. Faça o login em Configurações e tente novamente.</string>
     <string name="settings_connect_yt">Conectar o YouTube Music</string>
-    <string name="settings_connect_yt_sub">Entre para ver e sincronizar todas as playlists</string>
     <string name="settings_cookie_login">Entrar com Cookie do YouTube Music</string>
     <string name="settings_cookie_login_sub">Entrar com cookies exportados da sessão</string>
     <string name="cookie_login_instructions">Cole os cookies da sua sessão de music.youtube.com (cabeçalho de Cookie bruto, cookies Netscape. txt, ou JSON array). Deve conter SAPISID ou __Secure-3PAPISID.</string>
@@ -1331,9 +1330,7 @@
     <string name="ytimport_import_n">Importar músicas do %1$d</string>
     <string name="ytimport_clear_cd">Limpar</string>
     <string name="ytimport_paste_cd">Colar da área de transferência</string>
-    <string name="ytlogin_continue">Continuar</string>
     <string name="ytlogin_verifying">Verificando…</string>
-    <string name="ytlogin_signed_in">Estou conectado</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">fonte</string>
     <string name="sig_node_dsp">DSP</string>

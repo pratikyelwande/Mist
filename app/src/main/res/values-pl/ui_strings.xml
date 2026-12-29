@@ -203,7 +203,6 @@
     <string name="player_linked" formatted="false">"Połączono"</string>
     <string name="jam_listen_together" formatted="false">"SŁUCHAJ RAZEM"</string>
     <string name="common_listening_stats" formatted="false">"Statystyki słuchania"</string>
-    <string name="youtube_login_personalization_sub" formatted="false">"Zaloguj się do muzyki YouTube lub utwórz darmowe konto, aby uzyskać spersonalizowane piosenki i kolejki."</string>
     <string name="set_data_saver_sub" formatted="false">"Niski bitrate audio w celu zmniejszenia wykorzystania danych mobilnych"</string>
     <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
@@ -284,7 +283,6 @@
     <string name="set_system_and_about" formatted="false">"System &amp; O programie"</string>
     <string name="player_tail_55_freeze" formatted="false">"Ogon: 55% zamrożenia"</string>
     <string name="player_tail_dry" formatted="false">"Ogód: Suche"</string>
-    <string name="profile_take_me_to_yt_music_login" formatted="false">"Zabierz mnie do YT Music login"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"Weź żądania bezpośrednio z osobistych lub społecznościowych serwisów Addon. Wiele włączonych dodatków jednocześnie dla najlepszego strumienia audio."</string>
     <string name="set_tap_to_download_value">"Dotknij, aby pobrać %1$s"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Dotknij, aby pobrać nową wersję"</string>

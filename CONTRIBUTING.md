@@ -19,6 +19,8 @@ Use [Mist’s issue forms](https://github.com/pratikyelwande/Mist/issues/new/cho
    Use the ABI of your device or emulator. The debug APK is generated under `app/build/outputs/apk/debug/`.
 4. Run relevant checks, such as `./gradlew :app:testDebugUnitTest :app:lintDebug`. For UI and playback changes, include the Android version and what you verified on a device or emulator. Don’t claim checks you didn’t run.
 
+For device account selection and channel verification, follow the [YouTube sign-in setup and test checklist](docs/youtube-sign-in.md).
+
 ## Pull requests
 
 - Open contributor PRs into **`dev`**, not `main`. The maintainer uses `main` for stable project updates and releases.

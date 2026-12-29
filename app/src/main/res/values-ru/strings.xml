@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">Музыка YouTube</string>
     <string name="playback_vpn_youtube_login_required">Воспроизведение VPN требует подключенной учетной записи YouTube. Войдите в раздел Настройки, а затем повторите попытку.</string>
     <string name="settings_connect_yt">Подключить YouTube Music</string>
-    <string name="settings_connect_yt_sub">Войдите, чтобы видеть и синхронизировать все плейлисты</string>
     <string name="settings_cookie_login">Вход в cookie YouTube</string>
     <string name="settings_cookie_login_sub">Войти с помощью экспортированных cookies сеанса</string>
     <string name="cookie_login_instructions">Вставьте файлы cookie вашего сеанса из music.youtube.com (необработанный заголовок Cookie, cookies.txt или массив JSON).</string>
@@ -1333,9 +1332,7 @@
     <string name="ytimport_import_n">Импортировать песни %1$d</string>
     <string name="ytimport_clear_cd">Очистить</string>
     <string name="ytimport_paste_cd">Вставить из буфера обмена</string>
-    <string name="ytlogin_continue">Продолжить</string>
     <string name="ytlogin_verifying">Проверка…</string>
-    <string name="ytlogin_signed_in">Я вошел в систему</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Источник</string>
     <string name="sig_node_dsp">DSP</string>

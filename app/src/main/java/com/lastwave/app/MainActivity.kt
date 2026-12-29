@@ -47,6 +47,9 @@ import javax.inject.Inject
 open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
     @Inject
+    internal lateinit var deviceSignIn: com.lastwave.app.data.ytmusic.DeviceYouTubeSignIn
+
+    @Inject
     lateinit var lastFmAuthCallback: LastFmAuthCallbackCoordinator
 
     @Inject
@@ -215,8 +218,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                     val isWrappedScreen = currentRoute == Screen.Wrapped.route
 
                     val isWebLoginScreen = currentRoute == Screen.SpotifyLogin.route ||
-                        currentRoute == Screen.SpotifyTokenImport.route ||
-                        currentRoute == Screen.YouTubeLogin.route
+                        currentRoute == Screen.SpotifyTokenImport.route
 
                     val artworkVm: ArtworkViewModel = hiltViewModel()
                     val artworkCellular by artworkVm.isCellular.collectAsStateWithLifecycle()
@@ -268,6 +270,11 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
     /** Display mode id already applied to this window; avoids re-applying on every resume. */
     private var appliedDisplayModeId: Int = -1
+
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch { deviceSignIn.restore() }
+    }
 
     override fun onResume() {
         super.onResume()

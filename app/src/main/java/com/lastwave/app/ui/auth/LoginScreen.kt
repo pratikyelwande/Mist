@@ -52,10 +52,7 @@ import com.lastwave.app.ui.theme.ExpressivePillShape
 /**
  * YouTube Music-first onboarding.
  *
- * First launch shows exactly two primary options:
- *  1. "Login with YouTube Music" — launches the existing YouTube Music web
- *     login flow (YouTubeLoginScreen / YtMusicAuthManager) to capture
- *     authentication cookies. Upon success the caller navigates to MainShell.
+ *  1. Let Google authorize a device account and confirm its YouTube channel.
  *  2. "Continue as Guest" — persists guest mode (account-free) and enters
  *     MainShell immediately with local-first recommendations.
  *

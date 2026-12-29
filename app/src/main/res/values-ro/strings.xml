@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">Muzică YouTube</string>
     <string name="playback_vpn_youtube_login_required">Redarea VPN necesită un cont de muzică YouTube conectat. Conectați-vă sub setări, apoi încercați din nou.</string>
     <string name="settings_connect_yt">Conectează muzica YouTube</string>
-    <string name="settings_connect_yt_sub">Conectați-vă pentru a vedea și sincroniza fiecare listă de redare</string>
     <string name="settings_cookie_login">Autentificare cu Cookie Muzică YouTube</string>
     <string name="settings_cookie_login_sub">Conectați-vă cu cookie-urile de sesiune exportate</string>
     <string name="cookie_login_instructions">Lipiți cookie-urile de sesiune de la music.youtube.com (raw Cookie header, Netscape cookies.txt, sau array-ul JSON). Trebuie să conțină SAPISID sau __Secure-3PAPISID.</string>
@@ -1332,9 +1331,7 @@
     <string name="ytimport_import_n">Importă melodiile %1$d</string>
     <string name="ytimport_clear_cd">Curăță</string>
     <string name="ytimport_paste_cd">Lipește din clipboard</string>
-    <string name="ytlogin_continue">Continuă</string>
     <string name="ytlogin_verifying">Verificare…</string>
-    <string name="ytlogin_signed_in">Sunt autentificat</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Sursa</string>
     <string name="sig_node_dsp">DSP</string>

@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">YouTube Music</string>
     <string name="playback_vpn_youtube_login_required">Phát nhạc qua VPN cần tài khoản YouTube Music đã kết nối. Hãy đăng nhập trong Cài đặt rồi thử lại.</string>
     <string name="settings_connect_yt">Kết nối YouTube Music</string>
-    <string name="settings_connect_yt_sub">Đăng nhập để xem và đồng bộ mọi danh sách phát</string>
     <string name="settings_cookie_login">Đăng nhập YouTube Music bằng Cookie</string>
     <string name="settings_cookie_login_sub">Đăng nhập bằng cookie phiên đã xuất</string>
     <string name="cookie_login_instructions">Dán cookie phiên từ music.youtube.com (tiêu đề Cookie thô, cookies.txt định dạng Netscape hoặc mảng JSON). Phải chứa SAPISID hoặc __Secure-3PAPISID.</string>
@@ -1330,9 +1329,7 @@
     <string name="ytimport_import_n">Nhập %1$d bài hát</string>
     <string name="ytimport_clear_cd">Xóa</string>
     <string name="ytimport_paste_cd">Dán từ bộ nhớ tạm</string>
-    <string name="ytlogin_continue">Tiếp tục</string>
     <string name="ytlogin_verifying">Đang xác minh…</string>
-    <string name="ytlogin_signed_in">Tôi đã đăng nhập</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Nguồn</string>
     <string name="sig_node_dsp">DSP</string>

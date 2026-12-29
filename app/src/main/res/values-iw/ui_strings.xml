@@ -203,7 +203,6 @@
     <string name="player_linked" formatted="false">"מקושר"</string>
     <string name="jam_listen_together" formatted="false">"האזינו ביחד"</string>
     <string name="common_listening_stats" formatted="false">"סטטיסטיקת האזנה"</string>
-    <string name="youtube_login_personalization_sub" formatted="false">"היכנס ל-YouTube Music, או צור חשבון בחינם, כדי לקבל שירים ותורים מותאמים אישית."</string>
     <string name="set_data_saver_sub" formatted="false">"אודיו בקצב סיביות נמוך להפחתת השימוש בנתונים ניידים"</string>
     <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz פתוח"</string>
@@ -284,7 +283,6 @@
     <string name="set_system_and_about" formatted="false">"מערכת &amp; אודות"</string>
     <string name="player_tail_55_freeze" formatted="false">"זנב: 55% Freeze"</string>
     <string name="player_tail_dry" formatted="false">"זנב: יבש"</string>
-    <string name="profile_take_me_to_yt_music_login" formatted="false">"קח אותי לכניסה ל-YT Music"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"קח בקשות ישירות משירותי Addon אישיים או קהילתיים. תוספים מרובים מופעלים שאילתות בו-זמנית לזרם האודיו הטוב ביותר."</string>
     <string name="set_tap_to_download_value">"הקש כדי להוריד את %1$s"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"הקש כדי להוריד גרסה חדשה"</string>

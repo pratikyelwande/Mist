@@ -26,6 +26,7 @@ package com.lastwave.app.data.backup
  */
 internal object BackupSecrets {
     /** YouTube Music session: cookies plus the identity the cookies resolve to. */
+    const val YT_DEVICE_SESSION = "ytm_device_session"
     const val YT_COOKIES = "ytm_cookies"
     const val YT_ACCOUNT_NAME = "ytm_account_name"
     const val YT_CHANNEL_HANDLE = "ytm_channel_handle"
@@ -43,7 +44,7 @@ internal object BackupSecrets {
     const val SPOTIFY_CLIENT_TOKEN_EXPIRES = "spotify_client_token_expires"
 
     private val EXCLUDED_KEYS = setOf(
-        YT_COOKIES, YT_ACCOUNT_NAME, YT_CHANNEL_HANDLE, YT_PHOTO_URL,
+        YT_DEVICE_SESSION, YT_COOKIES, YT_ACCOUNT_NAME, YT_CHANNEL_HANDLE, YT_PHOTO_URL,
         YT_CONNECTED_AT, YT_ON_BEHALF_OF_USER, YT_AUTH_USER_INDEX, YT_PAGE_ID,
         SPOTIFY_SP_DC, SPOTIFY_PERSONAL_TOKEN, SPOTIFY_PERSONAL_TOKEN_EXPIRES,
         SPOTIFY_CLIENT_TOKEN, SPOTIFY_CLIENT_TOKEN_EXPIRES,

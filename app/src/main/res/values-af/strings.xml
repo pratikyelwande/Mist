@@ -63,7 +63,6 @@
     <string name="settings_section_youtube">YouTube Music</string>
     <string name="playback_vpn_youtube_login_required">VPN-terugspeel vereis \'n gekoppelde YouTube Music-rekening. Meld aan onder Instellings en probeer dan weer.</string>
     <string name="settings_connect_yt">Koppel YouTube Music</string>
-    <string name="settings_connect_yt_sub">Meld aan om elke speellys te sien en te sinkroniseer</string>
     <string name="settings_cookie_login">YouTube Music-koekie-aanmelding</string>
     <string name="settings_cookie_login_sub">Meld aan met uitgevoerde sessiekoekies</string>
     <string name="cookie_login_instructions">Plak jou sessiekoekies vanaf music.youtube.com (rou Cookie-opskrif, Netscape cookies.txt, of JSON-skikking). Moet SAPISID of __Secure-3PAPISID bevat.</string>
@@ -1332,9 +1331,7 @@
     <string name="ytimport_import_n">Voer %1$d-liedjies in</string>
     <string name="ytimport_clear_cd">Duidelik</string>
     <string name="ytimport_paste_cd">Plak vanaf knipbord</string>
-    <string name="ytlogin_continue">Gaan voort</string>
     <string name="ytlogin_verifying">Verifieer tans…</string>
-    <string name="ytlogin_signed_in">Ek is aangemeld</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Bron</string>
     <string name="sig_node_dsp">ADV</string>

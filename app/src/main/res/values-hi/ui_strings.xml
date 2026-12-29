@@ -203,7 +203,6 @@
     <string name="player_linked" formatted="false">"जुड़ा हुआ"</string>
     <string name="jam_listen_together" formatted="false">"एक साथ सुनें"</string>
     <string name="common_listening_stats" formatted="false">"सुनने के आँकड़े"</string>
-    <string name="youtube_login_personalization_sub" formatted="false">"वैयक्तिकृत गाने और कतारें प्राप्त करने के लिए YouTube Music में लॉग इन करें, या एक निःशुल्क खाता बनाएं।"</string>
     <string name="set_data_saver_sub" formatted="false">"मोबाइल डेटा उपयोग को कम करने के लिए कम-बिटरेट ऑडियो"</string>
     <string name="player_lpf_value_hz">"एलपीएफ: %1$sHz"</string>
     <string name="player_lpf_20khz_open" formatted="false">"एलपीएफ: 20kHz खुला"</string>
@@ -284,7 +283,6 @@
     <string name="set_system_and_about" formatted="false">"सिस्टम &amp; के बारे में"</string>
     <string name="player_tail_55_freeze" formatted="false">"पूंछ: 55% Freeze"</string>
     <string name="player_tail_dry" formatted="false">"पूँछ: सूखी"</string>
-    <string name="profile_take_me_to_yt_music_login" formatted="false">"मुझे YT म्यूजिक लॉगिन पर ले जाएं"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"व्यक्तिगत या सामुदायिक ऐडऑन सेवाओं से सीधे अनुरोध लें। सर्वोत्तम ऑडियो स्ट्रीम के लिए एक साथ एकाधिक सक्षम ऐडऑन क्वेरी।"</string>
     <string name="set_tap_to_download_value">"%1$s डाउनलोड करने के लिए टैप करें"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"नया संस्करण डाउनलोड करने के लिए टैप करें"</string>

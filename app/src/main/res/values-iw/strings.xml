@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">YouTube Music</string>
     <string name="playback_vpn_youtube_login_required">ניגון דרך VPN דורש חשבון YouTube Music מחובר. היכנס דרך ההגדרות ונסה שוב.</string>
     <string name="settings_connect_yt">חבר את YouTube Music</string>
-    <string name="settings_connect_yt_sub">התחבר כדי לראות ולסנכרן את כל הפלייליסטים</string>
     <string name="settings_cookie_login">התחברות ל-YouTube Music עם קובצי Cookie</string>
     <string name="settings_cookie_login_sub">התחבר באמצעות קובצי Cookie מיוצאים של ההפעלה</string>
     <string name="cookie_login_instructions">הדבק את קובצי ה-Cookie של ההפעלה מ-music.youtube.com (כותרת Cookie גולמית, Netscape cookies.txt או מערך JSON). חייב להכיל SAPISID או __Secure-3PAPISID.</string>
@@ -1332,9 +1331,7 @@
     <string name="ytimport_import_n">ייבוא שירים של %1$d</string>
     <string name="ytimport_clear_cd">ברור</string>
     <string name="ytimport_paste_cd">הדבק מהלוח</string>
-    <string name="ytlogin_continue">המשך</string>
     <string name="ytlogin_verifying">מאמת...</string>
-    <string name="ytlogin_signed_in">אני מחובר</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">מקור</string>
     <string name="sig_node_dsp">DSP</string>

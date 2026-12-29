@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">YouTube Music</string>
     <string name="playback_vpn_youtube_login_required">Репродукција преко VPN-а захтева повезан YouTube Music налог. Пријавите се у Подешавањима, па покушајте поново.</string>
     <string name="settings_connect_yt">Повежи YouTube Music</string>
-    <string name="settings_connect_yt_sub">Пријавите се да бисте видели и синхронизовали све плејлисте</string>
     <string name="settings_cookie_login">Пријава колачићима за YouTube Music</string>
     <string name="settings_cookie_login_sub">Пријавите се помоћу извезених колачића сесије</string>
     <string name="cookie_login_instructions">Налепите колачиће сесије са music.youtube.com (сирово Cookie заглавље, Netscape cookies.txt или JSON низ). Мора да садржи SAPISID или __Secure-3PAPISID.</string>
@@ -1332,9 +1331,7 @@
     <string name="ytimport_import_n">Import %1$d Songs</string>
     <string name="ytimport_clear_cd">Clear</string>
     <string name="ytimport_paste_cd">Paste from clipboard</string>
-    <string name="ytlogin_continue">Continue</string>
     <string name="ytlogin_verifying">Verifying…</string>
-    <string name="ytlogin_signed_in">I\'m signed in</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Source</string>
     <string name="sig_node_dsp">DSP</string>

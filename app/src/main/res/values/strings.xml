@@ -67,7 +67,21 @@
     <string name="settings_section_youtube">YouTube Music</string>
     <string name="playback_vpn_youtube_login_required">VPN playback requires a connected YouTube Music account. Sign in under Settings, then try again.</string>
     <string name="settings_connect_yt">Connect YouTube Music</string>
-    <string name="settings_connect_yt_sub">Sign in to see and sync every playlist</string>
+    <string name="yt_device_description">Choose a Google account on this device. Mist checks your YouTube channel with read-only access. Music library and history sync require a separate Music session.</string>
+    <string name="yt_device_sub">Choose a Google account on this device</string>
+    <string name="yt_access_required">Access to your YouTube channel has expired or was denied. Reconnect to approve access.</string>
+    <string name="yt_reconnect">Reconnect YouTube</string>
+    <string name="yt_choose_account">Choose a Google account</string>
+    <string name="yt_switch_account">Switch Google account</string>
+    <string name="yt_confirm_channel">Confirm your YouTube channel</string>
+    <string name="yt_use_channel">Connect %1$s (%2$s)</string>
+    <string name="yt_no_channel">Google returned no YouTube channel. Choose another account or create a channel in YouTube.</string>
+    <string name="yt_google_unavailable">Could not connect to Google. Check Google Play services and try again.</string>
+    <string name="yt_network_error">Could not verify your YouTube channel. Check your connection and try again.</string>
+    <string name="yt_oauth_setup">YouTube sign-in is unavailable for this build. The developer needs to check the Android OAuth client and YouTube Data API settings.</string>
+    <string name="yt_save_error">Could not save the YouTube connection. Please try again.</string>
+    <string name="yt_device_disconnect">Remove this YouTube connection from Mist on this device?</string>
+    <string name="yt_music_session">Use a separate YouTube Music session for library and history sync</string>
     <string name="settings_cookie_login">YouTube Music Cookie Login</string>
     <string name="settings_cookie_login_sub">Sign in with exported session cookies</string>
     <string name="cookie_login_instructions">Paste your session cookies from music.youtube.com (raw Cookie header, Netscape cookies.txt, or JSON array). Must contain SAPISID or __Secure-3PAPISID.</string>
@@ -1398,9 +1412,7 @@
     <string name="ytimport_import_n">Import %1$d Songs</string>
     <string name="ytimport_clear_cd">Clear</string>
     <string name="ytimport_paste_cd">Paste from clipboard</string>
-    <string name="ytlogin_continue">Continue</string>
     <string name="ytlogin_verifying">Verifying…</string>
-    <string name="ytlogin_signed_in">I\'m signed in</string>
 
     <!-- Signal path dialog -->
     <string name="sig_node_source">Source</string>

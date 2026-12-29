@@ -60,6 +60,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
 /** Thin bridge so LastWaveNavHost (a plain composable, no direct Hilt
@@ -95,12 +96,12 @@ class LaunchGateViewModel @Inject constructor(
             authRepository.authState,
             sessionPreferences.session,
             sessionPreferences.guestMode,
-            ytAuthManager.connection,
+            ytAuthManager.connection.onStart { ytAuthManager.awaitLoadedConnection() },
             settingsPreferences.settings.map { it.enabledHttpAddons.isNotEmpty() }.distinctUntilChanged(),
         ) { authState, session, guestMode, ytConnection, hasAddon ->
             when {
                 !session.isLoaded || authState is AuthState.Unknown -> GateTarget.Loading
-                authState is AuthState.SignedIn || guestMode || ytConnection.isConnected || hasAddon -> GateTarget.MainShell
+                authState is AuthState.SignedIn || guestMode || ytConnection.isConnected || ytConnection.deviceSession != null || hasAddon -> GateTarget.MainShell
                 else -> GateTarget.Login
             }
         }.stateIn(

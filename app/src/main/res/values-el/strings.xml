@@ -62,7 +62,6 @@
     <string name="settings_section_youtube">Μουσική YouTube</string>
     <string name="playback_vpn_youtube_login_required">Η αναπαραγωγή VPN απαιτεί έναν συνδεδεμένο λογαριασμό YouTube Music. Συνδεθείτε στις Ρυθμίσεις και προσπαθήστε ξανά.</string>
     <string name="settings_connect_yt">Σύνδεση Μουσικής Youtube</string>
-    <string name="settings_connect_yt_sub">Συνδεθείτε για να δείτε και να συγχρονίσετε κάθε λίστα αναπαραγωγής</string>
     <string name="settings_cookie_login">Είσοδος Στο YouTube Music Cookie</string>
     <string name="settings_cookie_login_sub">Σύνδεση με εξαγόμενα cookies συνεδρίας</string>
     <string name="cookie_login_instructions">Επικολλήστε τα cookies συνεδρίας σας από το music.youtube.com (raw Cookie header, Netscape cookies.txt, ή JSON array). Πρέπει να περιέχει SAPISID ή __Secure-3PAPISID.</string>
@@ -1331,9 +1330,7 @@
     <string name="ytimport_import_n">Εισαγωγή %1$d Τραγουδιών</string>
     <string name="ytimport_clear_cd">Εκκαθάριση</string>
     <string name="ytimport_paste_cd">Επικόλληση από το πρόχειρο</string>
-    <string name="ytlogin_continue">Συνέχεια</string>
     <string name="ytlogin_verifying">Verifying…</string>
-    <string name="ytlogin_signed_in">Έχω συνδεθεί</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Πηγή</string>
     <string name="sig_node_dsp">DSP</string>

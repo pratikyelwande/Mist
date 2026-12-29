@@ -203,7 +203,6 @@
     <string name="player_linked" formatted="false">"Enllaçat"</string>
     <string name="jam_listen_together" formatted="false">"ESCOLTAR JUNTS"</string>
     <string name="common_listening_stats" formatted="false">"Estadístiques d'escolta"</string>
-    <string name="youtube_login_personalization_sub" formatted="false">"Inicieu la sessió a YouTube Music o creeu un compte gratuït per obtenir cançons i cues personalitzades."</string>
     <string name="set_data_saver_sub" formatted="false">"Àudio de baixa taxa de bits per reduir l'ús de dades mòbils"</string>
     <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20 kHz obert"</string>
@@ -284,7 +283,6 @@
     <string name="set_system_and_about" formatted="false">"Sistema &amp; Quant a"</string>
     <string name="player_tail_55_freeze" formatted="false">"Cua: 55% Freeze"</string>
     <string name="player_tail_dry" formatted="false">"Cua: Seca"</string>
-    <string name="profile_take_me_to_yt_music_login" formatted="false">"Porta'm a l'inici de sessió de YT Music"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"Accepteu sol·licituds directament dels serveis de complements personals o comunitaris. Consulteu simultàniament diversos complements activats per obtenir el millor flux d'àudio."</string>
     <string name="set_tap_to_download_value">"Toqueu per descarregar %1$s"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Toqueu per baixar la versió nova"</string>

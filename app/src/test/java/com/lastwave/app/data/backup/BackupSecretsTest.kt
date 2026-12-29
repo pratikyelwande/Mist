@@ -9,6 +9,7 @@ class BackupSecretsTest {
         // isConnected is cookies.isNotEmpty() && accountName.isNotBlank(), and the
         // channel fields belong to the same session, so they are excluded together.
         listOf(
+            "ytm_device_session",
             "ytm_cookies",
             "ytm_account_name",
             "ytm_channel_handle",

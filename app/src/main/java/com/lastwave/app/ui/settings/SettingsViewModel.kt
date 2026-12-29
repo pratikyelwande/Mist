@@ -1537,7 +1537,6 @@ class SettingsViewModel @Inject constructor(
                         tasteProfileProvider = tasteProfileProvider,
                         feedRepository = feedRepository,
                         applicationScope = applicationScope,
-                        readFreshCookies = null,
                     )
                 ) {
                     is com.lastwave.app.data.ytmusic.YtConnectOutcome.Connected -> {

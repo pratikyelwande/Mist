@@ -203,7 +203,6 @@
     <string name="player_linked" formatted="false">"Collegato"</string>
     <string name="jam_listen_together" formatted="false">"OGGETTO LISTEN"</string>
     <string name="common_listening_stats" formatted="false">"Statistiche ascolto"</string>
-    <string name="youtube_login_personalization_sub" formatted="false">"Accedi a YouTube Music, o crea un account gratuito, per ottenere canzoni e code personalizzate."</string>
     <string name="set_data_saver_sub" formatted="false">"Low-bitrate audio per ridurre l'utilizzo di dati mobili"</string>
     <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
@@ -284,7 +283,6 @@
     <string name="set_system_and_about" formatted="false">"Sistema &amp; Informazioni"</string>
     <string name="player_tail_55_freeze" formatted="false">"Coda: 55% Congelamento"</string>
     <string name="player_tail_dry" formatted="false">"Coda: Secco"</string>
-    <string name="profile_take_me_to_yt_music_login" formatted="false">"Portami al login YT Music"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"Prendi le richieste direttamente dai servizi Addon personali o della comunità. Più addons attivati contestualmente per il miglior flusso audio."</string>
     <string name="set_tap_to_download_value">"Tocca per scaricare %1$s"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Tocca per scaricare la nuova versione"</string>
