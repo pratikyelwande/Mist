@@ -9,7 +9,7 @@
 
 Mist is an independent Android project maintained by [Pratik Yelwande](https://github.com/pratikyelwande). It’s designed around fast online listening, an easy-to-control queue, and clear feedback when a track can’t play. Local playback is optional. Mist doesn’t run its own music-hosting backend or require a Mist account.
 
-**[Download Mist for Android 10 or newer](https://github.com/pratikyelwande/Mist/releases/latest)** · [All releases](https://github.com/pratikyelwande/Mist/releases)
+**[Download Mist 5.6.0 for Android 10 or newer](https://github.com/pratikyelwande/Mist/releases/latest)** · [Changelog](CHANGELOG.md) · [All releases](https://github.com/pratikyelwande/Mist/releases)
 
 ## Travel Mode
 
@@ -27,7 +27,7 @@ Choose from five persisted Mist themes (**Midnight Mist**, **Dynamic Album Palet
 
 ## Build and contribute
 
-Mist uses Kotlin, Jetpack Compose, and Media3. See [Contributing](CONTRIBUTING.md) for Android setup, local checks, and contributor PRs into `dev`. See the [Code of Conduct](CODE_OF_CONDUCT.md) and [Security Policy](SECURITY.md) before reporting concerns.
+Mist uses Kotlin, Jetpack Compose, and Media3. See [Contributing](CONTRIBUTING.md) for Android setup, local checks, and contributor PRs into `dev`, and the [Release Process](docs/releasing.md) for signing and verification. See the [Code of Conduct](CODE_OF_CONDUCT.md) and [Security Policy](SECURITY.md) before reporting concerns.
 
 ## Disclaimer
 
