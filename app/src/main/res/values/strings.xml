@@ -100,6 +100,18 @@
     <string name="settings_modules_empty">No modules installed</string>
 
     <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_mist_theme_title">Mist Theme</string>
+    <string name="settings_mist_theme_sub">Pick a palette or mode without restarting playback</string>
+    <string name="mist_theme_midnight">Midnight Mist</string>
+    <string name="mist_theme_midnight_sub">Deep slate &amp; soft lavender</string>
+    <string name="mist_theme_dynamic">Dynamic Album</string>
+    <string name="mist_theme_dynamic_sub">Adapts to current album art</string>
+    <string name="mist_theme_frost">Frost / Nordic Mist</string>
+    <string name="mist_theme_frost_sub">Ice-blue &amp; muted teal</string>
+    <string name="mist_theme_cyber">Cyber Vapor</string>
+    <string name="mist_theme_cyber_sub">OLED black, cyan &amp; purple</string>
+    <string name="mist_theme_light">Light Mist</string>
+    <string name="mist_theme_light_sub">Off-white &amp; soft lavender</string>
     <string name="settings_theme_mode">Theme</string>
     <string name="settings_theme_mode_sub">Choose system default, light, or dark</string>
     <string name="theme_mode_system">System</string>

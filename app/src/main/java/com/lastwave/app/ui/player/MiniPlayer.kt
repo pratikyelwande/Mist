@@ -251,6 +251,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
@@ -402,29 +403,141 @@ internal fun resolveMiniPlayerSwipe(
 }
 
 
+internal data class PlayPausePoint(val x: Float, val y: Float)
+
+internal data class PlayPauseQuad(
+    val p0: PlayPausePoint,
+    val p1: PlayPausePoint,
+    val p2: PlayPausePoint,
+    val p3: PlayPausePoint,
+)
+
+internal data class PlayPauseMorphGeometry(
+    val left: PlayPauseQuad,
+    val right: PlayPauseQuad,
+)
+
+private val PlayLeftQuad = PlayPauseQuad(
+    PlayPausePoint(6.2f, 4.4f),
+    PlayPausePoint(12.8f, 8.2f),
+    PlayPausePoint(12.8f, 15.8f),
+    PlayPausePoint(6.2f, 19.6f),
+)
+
+private val PlayRightQuad = PlayPauseQuad(
+    PlayPausePoint(12.6f, 8.1f),
+    PlayPausePoint(19.2f, 12.0f),
+    PlayPausePoint(19.2f, 12.0f),
+    PlayPausePoint(12.6f, 15.9f),
+)
+
+private val PauseLeftQuad = PlayPauseQuad(
+    PlayPausePoint(6.0f, 4.6f),
+    PlayPausePoint(10.1f, 4.6f),
+    PlayPausePoint(10.1f, 19.4f),
+    PlayPausePoint(6.0f, 19.4f),
+)
+
+private val PauseRightQuad = PlayPauseQuad(
+    PlayPausePoint(13.9f, 4.6f),
+    PlayPausePoint(18.0f, 4.6f),
+    PlayPausePoint(18.0f, 19.4f),
+    PlayPausePoint(13.9f, 19.4f),
+)
+
+private fun lerpPoint(a: PlayPausePoint, b: PlayPausePoint, t: Float) =
+    PlayPausePoint(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+
+private fun lerpQuad(a: PlayPauseQuad, b: PlayPauseQuad, t: Float) = PlayPauseQuad(
+    lerpPoint(a.p0, b.p0, t),
+    lerpPoint(a.p1, b.p1, t),
+    lerpPoint(a.p2, b.p2, t),
+    lerpPoint(a.p3, b.p3, t),
+)
+
+/** Interpolates compatible 4-vertex halves between Play triangle (0f) and Pause bars (1f). */
+internal fun playPauseMorphGeometry(progress: Float): PlayPauseMorphGeometry {
+    val t = progress.coerceIn(0f, 1f)
+    return PlayPauseMorphGeometry(
+        left = lerpQuad(PlayLeftQuad, PauseLeftQuad, t),
+        right = lerpQuad(PlayRightQuad, PauseRightQuad, t),
+    )
+}
+
 @Composable
 internal fun AnimatedPlayPauseIcon(isPlaying: Boolean, modifier: Modifier = Modifier) {
-    AnimatedContent(
-        targetState = isPlaying,
-        transitionSpec = {
-            (fadeIn(tween(220)) +
-                scaleIn(spring(dampingRatio = 0.55f, stiffness = 420f), initialScale = 0.55f)) togetherWith
-                (fadeOut(tween(150)) +
-                    scaleOut(tween(150), targetScale = 0.55f))
-        },
-        label = "playPauseIcon",
-        modifier = modifier,
-    ) { playing ->
-        val spin = remember(playing) { androidx.compose.animation.core.Animatable(if (playing) -22f else 22f) }
-        androidx.compose.runtime.LaunchedEffect(playing) {
-            spin.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = 460f))
+    val reduceMotion = rememberPlayerReduceMotion()
+    val morph = remember { Animatable(if (isPlaying) 1f else 0f) }
+    val spin = remember { Animatable(0f) }
+    val firstRun = remember { mutableStateOf(true) }
+    LaunchedEffect(isPlaying, reduceMotion) {
+        val target = if (isPlaying) 1f else 0f
+        if (firstRun.value || reduceMotion) {
+            firstRun.value = false
+            morph.snapTo(target)
+            spin.snapTo(0f)
+            return@LaunchedEffect
         }
-        Icon(
-            if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-            contentDescription = stringResource(com.lastwave.app.R.string.player_play_pause_cd),
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { rotationZ = spin.value },
+        launch {
+            morph.animateTo(
+                targetValue = target,
+                animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f, visibilityThreshold = 0.002f),
+            )
+        }
+        launch {
+            spin.snapTo(if (isPlaying) -18f else 18f)
+            spin.animateTo(
+                targetValue = 0f,
+                animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f, visibilityThreshold = 0.05f),
+            )
+        }
+    }
+    val tint = androidx.compose.material3.LocalContentColor.current
+    val leftPath = remember { androidx.compose.ui.graphics.Path() }
+    val rightPath = remember { androidx.compose.ui.graphics.Path() }
+    val cd = stringResource(
+        if (isPlaying) com.lastwave.app.R.string.wave_widget_pause else com.lastwave.app.R.string.wave_widget_play,
+    )
+    Canvas(
+        modifier = modifier
+            .semantics { contentDescription = cd }
+            .graphicsLayer { rotationZ = spin.value },
+    ) {
+        val sx = size.width / 24f
+        val sy = size.height / 24f
+        val cornerPx = (minOf(size.width, size.height) * 0.055f).coerceAtLeast(1f)
+        val geom = playPauseMorphGeometry(morph.value)
+        fun androidx.compose.ui.graphics.Path.load(q: PlayPauseQuad) {
+            reset()
+            moveTo(q.p0.x * sx, q.p0.y * sy)
+            lineTo(q.p1.x * sx, q.p1.y * sy)
+            lineTo(q.p2.x * sx, q.p2.y * sy)
+            lineTo(q.p3.x * sx, q.p3.y * sy)
+            close()
+        }
+        leftPath.load(geom.left)
+        rightPath.load(geom.right)
+        val effect = androidx.compose.ui.graphics.PathEffect.cornerPathEffect(cornerPx)
+        val style = androidx.compose.ui.graphics.drawscope.Fill
+        drawPath(leftPath, color = tint, style = style)
+        drawPath(rightPath, color = tint, style = style)
+        drawPath(
+            leftPath,
+            color = tint,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = cornerPx * 1.15f,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                pathEffect = effect,
+            ),
+        )
+        drawPath(
+            rightPath,
+            color = tint,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = cornerPx * 1.15f,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                pathEffect = effect,
+            ),
         )
     }
 }
@@ -621,7 +734,10 @@ internal fun MiniPlayer(
                 color = Color.Transparent,
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth().then(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .playerSharedSurface()
+                    .then(
                     if (backdrop != null) {
                         Modifier.liquidGlass(backdrop, luminance, shape)
                     } else Modifier
@@ -642,7 +758,7 @@ internal fun MiniPlayer(
                             .collapseVerticalPadding(6.dp, 2.5.dp, compactProgress),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.collapseSquare(56.dp, 40.dp, compactProgress)) {
+                        Box(Modifier.collapseSquare(56.dp, 40.dp, compactProgress).playerSharedArtwork()) {
                             Surface(
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -667,7 +783,7 @@ internal fun MiniPlayer(
                                 color = miniTitleColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth().playingMarquee(state.isPlaying && windowActive),
+                                modifier = Modifier.fillMaxWidth().playerSharedTitle().playingMarquee(state.isPlaying && windowActive),
                             )
                             Text(
                                 track.artist,
@@ -745,6 +861,7 @@ internal fun MiniPlayer(
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .playerSharedSurface()
                     .collapseHeight(68.dp, 56.dp, compactProgress)
                     .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
             ) {
@@ -759,6 +876,7 @@ internal fun MiniPlayer(
                     Box(
                         modifier = Modifier
                             .collapseSquare(54.dp, 40.dp, compactProgress)
+                            .playerSharedArtwork()
                             .graphicsLayer {
                                 scaleX = m3ArtworkScale.value
                                 scaleY = scaleX
@@ -789,7 +907,7 @@ internal fun MiniPlayer(
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth().playingMarquee(state.isPlaying && windowActive),
+                            modifier = Modifier.fillMaxWidth().playerSharedTitle().playingMarquee(state.isPlaying && windowActive),
                         )
                         Spacer(Modifier.height(1.dp))
                         Text(
@@ -882,13 +1000,14 @@ internal fun MiniPlayerProgress(progressState: StateFlow<PlaybackProgressState>)
             }
         }
     }
+    val mistTokens = com.lastwave.app.ui.theme.LocalMistThemeTokens.current
     Box(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .height(3.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(mistTokens.progressTrack),
     ) {
         // Scale an already measured layer instead of changing its width and
         // forcing the mini-player through measure/layout on every ticker tick.
@@ -899,7 +1018,7 @@ internal fun MiniPlayerProgress(progressState: StateFlow<PlaybackProgressState>)
                     scaleX = progressFractionState.floatValue.coerceIn(0f, 1f)
                     transformOrigin = TransformOrigin(0f, 0.5f)
                 }
-                .background(MaterialTheme.colorScheme.primary),
+                .background(mistTokens.progressActive),
         )
     }
 }

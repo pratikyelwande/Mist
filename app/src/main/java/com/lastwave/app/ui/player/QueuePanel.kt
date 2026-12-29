@@ -442,6 +442,7 @@ internal fun QueuePanel(
 
     Box(modifier = modifier) {
         Column(Modifier.fillMaxSize()) {
+        val queueForeground = LocalPlayerForeground.current
         Row(
             Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -451,13 +452,13 @@ internal fun QueuePanel(
                     "Up next",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = queueForeground,
                 )
                 if (state.queue.isNotEmpty()) {
                     Text(
                         "${state.currentIndex.coerceAtLeast(0) + 1} playing",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.70f),
+                        color = queueForeground.copy(alpha = 0.70f),
                     )
                 }
                 if (state.isEndlessQueue) {
@@ -468,13 +469,13 @@ internal fun QueuePanel(
                         Icon(
                             imageVector = Icons.Rounded.AllInclusive,
                             contentDescription = "Unlimited queue",
-                            tint = Color.White.copy(alpha = 0.55f),
+                            tint = queueForeground.copy(alpha = 0.55f),
                             modifier = Modifier.size(13.dp),
                         )
                         Text(
                             "Unlimited",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.55f),
+                            color = queueForeground.copy(alpha = 0.55f),
                         )
                     }
                 }

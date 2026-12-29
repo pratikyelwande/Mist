@@ -2,6 +2,7 @@ package com.lastwave.app.data.repository
 
 import android.content.Context
 import android.graphics.drawable.BitmapDrawable
+import androidx.collection.LruCache
 import androidx.palette.graphics.Palette
 import coil.imageLoader
 import coil.request.ImageRequest
@@ -14,6 +15,16 @@ import javax.inject.Singleton
 
 /** One representative cover colour supplies every player accent. */
 data class ArtworkAccent(val seed: String)
+
+internal val artworkPaletteCache = LruCache<String, ArtworkAccent>(64)
+
+/** Rejects stale palette extraction results after rapid track changes. */
+internal fun shouldApplyPaletteResult(
+    requestId: Long,
+    latestRequestId: Long,
+    resultUrl: String,
+    activeUrl: String?,
+): Boolean = requestId == latestRequestId && !activeUrl.isNullOrBlank() && resultUrl == activeUrl
 
 /**
  * Extracts a representative accent color from a track's artwork for the
@@ -32,27 +43,33 @@ data class ArtworkAccent(val seed: String)
 class NowPlayingPaletteExtractor @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    suspend fun extractAccent(artworkUrl: String): ArtworkAccent? = withContext(Dispatchers.IO) {
-        try {
-            val request = ImageRequest.Builder(context)
-                .data(artworkUrl)
-                .allowHardware(false) // Palette needs to read pixels from a software bitmap
-                // Palette scales to ~112 px itself; a full-size software cover evicted list art.
-                .size(128)
-                .build()
-            val result = context.imageLoader.execute(request)
-            val bitmap = ((result as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
-                ?: return@withContext null
+    suspend fun extractAccent(artworkUrl: String): ArtworkAccent? {
+        if (artworkUrl.isBlank()) return null
+        artworkPaletteCache.get(artworkUrl)?.let { return it }
+        return withContext(Dispatchers.IO) {
+            try {
+                val request = ImageRequest.Builder(context)
+                    .data(artworkUrl)
+                    .allowHardware(false) // Palette needs to read pixels from a software bitmap
+                    // Palette scales to ~112 px itself; a full-size software cover evicted list art.
+                    .size(128)
+                    .build()
+                val result = context.imageLoader.execute(request)
+                val bitmap = ((result as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
+                    ?: return@withContext null
 
-            // No default filters: blacks, whites and greys must be counted,
-            // otherwise a B&W cover is judged only by its few tinted pixels.
-            val palette = Palette.from(bitmap).clearFilters().maximumColorCount(24).generate()
-            pickArtworkAccent(palette.swatches.map { it.rgb to it.population })
-        } catch (e: Exception) {
-            null
-        } catch (_: OutOfMemoryError) {
-            // The accent is optional; ThemeRepository falls back to the chosen colour.
-            null
+                // No default filters: blacks, whites and greys must be counted,
+                // otherwise a B&W cover is judged only by its few tinted pixels.
+                val palette = Palette.from(bitmap).clearFilters().maximumColorCount(24).generate()
+                pickArtworkAccent(palette.swatches.map { it.rgb to it.population })?.also { accent ->
+                    artworkPaletteCache.put(artworkUrl, accent)
+                }
+            } catch (e: Exception) {
+                null
+            } catch (_: OutOfMemoryError) {
+                // The accent is optional; ThemeRepository falls back to the chosen colour.
+                null
+            }
         }
     }
 }

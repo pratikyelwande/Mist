@@ -35,4 +35,8 @@ class ThemeViewModel @Inject constructor(
     fun setLastWaveTheme(enabled: Boolean) = viewModelScope.launch {
         themeRepository.setLastWaveTheme(enabled)
     }
+
+    fun setMistTheme(preset: com.lastwave.app.data.local.MistThemePreset) = viewModelScope.launch {
+        themeRepository.setMistTheme(preset)
+    }
 }

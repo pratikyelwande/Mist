@@ -13,15 +13,19 @@ import com.lastwave.app.data.local.AppFont
 import com.lastwave.app.data.local.AppIcon
 import com.lastwave.app.data.local.AppIconManager
 import com.lastwave.app.data.local.MiscSettings
+import com.lastwave.app.data.local.MistThemePreset
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.local.ThemePreferences
 import com.lastwave.app.data.local.ThemePrefs
 import com.lastwave.app.data.local.SavedAccentPreset
 import com.lastwave.app.ui.theme.Md3SchemeBuilder
+import com.lastwave.app.ui.theme.mistThemeScheme
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -72,6 +76,9 @@ data class ThemeUiState(
     val isLastWaveTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
+    val mistTheme: MistThemePreset = MistThemePreset.MIDNIGHT_MIST,
+    val mistThemeActive: Boolean = true,
+    val dynamicArtworkSeed: String? = null,
 )
 
 @Singleton
@@ -104,6 +111,8 @@ class ThemeRepository @Inject constructor(
      *  no artwork could be resolved from any provider, or extraction
      *  failed — see the init block below. */
     private val nowPlayingAccent = MutableStateFlow<ArtworkAccent?>(null)
+    private val activePaletteUrl = MutableStateFlow<String?>(null)
+    private val paletteRequestId = AtomicLong(0L)
 
     private val deferredArtwork = DeferredArtworkLookup(
         scope = applicationScope,
@@ -137,26 +146,33 @@ class ThemeRepository @Inject constructor(
         // disk cache), so this recomputes automatically the moment a
         // result lands, rather than needing a one-shot synchronous URL.
         applicationScope.launch {
-            // Off: no full-cover decode per track, and the accent stays null so the
-            // theme below is not rebuilt (whole-app recompose) on every track change.
-            val enabled = settingsPreferences.settings.map { it.dynamicNowPlayingEnabled }.distinctUntilChanged()
-            combine(nowPlayingTrackKey, nowPlayingArtworkUrl, artworkRepository.resolved, enabled) { key, direct, resolvedMap, on ->
+            val dynamicAlbumEnabled = combine(
+                themePreferences.prefs.map { it.mistTheme == MistThemePreset.DYNAMIC_ALBUM }.distinctUntilChanged(),
+                settingsPreferences.settings.map { it.dynamicNowPlayingEnabled }.distinctUntilChanged(),
+            ) { mistDynamic, legacyDynamic -> mistDynamic || legacyDynamic }.distinctUntilChanged()
+            combine(nowPlayingTrackKey, nowPlayingArtworkUrl, artworkRepository.resolved, dynamicAlbumEnabled) { key, direct, resolvedMap, on ->
                 key?.takeIf { on }?.let { direct ?: resolvedMap[it] }
-            }.distinctUntilChanged().collect { url ->
-                nowPlayingAccent.value = if (url.isNullOrBlank()) {
+            }.distinctUntilChanged().collectLatest { url ->
+                val requestId = paletteRequestId.incrementAndGet()
+                activePaletteUrl.value = url
+                if (url.isNullOrBlank()) {
+                    nowPlayingAccent.value = null
+                    return@collectLatest
+                }
+                val extracted = try {
+                    paletteExtractor.extractAccent(url)
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (error: Exception) {
+                    android.util.Log.w("ThemeRepository", "Artwork accent unavailable", error)
                     null
-                } else {
-                    try {
-                        paletteExtractor.extractAccent(url)
-                    } catch (cancellation: CancellationException) {
-                        throw cancellation
-                    } catch (error: Exception) {
-                        android.util.Log.w("ThemeRepository", "Artwork accent unavailable", error)
-                        null
-                    } catch (error: LinkageError) {
-                        android.util.Log.w("ThemeRepository", "Artwork accent unsupported on this ROM", error)
-                        null
-                    }
+                } catch (error: LinkageError) {
+                    android.util.Log.w("ThemeRepository", "Artwork accent unsupported on this ROM", error)
+                    null
+                }
+                // Drop slow extraction results if the user already skipped to another track.
+                if (shouldApplyPaletteResult(requestId, paletteRequestId.get(), url, activePaletteUrl.value)) {
+                    nowPlayingAccent.value = extracted
                 }
             }
         }
@@ -256,45 +272,50 @@ class ThemeRepository @Inject constructor(
         val isGlass = prefs.liquidGlass
         val isLastWave = prefs.lastWaveTheme
         val useLegacy = true
-        val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null && !isLastWave
-        // Real wallpaper Monet on S+. Built here (not only in LastWaveTheme)
-        // so widgets and the media notification use the same colors as the UI.
-        val systemDynamic = if (prefs.accentMode == AccentMode.DYNAMIC && !isLastWave) systemDynamicSchemes(isAmoled, useLegacy) else null
-        val (baseDark, baseLight) = when {
-            isLastWave -> {
-                val dark = Md3SchemeBuilder.buildLastWaveDarkScheme(isAmoled, isGlass, useLegacy)
-                val light = Md3SchemeBuilder.buildLastWaveLightScheme(isGlass)
-                dark to light
-            }
-            systemDynamic != null -> systemDynamic
-            prefs.accentMode == AccentMode.MONOCHROME -> {
-                val dark = Md3SchemeBuilder.buildMonochromeDarkScheme(isAmoled, isGlass, useLegacy)
-                val light = Md3SchemeBuilder.buildMonochromeLightScheme(isGlass)
-                dark to light
-            }
-            prefs.accentMode == AccentMode.DYNAMIC -> {
-                // Wallpaper seed for the data layer. On S+ the real Monet
-                // dynamic scheme is applied in LastWaveTheme (composable);
-                // here we only need a wallpaper-derived fallback so pre-S
-                // and cold-start frames already show the wallpaper accent
-                // instead of the default red or monochrome.
-                val seed = dynamic ?: getSystemWallpaperColorHex() ?: prefs.accentColor
-                val dark = Md3SchemeBuilder.buildDarkScheme(seed, isAmoled, isGlass, useLegacy)
-                val light = Md3SchemeBuilder.buildLightScheme(seed, isGlass)
-                dark to light
-            }
-            else -> {
-                val dark = Md3SchemeBuilder.buildDarkScheme(prefs.accentColor, isAmoled, isGlass, useLegacy)
-                val light = Md3SchemeBuilder.buildLightScheme(prefs.accentColor, isGlass)
-                dark to light
-            }
-        }
-        // The cover owns the palette while there is one: blended 40% into the
-        // wallpaper theme and muted, every song ended up the same generic tint.
-        val (darkScheme, lightScheme) = if (nowPlayingActive) {
-            Md3SchemeBuilder.buildArtworkSchemes(nowPlaying!!.seed, amoled = isAmoled, useLegacyColors = useLegacy)
+        val mistTheme = prefs.mistTheme
+        // Preserve explicit legacy themes (signature theme / manual / mono) until the user picks a Mist theme.
+        val mistThemeActive = prefs.mistThemeConfigured || (!isLastWave && prefs.accentMode == AccentMode.DYNAMIC)
+        val nowPlayingActive = if (mistThemeActive) {
+            mistTheme == MistThemePreset.DYNAMIC_ALBUM && nowPlaying != null
         } else {
-            baseDark to baseLight
+            misc.dynamicNowPlayingEnabled && nowPlaying != null && !isLastWave
+        }
+        val (darkScheme, lightScheme) = if (mistThemeActive) {
+            val scheme = mistThemeScheme(mistTheme, artworkSeedHex = nowPlaying?.seed, amoled = isAmoled)
+            scheme to scheme
+        } else {
+            // Real wallpaper Monet on S+. Built here (not only in LastWaveTheme)
+            // so widgets and the media notification use the same colors as the UI.
+            val systemDynamic = if (prefs.accentMode == AccentMode.DYNAMIC && !isLastWave) systemDynamicSchemes(isAmoled, useLegacy) else null
+            val (baseDark, baseLight) = when {
+                isLastWave -> {
+                    val dark = Md3SchemeBuilder.buildLastWaveDarkScheme(isAmoled, isGlass, useLegacy)
+                    val light = Md3SchemeBuilder.buildLastWaveLightScheme(isGlass)
+                    dark to light
+                }
+                systemDynamic != null -> systemDynamic
+                prefs.accentMode == AccentMode.MONOCHROME -> {
+                    val dark = Md3SchemeBuilder.buildMonochromeDarkScheme(isAmoled, isGlass, useLegacy)
+                    val light = Md3SchemeBuilder.buildMonochromeLightScheme(isGlass)
+                    dark to light
+                }
+                prefs.accentMode == AccentMode.DYNAMIC -> {
+                    val seed = dynamic ?: getSystemWallpaperColorHex() ?: prefs.accentColor
+                    val dark = Md3SchemeBuilder.buildDarkScheme(seed, isAmoled, isGlass, useLegacy)
+                    val light = Md3SchemeBuilder.buildLightScheme(seed, isGlass)
+                    dark to light
+                }
+                else -> {
+                    val dark = Md3SchemeBuilder.buildDarkScheme(prefs.accentColor, isAmoled, isGlass, useLegacy)
+                    val light = Md3SchemeBuilder.buildLightScheme(prefs.accentColor, isGlass)
+                    dark to light
+                }
+            }
+            if (nowPlayingActive) {
+                Md3SchemeBuilder.buildArtworkSchemes(nowPlaying!!.seed, amoled = isAmoled, useLegacyColors = useLegacy)
+            } else {
+                baseDark to baseLight
+            }
         }
         ThemeUiState(
             darkColorScheme = darkScheme,
@@ -316,27 +337,34 @@ class ThemeRepository @Inject constructor(
             isLastWaveTheme = isLastWave,
             useLegacyColors = useLegacy,
             appIcon = prefs.appIcon,
+            mistTheme = mistTheme,
+            mistThemeActive = mistThemeActive,
+            dynamicArtworkSeed = nowPlaying?.seed,
         )
     }.stateIn(
         applicationScope,
         SharingStarted.Eagerly,
-        ThemeUiState(
-            darkColorScheme = Md3SchemeBuilder.buildDarkScheme("#006B58", false, false, useLegacyColors = true),
-            lightColorScheme = Md3SchemeBuilder.buildLightScheme("#006B58", false),
-            themeMode = ThemeMode.SYSTEM,
-            colorScheme = Md3SchemeBuilder.buildDarkScheme("#006B58", false, false, useLegacyColors = true),
-            amoled = false,
-            mode = AccentMode.DYNAMIC,
-            accentColorHex = "#006B58",
-            useCustomFont = true,
-            liquidGlass = false,
-            md3NavBar = false,
-            liquidTabsNavBar = false,
-            hideNavTabs = false,
-            isLastWaveTheme = false,
-            useLegacyColors = true,
-            appIcon = AppIcon.DEFAULT,
-        ),
+        mistThemeScheme(MistThemePreset.MIDNIGHT_MIST).let { defaultMist ->
+            ThemeUiState(
+                darkColorScheme = defaultMist,
+                lightColorScheme = defaultMist,
+                themeMode = ThemeMode.SYSTEM,
+                colorScheme = defaultMist,
+                amoled = false,
+                mode = AccentMode.DYNAMIC,
+                accentColorHex = "#006B58",
+                useCustomFont = true,
+                liquidGlass = false,
+                md3NavBar = false,
+                liquidTabsNavBar = false,
+                hideNavTabs = false,
+                isLastWaveTheme = false,
+                useLegacyColors = true,
+                appIcon = AppIcon.DEFAULT,
+                mistTheme = MistThemePreset.MIDNIGHT_MIST,
+                mistThemeActive = true,
+            )
+        },
     )
 
     val savedAccentPresets: StateFlow<List<SavedAccentPreset>> = themePreferences.prefs
@@ -349,6 +377,8 @@ class ThemeRepository @Inject constructor(
     }
 
     suspend fun setLastWaveTheme(enabled: Boolean) = themePreferences.setLastWaveTheme(enabled)
+
+    suspend fun setMistTheme(preset: MistThemePreset) = themePreferences.setMistTheme(preset)
 
     suspend fun setLegacyColors(enabled: Boolean) = themePreferences.setLegacyColors(enabled)
 

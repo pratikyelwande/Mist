@@ -1,5 +1,11 @@
 # Mist Changelog
 
+## Unreleased
+
+- Added five persisted Mist theme presets (`Midnight Mist`, `Dynamic Album Palette`, `Frost / Nordic Mist`, `Cyber Vapor`, and `Light Mist`) with animated token crossfades that switch live without restarting playback.
+- Unified **System / Light / Dark** and the Mist theme presets into a single **Theme** card under **Settings → Appearance**, with shared cached album-palette extraction and stale-result protection.
+- Updated player motion with `SharedTransitionLayout` mini↔full morphing, velocity-sensitive player/queue sheet settling, tap-only Like `1.0 → 1.3 → 1.0` pop + particle burst, geometric Play/Pause morphing, light-theme queue header contrast fixes, and reduced-motion support. See [docs/themes-and-motion.md](docs/themes-and-motion.md).
+
 ## 5.5.1 · 2026-12-29
 
 Mist’s first regular release follows the Android version number shown in the preview, 5.5.0.
