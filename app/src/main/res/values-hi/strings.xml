@@ -709,12 +709,9 @@
     <string name="menu_quick_play">खेलो</string>
     <string name="menu_quick_play_next">अगला खेलें</string>
     <string name="menu_quick_add_playlist">प्लेलिस्ट में जोड़ें</string>
-    <string name="menu_quick_jam">जैम</string>
     <string name="menu_start_mix_short">मिक्स शुरू करें</string>
     <string name="menu_audio_details">ऑडियो विवरण</string>
     <string name="menu_cast_short">कास्ट</string>
-    <string name="settings_jam_title">Mist जैम</string>
-    <string name="settings_jam_sub">रीयल-टाइम में साथ सुनें \u2022 होस्ट करें या कोड से जुड़ें</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">सबसे पहले नवीनतम</string>
     <string name="pl_sort_oldest">सबसे पुराना पहला</string>

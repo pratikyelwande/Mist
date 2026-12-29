@@ -711,12 +711,9 @@
     <string name="menu_quick_play">Играть</string>
     <string name="menu_quick_play_next">Играть дальше</string>
     <string name="menu_quick_add_playlist">Добавить в плейлист</string>
-    <string name="menu_quick_jam">Джем</string>
     <string name="menu_start_mix_short">Начать микс</string>
     <string name="menu_audio_details">Детали аудио</string>
     <string name="menu_cast_short">Сдача</string>
-    <string name="settings_jam_title">Jam Mist</string>
-    <string name="settings_jam_sub">Слушайте вместе в реальном времени \u2022 хост или присоединяйтесь к коду</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Сначала самые новые</string>
     <string name="pl_sort_oldest">Сначала самый старый</string>

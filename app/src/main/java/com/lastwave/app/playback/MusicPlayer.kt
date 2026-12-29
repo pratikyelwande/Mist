@@ -195,7 +195,6 @@ class MusicPlayer @Inject constructor(
     /** AutoEQ: started with the player so the saved correction is published before playback. */
     private val autoEqController: com.lastwave.app.data.autoeq.AutoEqController,
     internal val lyricsRepository: dagger.Lazy<com.lastwave.app.data.lyrics.LyricsRepository>,
-    private val jamRepository: dagger.Lazy<com.lastwave.app.data.jam.JamRepository>,
     internal val autoMixCoordinator: dagger.Lazy<com.lastwave.app.playback.automix.engine.DualDeckTransportCoordinator>,
     internal val musicHapticsController: com.lastwave.app.playback.haptics.MusicHapticsController,
     private val networkMonitor: NetworkMonitor,
@@ -272,7 +271,7 @@ class MusicPlayer @Inject constructor(
         }
     }
     internal var castPlayback: com.lastwave.app.playback.cast.CastPlayback? = null
-    /** Optional interceptor active while hosting Mist Jam Speaker Mode to route song taps into the room. */
+    /** Optional interceptor active while hosting Speaker Mode to route song taps into the room. */
     @Volatile internal var speakerRoomInterceptor: ((tracks: List<PlayableTrack>, startIndex: Int) -> Boolean)? = null
     internal val isCasting: Boolean get() = castPlayback?.active == true || _state.value.isCasting
     val isCastInitialized: Boolean get() = castPlayback != null
@@ -2720,7 +2719,7 @@ class MusicPlayer @Inject constructor(
                             // avoids touching ExoPlayer.
                             // 60ms only matters for an on-screen seek bar /
                             // lyrics. With no screen visible, a 250ms cadence
-                            // keeps notification, widget, scrobble and Jam
+                            // keeps notification, widget and scrobble
                             // positions accurate while waking the CPU ~4x less.
                             // Transitions keep full precision only around the actual
                             // hand-off: the old "last 90 s" window ran 60ms ticks with
@@ -2880,16 +2879,6 @@ class MusicPlayer @Inject constructor(
                 // Bandwidth estimates flap; only a settled estimate moves the target.
                 if (routeChanged) resetAdaptiveQuality() else delay(2_500L)
                 considerAdaptiveNetworkQuality(route, routeChanged)
-            }
-        }
-
-        applicationScope.launch(Dispatchers.Main.immediate) {
-            jamRepository.get().sessionState.collect { session ->
-                val isJam = session is com.lastwave.app.data.jam.JamSessionState.Active
-                autoMixCoordinator.get().setJamActive(isJam)
-                if (isJam != _state.value.isJamActive) {
-                    _state.update { it.copy(isJamActive = isJam) }
-                }
             }
         }
 

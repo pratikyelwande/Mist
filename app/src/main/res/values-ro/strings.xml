@@ -710,12 +710,9 @@
     <string name="menu_quick_play">Redare</string>
     <string name="menu_quick_play_next">Redă următorul</string>
     <string name="menu_quick_add_playlist">Adaugă la playlist</string>
-    <string name="menu_quick_jam">Jam</string>
     <string name="menu_start_mix_short">Începe un amestec</string>
     <string name="menu_audio_details">Detalii audio</string>
     <string name="menu_cast_short">Transmite</string>
-    <string name="settings_jam_title">Jam</string>
-    <string name="settings_jam_sub">Ascultă împreună în timp real \u2022 Gazdă sau alătură-te cu codul</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Cele mai noi</string>
     <string name="pl_sort_oldest">Cel mai vechi primul</string>

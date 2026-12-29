@@ -709,12 +709,9 @@
     <string name="menu_quick_play">Çal</string>
     <string name="menu_quick_play_next">Sonraki çal</string>
     <string name="menu_quick_add_playlist">Listeye ekle</string>
-    <string name="menu_quick_jam">Jam</string>
     <string name="menu_start_mix_short">Miks başlat</string>
     <string name="menu_audio_details">Ses ayrıntıları</string>
     <string name="menu_cast_short">Yayınla</string>
-    <string name="settings_jam_title">Jam</string>
-    <string name="settings_jam_sub">Gerçek zamanlı birlikte dinleyin \u2022 Oturum başlatın veya kodla katılın</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Önce en yeniler</string>
     <string name="pl_sort_oldest">Önce en eskiler</string>

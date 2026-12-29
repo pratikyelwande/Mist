@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Importovat token sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Importujte své Spotify playlisty a sympatické skladby do knihovny této aplikace"</string>
     <string name="player_in_app_volume" formatted="false">"Hlasitost v aplikaci"</string>
-    <string name="set_jam_session_info">"V relaci: #%1$s • %2$s poslouchá dohromady"</string>
     <string name="player_pitch_sub" formatted="false">"Nezávislé tempo a odstupňování"</string>
     <string name="set_india" formatted="false">"Jižní Afrika"</string>
     <string name="player_intensity" formatted="false">"Intenzita"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Frázování hlavního zpěvu · 300–3 200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • pravděpodobná shoda"</string>
     <string name="player_linked" formatted="false">"Propojeno"</string>
-    <string name="jam_listen_together" formatted="false">"ZPŮSOBENÝ TOGEÁT"</string>
     <string name="common_listening_stats" formatted="false">"Statistiky poslech"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Přihlaste se do YouTube Music, nebo si vytvořte účet zdarma, abyste získali osobní písně a fronty."</string>
     <string name="set_data_saver_sub" formatted="false">"Nízký bitrate audio pro snížení využití mobilních dat"</string>

@@ -28,7 +28,7 @@ internal class WifiSpeakerLink(
     private val networks = context.getSystemService(ConnectivityManager::class.java)
     private val type = "_mistjam1._tcp."
     private val services = mutableMapOf<String, NsdServiceInfo>()
-    private val identity by lazy { HeldCertificate.Builder().commonName("Mist Jam").build() }
+    private val identity by lazy { HeldCertificate.Builder().commonName("Speaker Mode").build() }
     private val sockets = ConcurrentHashMap.newKeySet<Socket>()
     private val offers = mutableMapOf<String, CompletableDeferred<Boolean>>()
     private val channels = mutableMapOf<String, Pair<Socket, Channel<ByteArray>>>()

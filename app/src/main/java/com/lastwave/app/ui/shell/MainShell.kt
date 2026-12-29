@@ -65,7 +65,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.outlined.SpeakerGroup
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Leaderboard
@@ -262,7 +262,7 @@ fun MainShell(
     }
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
     var showAccountMenu by remember { mutableStateOf(false) }
-    var showJamSheet by remember { mutableStateOf(false) }
+    val openSpeakerMode = com.lastwave.app.ui.jam.rememberOpenSpeakerMode()
     val ytConnection by mainShellViewModel.ytConnection.collectAsStateWithLifecycle()
     val settings by mainShellViewModel.settings.collectAsStateWithLifecycle(initialValue = null)
     var promptDismissedThisSession by rememberSaveable { mutableStateOf(false) }
@@ -824,11 +824,11 @@ fun MainShell(
                     }
                 }
 
-                // 2. Jam
+                // 2. Speaker Mode
                 Surface(
                     onClick = {
                         showAccountMenu = false
-                        showJamSheet = true
+                        openSpeakerMode()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.MIDDLE),
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -846,7 +846,7 @@ fun MainShell(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                Icons.Rounded.Group,
+                                Icons.Outlined.SpeakerGroup,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(20.dp),
@@ -854,8 +854,8 @@ fun MainShell(
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(textContext.getString(R.string.menu_quick_jam), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text(textContext.getString(R.string.jam_listen_together), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(textContext.getString(R.string.speaker_mode), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                            Text(textContext.getString(R.string.speaker_mode_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -953,11 +953,5 @@ fun MainShell(
 
             }
         }
-    }
-
-    if (showJamSheet) {
-        com.lastwave.app.ui.jam.LastWaveJamSheet(
-            onDismiss = { showJamSheet = false },
-        )
     }
 }

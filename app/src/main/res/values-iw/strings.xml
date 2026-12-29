@@ -710,12 +710,9 @@
     <string name="menu_quick_play">שחק</string>
     <string name="menu_quick_play_next">שחק הבא</string>
     <string name="menu_quick_add_playlist">הוסף לפלייליסט</string>
-    <string name="menu_quick_jam">ריבה</string>
     <string name="menu_start_mix_short">התחל לערבב</string>
     <string name="menu_audio_details">פרטי שמע</string>
     <string name="menu_cast_short">שחקנים</string>
-    <string name="settings_jam_title">Jam</string>
-    <string name="settings_jam_sub">האזן יחד בזמן אמת \u2022 אירח או הצטרף עם קוד</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">הכי חדש ראשון</string>
     <string name="pl_sort_oldest">המבוגר ביותר ראשון</string>

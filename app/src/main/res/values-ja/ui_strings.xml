@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"sp_dcトークンをインポート"</string>
     <string name="set_import_sub" formatted="false">"Spotifyのプレイリストといいね！した曲をこのアプリのライブラリにインポート"</string>
     <string name="player_in_app_volume" formatted="false">"アプリ内ボリューム"</string>
-    <string name="set_jam_session_info">"セッション: #%1$s • %2$s が一緒にリスニング中"</string>
     <string name="player_pitch_sub" formatted="false">"独立したテンポとピッチのストレッチ"</string>
     <string name="set_india" formatted="false">"インド"</string>
     <string name="player_intensity" formatted="false">"強度"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"リードボーカルフレーズ· 300–3,200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • おそらく一致する"</string>
     <string name="player_linked" formatted="false">"リンク"</string>
-    <string name="jam_listen_together" formatted="false">"トーゲザーを再生"</string>
     <string name="common_listening_stats" formatted="false">"統計を聴いています"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"YouTubeの音楽にログインするか、無料のアカウントを作成して、パーソナライズされた曲やキューを取得します。"</string>
     <string name="set_data_saver_sub" formatted="false">"モバイルデータ使用量を減らすための低ビットレートオーディオ"</string>

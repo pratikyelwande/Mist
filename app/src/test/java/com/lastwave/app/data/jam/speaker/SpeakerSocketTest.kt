@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
 
 class SpeakerSocketTest {
     @Test fun fourGuestsCompareIndependentCodesAndExchangeBoundedPackets() {
-        val host = HeldCertificate.Builder().commonName("Mist Jam").build()
+        val host = HeldCertificate.Builder().commonName("Speaker Mode").build()
         val pool = Executors.newFixedThreadPool(8)
         try {
             ServerSocket(0, 4, InetAddress.getLoopbackAddress()).use { server ->
@@ -33,7 +33,7 @@ class SpeakerSocketTest {
                 val guests = List(4) { index ->
                     pool.submit<String> {
                         Socket(server.inetAddress, server.localPort).use { socket ->
-                            val identity = HeldCertificate.Builder().commonName("Mist Jam").build()
+                            val identity = HeldCertificate.Builder().commonName("Speaker Mode").build()
                             val (tls, code) = socket.pair(false, identity)
                             tls.use {
                                 val message = Signal.Hello("Phone $index")

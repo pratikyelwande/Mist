@@ -211,7 +211,6 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                     val backStackEntry by navController.currentBackStackEntryAsState()
                     val currentRoute = backStackEntry?.destination?.route
                     val hasBottomNavigation = currentRoute == Screen.MainShell.route && !themeState.hideNavTabs
-                    val isJamScreen = currentRoute == Screen.Jam.route || currentRoute?.startsWith("jam") == true
                     val isWrappedScreen = currentRoute == Screen.Wrapped.route
 
                     val isWebLoginScreen = currentRoute == Screen.SpotifyLogin.route ||
@@ -233,7 +232,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                             PlayerHost(
                                 hasBottomNavigation = hasBottomNavigation,
                                 material3NavigationEnabled = themeState.md3NavBar,
-                                hideMiniPlayer = isJamScreen || isWrappedScreen || currentRoute == Screen.DesktopRemote.route,
+                                hideMiniPlayer = isWrappedScreen || currentRoute == Screen.DesktopRemote.route,
                                 webContentScreen = isWebLoginScreen,
                             ) {
                                 LastWaveNavHost(navController)
@@ -404,14 +403,6 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         }
         if (intent.action == com.lastwave.app.widget.wave.WaveWidgetNavigation.ACTION_OPEN_NOW_PLAYING) {
             com.lastwave.app.widget.wave.WaveWidgetNavigation.requestOpen()
-            return
-        }
-        val uri = intent.data
-        val isJamDeepLink = (uri?.scheme == "lastwave" && (uri.host == "jam" || uri.host == "sync")) ||
-            ((uri?.scheme == "https" || uri?.scheme == "http") && (uri?.host == "jam.clashgram.org" || uri?.host == "jam.clashprojects.qd.je"))
-        if (isJamDeepLink) {
-            val code = uri?.getQueryParameter("code")
-            runCatching { appRouteNavigator.get().navigateTo(Screen.Jam.createRoute(code)) }
             return
         }
         val isDownloadsTarget = intent.action == com.lastwave.app.data.download.TrackDownloadManager.ACTION_VIEW_DOWNLOADS ||

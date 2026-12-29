@@ -709,12 +709,9 @@
     <string name="menu_quick_play">Játssz</string>
     <string name="menu_quick_play_next">Játssz tovább</string>
     <string name="menu_quick_add_playlist">Hozzáadás a lejátszási listához</string>
-    <string name="menu_quick_jam">Jam</string>
     <string name="menu_start_mix_short">Indítson el egy mixet</string>
     <string name="menu_audio_details">Hangrészletek</string>
     <string name="menu_cast_short">Szereplők</string>
-    <string name="settings_jam_title">Jam</string>
-    <string name="settings_jam_sub">Hallgassa meg együtt valós időben \u2022 Host vagy csatlakozzon kóddal</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Először a legújabb</string>
     <string name="pl_sort_oldest">Először a legidősebb</string>

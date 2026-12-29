@@ -708,12 +708,9 @@
     <string name="menu_quick_play">Phát</string>
     <string name="menu_quick_play_next">Phát tiếp theo</string>
     <string name="menu_quick_add_playlist">Thêm vào danh sách phát</string>
-    <string name="menu_quick_jam">Jam</string>
     <string name="menu_start_mix_short">Bắt đầu mix</string>
     <string name="menu_audio_details">Chi tiết âm thanh</string>
     <string name="menu_cast_short">Truyền</string>
-    <string name="settings_jam_title">Jam</string>
-    <string name="settings_jam_sub">Cùng nghe theo thời gian thực \u2022 Tạo phòng hoặc tham gia bằng mã</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Mới nhất trước</string>
     <string name="pl_sort_oldest">Cũ nhất trước</string>

@@ -711,12 +711,9 @@
     <string name="menu_quick_play">Odtwórz</string>
     <string name="menu_quick_play_next">Odtwórz następne</string>
     <string name="menu_quick_add_playlist">Dodaj do listy odtwarzania</string>
-    <string name="menu_quick_jam">Jama</string>
     <string name="menu_start_mix_short">Rozpocznij mieszaninę</string>
     <string name="menu_audio_details">Szczegóły dźwięku</string>
     <string name="menu_cast_short">Sztaby i pręty ze stali nierdzewnej</string>
-    <string name="settings_jam_title">Jam Mist</string>
-    <string name="settings_jam_sub">Słuchaj razem w czasie rzeczywistym \u2022 Host lub dołącz do kodu</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Najnowsze od</string>
     <string name="pl_sort_oldest">Najpierw najstarsze</string>

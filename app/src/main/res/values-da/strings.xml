@@ -709,12 +709,9 @@
     <string name="menu_quick_play">Afspil</string>
     <string name="menu_quick_play_next">Afspil næste</string>
     <string name="menu_quick_add_playlist">Føj til afspilningsliste</string>
-    <string name="menu_quick_jam">Marmelade</string>
     <string name="menu_start_mix_short">Start et mix</string>
     <string name="menu_audio_details">Lyd detaljer</string>
     <string name="menu_cast_short">Cast</string>
-    <string name="settings_jam_title">Jam</string>
-    <string name="settings_jam_sub">Lyt sammen i realtid \u2022 Host eller deltag med kode</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Nyeste først</string>
     <string name="pl_sort_oldest">Ældste først</string>

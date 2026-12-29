@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Importa token sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Importa le tue playlist di Spotify e canzoni preferite nella libreria di questa app"</string>
     <string name="player_in_app_volume" formatted="false">"Volume In-App"</string>
-    <string name="set_jam_session_info">"In Sessione: #%1$s • %2$s ascolto insieme"</string>
     <string name="player_pitch_sub" formatted="false">"Tempo indipendente e passo tratto"</string>
     <string name="set_india" formatted="false">"India"</string>
     <string name="player_intensity" formatted="false">"Intensità"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Fraseggio vocale principale · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • probabile corrispondenza"</string>
     <string name="player_linked" formatted="false">"Collegato"</string>
-    <string name="jam_listen_together" formatted="false">"OGGETTO LISTEN"</string>
     <string name="common_listening_stats" formatted="false">"Statistiche ascolto"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Accedi a YouTube Music, o crea un account gratuito, per ottenere canzoni e code personalizzate."</string>
     <string name="set_data_saver_sub" formatted="false">"Low-bitrate audio per ridurre l'utilizzo di dati mobili"</string>

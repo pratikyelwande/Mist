@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Importera sp_dc token"</string>
     <string name="set_import_sub" formatted="false">"Importera dina Spotify-spellistor och gillade låtar till appens bibliotek"</string>
     <string name="player_in_app_volume" formatted="false">"Volym i appen"</string>
-    <string name="set_jam_session_info">"Under sessionen: #%1$s • %2$s lyssnar tillsammans"</string>
     <string name="player_pitch_sub" formatted="false">"Självständig tempo- och stigningssträcka"</string>
     <string name="set_india" formatted="false">"Indien"</string>
     <string name="player_intensity" formatted="false">"Intensitet"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Ledande röstfras · 300–3,200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • sannolikt match"</string>
     <string name="player_linked" formatted="false">"Länkad"</string>
-    <string name="jam_listen_together" formatted="false">"LISTRERA TILL"</string>
     <string name="common_listening_stats" formatted="false">"Lyssnar statistik"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Logga in på YouTube-musik eller skapa ett gratis konto för att få personliga låtar och köer."</string>
     <string name="set_data_saver_sub" formatted="false">"Låg-bitrate ljud för att minska mobildataanvändning"</string>

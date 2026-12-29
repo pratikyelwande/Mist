@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Importuj token sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Importuj twoje playlisty i polubione piosenki ze Spotify do biblioteki"</string>
     <string name="player_in_app_volume" formatted="false">"Głośność w aplikacji"</string>
-    <string name="set_jam_session_info">"W sesji: #%1$s • %2$s słuchają razem"</string>
     <string name="player_pitch_sub" formatted="false">"Niezależne tempo i rozciąganie wysokości dźwięku"</string>
     <string name="set_india" formatted="false">"Indie"</string>
     <string name="player_intensity" formatted="false">"Intensywność"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Frazowanie czołowego wokalu · 300 – 3,200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • prawdopodobnie dopasowane"</string>
     <string name="player_linked" formatted="false">"Połączono"</string>
-    <string name="jam_listen_together" formatted="false">"SŁUCHAJ RAZEM"</string>
     <string name="common_listening_stats" formatted="false">"Statystyki słuchania"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Zaloguj się do muzyki YouTube lub utwórz darmowe konto, aby uzyskać spersonalizowane piosenki i kolejki."</string>
     <string name="set_data_saver_sub" formatted="false">"Niski bitrate audio w celu zmniejszenia wykorzystania danych mobilnych"</string>

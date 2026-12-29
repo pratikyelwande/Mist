@@ -709,12 +709,9 @@
     <string name="menu_quick_play">Afspelen</string>
     <string name="menu_quick_play_next">Volgende afspelen</string>
     <string name="menu_quick_add_playlist">Toevoegen aan afspeellijst</string>
-    <string name="menu_quick_jam">jam</string>
     <string name="menu_start_mix_short">Begin een mix</string>
     <string name="menu_audio_details">Audio details</string>
     <string name="menu_cast_short">Casten</string>
-    <string name="settings_jam_title">Jam</string>
-    <string name="settings_jam_sub">Luister samen in real-time \u2022 Host of word lid met code</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Nieuwste eerst</string>
     <string name="pl_sort_oldest">Oudste eerst</string>

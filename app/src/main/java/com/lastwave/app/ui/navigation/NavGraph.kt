@@ -498,7 +498,6 @@ private fun RootNavHost(
                     onOpenSpotifyLogin = { navController.navigate(Screen.SpotifyLogin.route) },
                     onOpenSpotifyTokenImport = { navController.navigate(Screen.SpotifyTokenImport.route) },
                     onOpenExternalImport = { navController.navigate(Screen.ExternalPlaylistImport.route) },
-                    onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
                     onOpenCompanion = { navController.navigate(Screen.DesktopRemote.route) },
                 )
             }
@@ -529,29 +528,6 @@ private fun RootNavHost(
       )
       }
       }
-
-        composable(
-            route = Screen.Jam.route,
-            arguments = listOf(
-                androidx.navigation.navArgument("code") {
-                    type = androidx.navigation.NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-            ),
-        ) { backStackEntry ->
-            val code = backStackEntry.arguments?.getString("code")
-            val jamViewModel: com.lastwave.app.ui.jam.LastWaveJamViewModel = hiltViewModel()
-            androidx.compose.runtime.LaunchedEffect(code) {
-                if (!code.isNullOrBlank()) {
-                    jamViewModel.setPendingCode(code)
-                }
-            }
-            com.lastwave.app.ui.jam.JamScreen(
-                viewModel = jamViewModel,
-                onBack = { navController.safePopBackStack(backStackEntry) },
-            )
-        }
 
         composable(Screen.YouTubeImport.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {

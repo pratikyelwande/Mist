@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"導入 sp_dc 令牌"</string>
     <string name="set_import_sub" formatted="false">"將您的 Spotify 播放清單和喜歡的歌曲匯入此應用程式的庫中"</string>
     <string name="player_in_app_volume" formatted="false">"應用內量"</string>
-    <string name="set_jam_session_info">"會議中：#%1$s • %2$s 一起聆聽"</string>
     <string name="player_pitch_sub" formatted="false">"獨立的節奏和音調伸展"</string>
     <string name="set_india" formatted="false">"印度"</string>
     <string name="player_intensity" formatted="false">"強度"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"主唱樂句 · 300–3,200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • 可能的匹配"</string>
     <string name="player_linked" formatted="false">"連結"</string>
-    <string name="jam_listen_together" formatted="false">"一起聆聽"</string>
     <string name="common_listening_stats" formatted="false">"聽力統計"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"登入 YouTube Music 或建立免費帳戶，以取得個人化歌曲和隊列。"</string>
     <string name="set_data_saver_sub" formatted="false">"低比特率音訊可減少行動數據使用"</string>

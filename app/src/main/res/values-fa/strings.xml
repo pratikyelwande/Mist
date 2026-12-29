@@ -709,12 +709,9 @@
     <string name="menu_quick_play">بازی کنید</string>
     <string name="menu_quick_play_next">بازی بعدی</string>
     <string name="menu_quick_add_playlist">به لیست پخش اضافه کنید</string>
-    <string name="menu_quick_jam">جام جم</string>
     <string name="menu_start_mix_short">یک میکس را شروع کنید</string>
     <string name="menu_audio_details">جزئیات صوتی</string>
     <string name="menu_cast_short">بازیگران</string>
-    <string name="settings_jam_title">Jam</string>
-    <string name="settings_jam_sub">با هم در زمان واقعی گوش دهید \u2022 میزبان یا با کد بپیوندید</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">اول جدیدترین</string>
     <string name="pl_sort_oldest">اول قدیمی ترین</string>

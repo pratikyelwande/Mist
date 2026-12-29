@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.jam
 
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -35,11 +37,16 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.lastwave.app.R
 import com.lastwave.app.data.jam.speaker.*
+import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.playback.jam.speaker.SpeakerModeController
 import com.lastwave.app.playback.jam.speaker.SpeakerSession
 import com.lastwave.app.ui.common.EdgeToEdgeDialogWindow
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -47,42 +54,37 @@ import kotlin.math.roundToLong
 @HiltViewModel
 internal class SpeakerViewModel @Inject constructor(
     private val controller: SpeakerModeController,
+    private val settings: SettingsPreferences,
 ) : ViewModel() {
-    val session = controller.session
-    val minimized = controller.minimized
+    val state = controller.state
+    val displayName = settings.settings.map { it.speakerDisplayName }
 
     fun start(host: Boolean, nearby: Boolean, online: Boolean, name: String) {
         controller.start(host, nearby, online, name)
+        viewModelScope.launch { settings.setSpeakerDisplayName(name) }
     }
 
+    fun open() = controller.open()
     fun minimize() = controller.minimize()
-
-    fun restore() = controller.restore()
-
     fun leave() = controller.leave()
+    fun backToSetup() = controller.leave(backToSetup = true)
 }
 
 @Composable
-internal fun SpeakerModeButton(active: Boolean = false, open: () -> Unit) {
-    FilledTonalButton(onClick = open, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        Icon(Icons.Outlined.SpeakerGroup, null)
-        Spacer(Modifier.width(8.dp))
-        Text(if (active) "Return to Speaker Mode" else "Speaker Mode · Up to 5 phones")
-    }
-}
-
-@Composable
-internal fun SpeakerModeSetupDialog(name: String, rename: (String) -> Unit, dismiss: () -> Unit) {
+internal fun rememberOpenSpeakerMode(): () -> Unit {
     val model: SpeakerViewModel = hiltViewModel()
-    val session by model.session.collectAsStateWithLifecycle()
+    return model::open
+}
+
+@Composable
+private fun SpeakerModeSetupDialog(model: SpeakerViewModel) {
+    val storedName by model.displayName.collectAsStateWithLifecycle(initialValue = "")
+    var editedName by rememberSaveable { mutableStateOf<String?>(null) }
+    val name = editedName ?: storedName.ifBlank { Build.MODEL }.take(24)
     var nearby by rememberSaveable { mutableStateOf(false) }
     var online by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(session) {
-        if (session != null) dismiss()
-    }
-    if (session != null) return
     Dialog(
-        onDismissRequest = dismiss,
+        onDismissRequest = model::minimize,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         EdgeToEdgeDialogWindow(blurBehind = false)
@@ -90,14 +92,14 @@ internal fun SpeakerModeSetupDialog(name: String, rename: (String) -> Unit, dism
             Box(Modifier.safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 24.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
-                        Text("Speaker Mode", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                        IconButton(onClick = dismiss) { Icon(Icons.Rounded.Close, "Close Speaker Mode setup") }
+                        Text(stringResource(R.string.speaker_mode), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        IconButton(onClick = model::minimize) { Icon(Icons.Rounded.Close, "Close Speaker Mode setup") }
                     }
                     Column(
                         Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Setup(name, rename, nearby, { nearby = it }, online, { online = it }) {
+                        Setup(name, { editedName = it }, nearby, { nearby = it }, online, { online = it }) {
                             model.start(it, nearby, online, name)
                         }
                     }
@@ -111,14 +113,17 @@ internal fun SpeakerModeSetupDialog(name: String, rename: (String) -> Unit, dism
 @Composable
 internal fun SpeakerModeOverlayHost(modifier: Modifier = Modifier) {
     val model: SpeakerViewModel = hiltViewModel()
-    val session by model.session.collectAsStateWithLifecycle()
-    val minimized by model.minimized.collectAsStateWithLifecycle()
-    val active = session ?: return
+    val state by model.state.collectAsStateWithLifecycle()
+    val active = state.session
+    if (active == null) {
+        if (state.expanded) SpeakerModeSetupDialog(model)
+        return
+    }
     var confirmExit by remember(active) { mutableStateOf(false) }
-    if (minimized) {
+    if (!state.expanded) {
         SpeakerModeMiniBanner(
             session = active,
-            onOpen = model::restore,
+            onOpen = model::open,
             modifier = modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
         )
         return
@@ -140,7 +145,7 @@ internal fun SpeakerModeOverlayHost(modifier: Modifier = Modifier) {
                         IconButton(onClick = model::minimize) {
                             Icon(Icons.Rounded.ExpandMore, "Minimize Speaker Mode to browse songs")
                         }
-                        Text("Speaker Mode", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.speaker_mode), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                         IconButton(onClick = { confirmExit = true }) {
                             Icon(Icons.Rounded.Close, if (active.room.host) "End room" else "Leave room")
                         }
@@ -150,7 +155,7 @@ internal fun SpeakerModeOverlayHost(modifier: Modifier = Modifier) {
                             Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            Room(active, active.isNearby, minimize = model::minimize, leave = model::leave)
+                            Room(active, active.isNearby, minimize = model::minimize, backToSetup = model::backToSetup)
                         }
                     }
                 }
@@ -296,7 +301,7 @@ private fun Choice(label: String, first: String, second: String, selected: Boole
 }
 
 @Composable
-private fun Room(session: SpeakerSession, nearby: Boolean, minimize: () -> Unit, leave: () -> Unit) {
+private fun Room(session: SpeakerSession, nearby: Boolean, minimize: () -> Unit, backToSetup: () -> Unit) {
     val link = session.link
     val room = session.room
     val status by link.view.collectAsStateWithLifecycle()
@@ -305,7 +310,7 @@ private fun Room(session: SpeakerSession, nearby: Boolean, minimize: () -> Unit,
     val progress by session.progress.collectAsStateWithLifecycle()
     problem?.let {
         Text(it, color = MaterialTheme.colorScheme.error)
-        Button(leave) { Text("Back to setup") }
+        Button(backToSetup) { Text("Back to setup") }
         return
     }
     if (progress.isNotEmpty()) {
@@ -406,7 +411,7 @@ private fun Room(session: SpeakerSession, nearby: Boolean, minimize: () -> Unit,
         }
     }
     if (status.hint.isNotEmpty()) Detail(status.hint)
-    if (!status.connected) TextButton(leave) { Text("Back to setup") }
+    if (!status.connected) TextButton(backToSetup) { Text("Back to setup") }
 }
 
 @Composable

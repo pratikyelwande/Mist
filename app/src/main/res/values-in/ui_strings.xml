@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Impor token sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Impor daftar putar Spotify dan Lagu yang Anda Sukai ke perpustakaan aplikasi ini"</string>
     <string name="player_in_app_volume" formatted="false">"Volume Dalam Aplikasi"</string>
-    <string name="set_jam_session_info">"Dalam Sesi: #%1$s • %2$s mendengarkan bersama"</string>
     <string name="player_pitch_sub" formatted="false">"Tempo independen dan peregangan nada"</string>
     <string name="set_india" formatted="false">"India"</string>
     <string name="player_intensity" formatted="false">"Intensitas"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Frase vokal utama · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • kemungkinan besar cocok"</string>
     <string name="player_linked" formatted="false">"Tertaut"</string>
-    <string name="jam_listen_together" formatted="false">"DENGARKAN BERSAMA"</string>
     <string name="common_listening_stats" formatted="false">"Statistik mendengarkan"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Masuk ke YouTube Music, atau buat akun gratis, untuk mendapatkan lagu dan antrean yang dipersonalisasi."</string>
     <string name="set_data_saver_sub" formatted="false">"Audio dengan bitrate rendah untuk mengurangi penggunaan data seluler"</string>

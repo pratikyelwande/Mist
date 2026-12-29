@@ -1,11 +1,11 @@
-# Mist Jam Speaker Mode
+# Speaker Mode
 
 Speaker Mode is experimental. It targets one host and 1–4 guests (2–5 phones total) on Android. Use built-in speakers. You can minimize Speaker Mode with the arrow or Back button to browse Home, Search, and Library while the room stays active; use **End room** or **Leave room** to disconnect. The room leaves the ordinary Mist player paused.
 
 ## Set up a room
 
 1. In Mist, queue 1–60 tracks in playback order. Speaker Mode takes a snapshot of the whole queue from its first entry. For Offline Party, use Local songs or Downloads. Put the same complete files in Mist on each phone before meeting. A different tag, mix or encode changes the file hash.
-2. Open **Jam → Speaker Mode** on each phone. Pick distinct display names and the same connection and music options. Choose **Host my queue** on one phone and **Find a room** on 1–4 guests.
+2. On each phone, open **Speaker Mode** from the account menu, Settings, or a track’s three-dot menu. The same shortcut reopens a minimized room. Pick distinct display names and the same connection and music options. Choose **Host my queue** on one phone and **Find a room** on 1–4 guests.
 3. On Wi-Fi or a hotspot, select the advertised host. If discovery fails, type one of the host’s local addresses including its port. If traffic between phones is blocked, change networks or use Nearby. Nearby requires Google Play services and chooses the radios. It can work without a shared network.
 4. Compare each code in person. Confirm on both screens only if the codes match. Check that all expected phone names appear. The host sends track details, identifiers, readiness, master volume and timing messages. Each phone opens its own audio.
 5. Choose **Room size** on the host while paused: **Auto** (default, dynamically 2–5 as guests join) or a fixed target (**2**, **3**, **4**, or **5**). When a fixed target is chosen, **Play together** waits until all selected phones join and report ready; extra phones beyond the locked target are declined.

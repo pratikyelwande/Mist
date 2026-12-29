@@ -709,12 +709,9 @@
     <string name="menu_quick_play">Spill</string>
     <string name="menu_quick_play_next">Spill neste</string>
     <string name="menu_quick_add_playlist">Legg til i spilleliste</string>
-    <string name="menu_quick_jam">syltetøy</string>
     <string name="menu_start_mix_short">Start en miks</string>
     <string name="menu_audio_details">Lyd detaljer</string>
     <string name="menu_cast_short">Medvirkende</string>
-    <string name="settings_jam_title">Jam</string>
-    <string name="settings_jam_sub">Lytt sammen i sanntid \u2022 Vert eller bli med i koden</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Nyeste først</string>
     <string name="pl_sort_oldest">Eldste først</string>

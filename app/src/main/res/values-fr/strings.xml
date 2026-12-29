@@ -709,12 +709,9 @@
     <string name="menu_quick_play">Jouer</string>
     <string name="menu_quick_play_next">Jouer ensuite</string>
     <string name="menu_quick_add_playlist">Ajouter à la playlist</string>
-    <string name="menu_quick_jam">Panne</string>
     <string name="menu_start_mix_short">Démarrer un mixage</string>
     <string name="menu_audio_details">Détails de l\'audio</string>
     <string name="menu_cast_short">Diffusion</string>
-    <string name="settings_jam_title">Dernier Jam</string>
-    <string name="settings_jam_sub">Écoutez ensemble en temps réel \u2022 Hôte ou rejoignez le code</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Le plus récent en premier</string>
     <string name="pl_sort_oldest">Le plus ancien en premier</string>

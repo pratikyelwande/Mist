@@ -21,7 +21,7 @@ Choose from five persisted Mist themes (**Midnight Mist**, **Dynamic Album Palet
 
 ## Speaker Mode (Experimental)
 
-Play in sync across **2–5 Android phones** over Wi-Fi/hotspot or Google Nearby with **Offline Party** (matching local files verified by SHA-256) or **Online** mode (matching video IDs). Hosts can choose **Auto (2–5)** or a fixed room size (**2–5**), sync **Room volume** via slider or hardware volume buttons (guests restore their previous media volume on exit), and minimize to browse Home, Search, or Library while keeping the room live. See [Mist Jam Speaker Mode](docs/jam-speaker-mode.md).
+Play in sync across **2–5 Android phones** over Wi-Fi/hotspot or Google Nearby with **Offline Party** (matching local files verified by SHA-256) or **Online** mode (matching video IDs). Hosts can choose **Auto (2–5)** or a fixed room size (**2–5**), sync **Room volume** via slider or hardware volume buttons (guests restore their previous media volume on exit), and minimize to browse Home, Search, or Library while keeping the room live. See [Speaker Mode](docs/jam-speaker-mode.md).
 
 ## Roadmap
 

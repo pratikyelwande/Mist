@@ -709,12 +709,9 @@
     <string name="menu_quick_play">Riproduci</string>
     <string name="menu_quick_play_next">Riproduci dopo</string>
     <string name="menu_quick_add_playlist">Aggiungi alla playlist</string>
-    <string name="menu_quick_jam">Marmellata</string>
     <string name="menu_start_mix_short">Avvia un mix</string>
     <string name="menu_audio_details">Dettagli audio</string>
     <string name="menu_cast_short">Trasmetti</string>
-    <string name="settings_jam_title">Marmellata Mist</string>
-    <string name="settings_jam_sub">Ascolto insieme in tempo reale • Crea o entra con un codice</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Più recenti</string>
     <string name="pl_sort_oldest">Meno recenti</string>

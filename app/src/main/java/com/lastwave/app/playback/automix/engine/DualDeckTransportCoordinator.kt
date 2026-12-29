@@ -83,7 +83,6 @@ class DualDeckTransportCoordinator @Inject constructor(
     private var settings = AutoMixSettings()
     val isEnabled: Boolean get() = settings.autoMixEnabled
     private var hardwareBypass = false
-    private var jamActive = false
     private var transportPaused = false
     var baseVolume = 1f
         private set
@@ -153,12 +152,6 @@ class DualDeckTransportCoordinator @Inject constructor(
         if (active) endTransition()
     }
 
-    /** Listen Together keeps every listener on the same song edge: no mixing. */
-    fun setJamActive(active: Boolean) {
-        jamActive = active
-        if (active) endTransition()
-    }
-
     /**
      * The speed and pitch the user chose for [player], while AutoMix is
      * stretching it for a beat match; null when AutoMix does not own its tempo.
@@ -184,7 +177,7 @@ class DualDeckTransportCoordinator @Inject constructor(
 
     fun onTick(tick: Tick) {
         if (session != null) return
-        if (!isEnabled || hardwareBypass || jamActive) {
+        if (!isEnabled || hardwareBypass) {
             resetPlan()
             return
         }

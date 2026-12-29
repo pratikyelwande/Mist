@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Importer sp_dc token"</string>
     <string name="set_import_sub" formatted="false">"Importer dine Spotify-spillelister og Likte sanger inn i dette programmets bibliotek"</string>
     <string name="player_in_app_volume" formatted="false">"In-App Volum"</string>
-    <string name="set_jam_session_info">"Under sesjon: #%1$s • %2$s lytter sammen"</string>
     <string name="player_pitch_sub" formatted="false">"Uavhengig temo og fallstrek"</string>
     <string name="set_india" formatted="false">"India"</string>
     <string name="player_intensity" formatted="false">"Intensitet"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Lead vokal frasing · 300-3200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • sannsynlig samsvar"</string>
     <string name="player_linked" formatted="false">"Koblet"</string>
-    <string name="jam_listen_together" formatted="false">"LYTT TIL TOGETHER"</string>
     <string name="common_listening_stats" formatted="false">"Lytter på statistikk"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Logg inn på YouTube Music, eller opprett en gratis konto, for å få personlige sanger og køer."</string>
     <string name="set_data_saver_sub" formatted="false">"Lav bitrate lyd for å redusere mobildata bruk"</string>

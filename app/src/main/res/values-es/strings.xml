@@ -709,12 +709,9 @@
     <string name="menu_quick_play">Jugar</string>
     <string name="menu_quick_play_next">Reproducir siguiente</string>
     <string name="menu_quick_add_playlist">Agregar a la lista de reproducción</string>
-    <string name="menu_quick_jam">Amermelada</string>
     <string name="menu_start_mix_short">Inicia un mix</string>
     <string name="menu_audio_details">Detalles del audio</string>
     <string name="menu_cast_short">Emitir</string>
-    <string name="settings_jam_title">Mermelada de la Última Ola</string>
-    <string name="settings_jam_sub">Escucha música con otros en tiempo real • Crea una sesión o únete con un código</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Lo más nuevo primero</string>
     <string name="pl_sort_oldest">El más viejo primero</string>

@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"ייבוא אסימון sp_dc"</string>
     <string name="set_import_sub" formatted="false">"ייבא את רשימות ההשמעה של Spotify ושירי אהבתי שלך לספריית האפליקציה הזו"</string>
     <string name="player_in_app_volume" formatted="false">"נפח בתוך האפליקציה"</string>
-    <string name="set_jam_session_info">"בהפעלה: #%1$s • %2$s מאזינים יחד"</string>
     <string name="player_pitch_sub" formatted="false">"קצב ומתיחת גובה עצמאיים"</string>
     <string name="set_india" formatted="false">"הודו"</string>
     <string name="player_intensity" formatted="false">"אינטנסיביות"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"ניסוח ווקאלי מוביל · 300–3,200 הרץ"</string>
     <string name="player_likely_match" formatted="false">" • התאמה סביר"</string>
     <string name="player_linked" formatted="false">"מקושר"</string>
-    <string name="jam_listen_together" formatted="false">"האזינו ביחד"</string>
     <string name="common_listening_stats" formatted="false">"סטטיסטיקת האזנה"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"היכנס ל-YouTube Music, או צור חשבון בחינם, כדי לקבל שירים ותורים מותאמים אישית."</string>
     <string name="set_data_saver_sub" formatted="false">"אודיו בקצב סיביות נמוך להפחתת השימוש בנתונים ניידים"</string>

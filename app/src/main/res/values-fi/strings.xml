@@ -709,12 +709,9 @@
     <string name="menu_quick_play">Toista</string>
     <string name="menu_quick_play_next">Toista seuraava</string>
     <string name="menu_quick_add_playlist">Lisää soittolistaan</string>
-    <string name="menu_quick_jam">Jamssit</string>
     <string name="menu_start_mix_short">Aloita sekoitus</string>
     <string name="menu_audio_details">Äänen tiedot</string>
     <string name="menu_cast_short">Lähetä</string>
-    <string name="settings_jam_title">Jam</string>
-    <string name="settings_jam_sub">Kuuntele yhdessä reaaliajassa \u2022 Isäntä tai liity koodilla</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Uusin ensin</string>
     <string name="pl_sort_oldest">Vanhin ensin</string>

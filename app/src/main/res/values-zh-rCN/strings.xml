@@ -708,12 +708,9 @@
     <string name="menu_quick_play">播放</string>
     <string name="menu_quick_play_next">播放下一个</string>
     <string name="menu_quick_add_playlist">添加到播放列表</string>
-    <string name="menu_quick_jam">Jam 一起听</string>
     <string name="menu_start_mix_short">开始混音</string>
     <string name="menu_audio_details">音频详情</string>
     <string name="menu_cast_short">投屏</string>
-    <string name="settings_jam_title">Jam 一起听</string>
-    <string name="settings_jam_sub">实时同屏听歌 • 创建房间或输入邀请码加入</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">最新的优先</string>
     <string name="pl_sort_oldest">最老的在前</string>

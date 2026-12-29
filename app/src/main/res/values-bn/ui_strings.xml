@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"sp_dc টোকেন ইম্পোর্ট করুন"</string>
     <string name="set_import_sub" formatted="false">"আপনার Spotify প্লেলিস্ট এবং লাইক করা গানগুলো এই অ্যাপের লাইব্রেরিতে ইম্পোর্ট করুন"</string>
     <string name="player_in_app_volume" formatted="false">"ইন-অ্যাপ ভলিউম"</string>
-    <string name="set_jam_session_info">"সেশনে আছেন: #%1$s • %2$s একসাথে শুনছেন"</string>
     <string name="player_pitch_sub" formatted="false">"স্বতন্ত্র টেম্পো এবং পিচ স্ট্রেচ"</string>
     <string name="set_india" formatted="false">"ভারত"</string>
     <string name="player_intensity" formatted="false">"তীব্রতা"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"মূল কণ্ঠের ফ্রেজিং · 300–3,200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • সম্ভাব্য মিল"</string>
     <string name="player_linked" formatted="false">"সংযুক্ত"</string>
-    <string name="jam_listen_together" formatted="false">"একসাথে শুনুন"</string>
     <string name="common_listening_stats" formatted="false">"গান শোনার পরিসংখ্যান"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"পছন্দসই গান এবং কিউ পেতে YouTube Music-এ লগ ইন করুন অথবা একটি ফ্রি অ্যাকাউন্ট তৈরি করুন।"</string>
     <string name="set_data_saver_sub" formatted="false">"মোবাইল ডেটা খরচ কমাতে কম বিটরেটের অডিও"</string>
