@@ -1,10 +1,31 @@
 # Mist Changelog
 
-## Unreleased
+All notable Mist releases follow [Semantic Versioning](https://semver.org/) and the spirit of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-- Added five persisted Mist theme presets (`Midnight Mist`, `Dynamic Album Palette`, `Frost / Nordic Mist`, `Cyber Vapor`, and `Light Mist`) with animated token crossfades that switch live without restarting playback.
-- Unified **System / Light / Dark** and the Mist theme presets into a single **Theme** card under **Settings → Appearance**, with shared cached album-palette extraction and stale-result protection.
-- Updated player motion with `SharedTransitionLayout` mini↔full morphing, velocity-sensitive player/queue sheet settling, tap-only Like `1.0 → 1.3 → 1.0` pop + particle burst, geometric Play/Pause morphing, light-theme queue header contrast fixes, and reduced-motion support. See [docs/themes-and-motion.md](docs/themes-and-motion.md).
+## 5.6.0 · 2026-12-29
+
+Mist 5.6.0 introduces the Mist theme system, a unified **Theme** control in Settings, and refined player/queue motion, alongside dependency updates from PR #17.
+
+### Added
+- Five persisted Mist theme presets stored under `lw_mist_theme` in `ThemePreferences` without overwriting unrelated appearance settings: **Midnight Mist** (default), **Dynamic Album Palette**, **Frost / Nordic Mist**, **Cyber Vapor**, and **Light Mist**.
+- `MistThemeTokens` (`LocalMistThemeTokens`) with animated `animateColorAsState` crossfades for gradients, frosted surfaces, player foreground/controls, and progress-bar accents — switching themes live without recreating the player or restarting playback.
+- Shared 64-entry LRU cache (`artworkPaletteCache`) and atomic stale-result protection (`shouldApplyPaletteResult` + `collectLatest`) in `NowPlayingPaletteExtractor` and `ThemeRepository`, with immediate fallback to Midnight Mist when artwork is missing or unusable.
+- Documentation for [Themes and Player Motion](docs/themes-and-motion.md) and the [Release Process](docs/releasing.md).
+
+### Changed
+- Merged **System / Light / Dark** and the five Mist theme presets into a single **Theme** card at the top of **Settings → Appearance** (`MistThemePickerCard`), keeping mode and preset polarity synchronized.
+- Wrapped the mini-player and full Now Playing screen in a shared `SharedTransitionLayout` + `updateTransition.AnimatedContent` (`spring(dampingRatio = 0.78f, stiffness = 280f)`, stable slot keys, mutually exclusive hero/sleeve artwork hooks).
+- Unified vertical dismiss drag and Queue nested-scroll `onPreFling` settlement via `PlayerSheetMotion.kt` velocity- and height-aware anchors while preserving nested queue scrolling, swipe actions, predictive Back, and system insets.
+- Replaced the Play/Pause icon crossfade with a compatible 2-quad geometric `Canvas` morph and subtle spring rotation across mini-player, Classic/Expressive controls, and lyrics controls.
+
+### Fixed
+- Restricted Like button `1.0 → 1.3 → 1.0` pop, 8-dot radial burst, and single haptic strictly to intentional taps (no replay on initial composition, recomposition, rotation, or background sync).
+- Fixed hardcoded white Queue header text in `QueuePanel` by following `LocalPlayerForeground` on light themes (`Frost / Nordic Mist`, `Light Mist`).
+- Added reduced-motion (`ANIMATOR_DURATION_SCALE == 0f`) snapping for shared bounds, sheet settles, Like burst, Play/Pause morph, and theme token crossfades.
+
+### Dependencies & Maintenance
+- Updated Ktor OkHttp and CIO engines to `3.6.3`, Hilt to `2.61`, KSP to `2.3.16`, and MockK to `1.14.13` (PR #17).
+- Updated GitHub Actions (`actions/cache@v6`, `actions/download-artifact@v8.0.2`, `softprops/action-gh-release@v3.1.1`) and refreshed Mist community/contributor documentation (PR #10, PR #17).
 
 ## 5.5.1 · 2026-12-29
 

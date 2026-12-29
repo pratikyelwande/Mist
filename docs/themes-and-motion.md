@@ -1,6 +1,6 @@
 # Themes and Player Motion
 
-This guide documents Mist’s five-preset theme system and player motion design introduced on `feat/player-motion-themes`.
+This guide documents Mist’s five-preset theme system and player motion design, shipped in Mist **5.6.0**.
 
 ## Mist Themes
 
