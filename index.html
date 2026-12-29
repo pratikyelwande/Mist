@@ -9,7 +9,7 @@
 <title>Mist — Make room for music</title>
 <style>
 :root{color-scheme:dark;--ink:#f2f5fb;--dim:#aab7ca;--ice:#a9d9ff;--rule:#273344;--bg:#080c13;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}a{color:inherit;text-decoration:none}a:focus-visible{outline:2px solid var(--ice);outline-offset:5px}.wrap{width:min(1120px,calc(100% - 48px));margin-inline:auto}.mono{font:600 11px/1.5 var(--mono);letter-spacing:.15em;text-transform:uppercase}.nav{height:83px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule);gap:20px}.brand{display:flex;gap:11px;align-items:center;font-size:19px;font-weight:680;letter-spacing:-.04em}.brand img{width:32px;height:32px;border-radius:50%}.navlinks{display:flex;align-items:center;gap:22px}.navlink{color:var(--dim)}.navlink:hover,.textlink:hover{color:var(--ice)}.hero{display:grid;grid-template-columns:1fr 1fr;min-height:560px;align-items:center;position:relative;isolation:isolate}.copy{z-index:1;padding:50px 0}.status{display:inline-flex;align-items:center;gap:9px;color:var(--ice)}.status i{display:block;width:7px;height:7px;border-radius:50%;background:#8fc8ef;box-shadow:0 0 13px #76bbff}.hero h1{font-size:clamp(56px,9vw,118px);line-height:.91;letter-spacing:-.093em;font-weight:620;margin:27px 0 26px}.hero h1 span{color:var(--ice)}.copy>p{max-width:34rem;color:var(--dim);font-size:clamp(16px,2.3vw,19px);margin:0 0 28px}.actions{display:flex;align-items:center;flex-wrap:wrap;gap:15px 24px}.cta{display:inline-flex;gap:16px;align-items:center;border-radius:8px;background:var(--ice);color:#0c1b2a;font-weight:700;padding:11px 16px}.cta:hover{background:#d6ecff}.textlink{color:var(--dim);font-size:14px}.art{height:500px;position:relative;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 53% 51%,#203450 0,transparent 63%);mask-image:radial-gradient(ellipse 74% 72%,#000 57%,transparent 93%)}.art::before{position:absolute;content:"";inset:19% 14%;border-radius:50%;transform:rotate(-27deg) scaleY(.82);background:repeating-radial-gradient(ellipse,#a9d9ff12 0 1px,transparent 2px 9px);box-shadow:0 0 56px #6391cb15}.art.live::before{opacity:.15}.art canvas{display:block;width:100%;height:100%;position:absolute;inset:0}.visual-label{position:absolute;right:0;bottom:24px;color:#b7c7da;z-index:1;background:#0c1520;border:1px solid var(--rule);border-radius:6px;padding:6px 9px;cursor:pointer}.visual-label:focus-visible{outline:2px solid var(--ice);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.art:not(.live)::before{animation:fogPulse 8s ease-in-out infinite alternate}.art.paused::before{animation-play-state:paused}}@keyframes fogPulse{from{transform:rotate(-27deg) scale(.93,.75);filter:brightness(.9)}to{transform:rotate(-12deg) scale(1.06,.87);filter:brightness(1.55)}}.section{border-top:1px solid var(--rule);padding:43px 0 55px}.section>.mono{color:var(--ice)}h2{font-size:clamp(29px,5vw,52px);line-height:1.1;letter-spacing:-.06em;margin:12px 0 28px;font-weight:620}.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.cards-3{grid-template-columns:repeat(3,1fr)}.card{border:1px solid var(--rule);border-radius:12px;background:linear-gradient(145deg,#131d2a,#0b1018 66%);padding:23px}.card .mono{color:#91bcdf}.card h3{margin:13px 0 6px;font-size:20px;letter-spacing:-.035em}.card p{margin:0;color:var(--dim);font-size:14px}.card a{color:var(--ice);text-decoration:underline;text-underline-offset:3px}.release-note{margin-top:18px;padding:16px 20px;border:1px solid var(--rule);border-radius:12px;background:#0d141f;color:var(--dim);font-size:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px 24px}.release-note strong{color:var(--ink)}.release-links{display:flex;flex-wrap:wrap;gap:18px}.release-links a{color:var(--ice);text-decoration:underline;text-underline-offset:3px}.disclaimer{margin-top:20px;color:var(--dim);font-size:13px;max-width:60rem}.foot{border-top:1px solid var(--rule);padding:22px 0 35px;color:var(--dim);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 30px;font-size:13px}.foot a{text-decoration:underline;text-underline-offset:3px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}a{color:inherit;text-decoration:none}a:focus-visible{outline:2px solid var(--ice);outline-offset:5px}.wrap{width:min(1120px,calc(100% - 48px));margin-inline:auto}.mono{font:600 11px/1.5 var(--mono);letter-spacing:.15em;text-transform:uppercase}.nav{height:83px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule);gap:20px}.brand{display:flex;gap:11px;align-items:center;font-size:19px;font-weight:680;letter-spacing:-.04em}.brand img{width:32px;height:32px;border-radius:50%}.navlinks{display:flex;align-items:center;gap:22px}.navlink{color:var(--dim)}.navlink:hover,.textlink:hover{color:var(--ice)}.hero{display:grid;grid-template-columns:1fr 1fr;min-height:560px;align-items:center;position:relative;isolation:isolate}.copy{z-index:1;padding:50px 0}.status{display:inline-flex;align-items:center;gap:9px;color:var(--ice)}.status i{display:block;width:7px;height:7px;border-radius:50%;background:#8fc8ef;box-shadow:0 0 13px #76bbff}.hero h1{font-size:clamp(56px,9vw,118px);line-height:.91;letter-spacing:-.093em;font-weight:620;margin:27px 0 26px}.hero h1 span{color:var(--ice)}.copy>p{max-width:34rem;color:var(--dim);font-size:clamp(16px,2.3vw,19px);margin:0 0 28px}.actions{display:flex;align-items:center;flex-wrap:wrap;gap:15px 24px}.cta{display:inline-flex;gap:16px;align-items:center;border-radius:8px;background:var(--ice);color:#0c1b2a;font-weight:700;padding:11px 16px}.cta:hover{background:#d6ecff}.textlink{color:var(--dim);font-size:14px}.art{height:500px;position:relative;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 53% 51%,#203450 0,transparent 63%);mask-image:radial-gradient(ellipse 74% 72%,#000 57%,transparent 93%)}.art::before{position:absolute;content:"";inset:19% 14%;border-radius:50%;transform:rotate(-27deg) scaleY(.82);background:repeating-radial-gradient(ellipse,#a9d9ff12 0 1px,transparent 2px 9px);box-shadow:0 0 56px #6391cb15}.art.live::before{opacity:.15}.art canvas{display:block;width:100%;height:100%;position:absolute;inset:0}.visual-label{position:absolute;right:0;bottom:24px;color:#b7c7da;z-index:1;background:#0c1520;border:1px solid var(--rule);border-radius:6px;padding:6px 9px;cursor:pointer}.visual-label:focus-visible{outline:2px solid var(--ice);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.art:not(.live)::before{animation:fogPulse 8s ease-in-out infinite alternate}.art.paused::before{animation-play-state:paused}}@keyframes fogPulse{from{transform:rotate(-27deg) scale(.93,.75);filter:brightness(.9)}to{transform:rotate(-12deg) scale(1.06,.87);filter:brightness(1.55)}}.section{border-top:1px solid var(--rule);padding:43px 0 55px}.section>.mono{color:var(--ice)}h2{font-size:clamp(29px,5vw,52px);line-height:1.1;letter-spacing:-.06em;margin:12px 0 28px;font-weight:620}.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.cards-3{grid-template-columns:repeat(3,1fr)}.card{border:1px solid var(--rule);border-radius:12px;background:linear-gradient(145deg,#131d2a,#0b1018 66%);padding:23px}.card .mono{color:#91bcdf}.card h3{margin:13px 0 6px;font-size:20px;letter-spacing:-.035em}.card p{margin:0;color:var(--dim);font-size:14px}.card a{color:var(--ice);text-decoration:underline;text-underline-offset:3px}.credit-list{margin:10px 0 0;padding-left:18px;color:var(--dim);font-size:13px;line-height:1.65}.credit-list li+li{margin-top:4px}.credit-list a{color:var(--ice);text-decoration:underline;text-underline-offset:3px}.release-note{margin-top:18px;padding:16px 20px;border:1px solid var(--rule);border-radius:12px;background:#0d141f;color:var(--dim);font-size:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px 24px}.release-note strong{color:var(--ink)}.release-links{display:flex;flex-wrap:wrap;gap:18px}.release-links a{color:var(--ice);text-decoration:underline;text-underline-offset:3px}.disclaimer{margin-top:20px;color:var(--dim);font-size:13px;max-width:60rem}.foot{border-top:1px solid var(--rule);padding:22px 0 35px;color:var(--dim);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 30px;font-size:13px}.foot a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:720px){.wrap{width:calc(100% - 36px)}.nav{height:64px}.navlinks{gap:14px}.hero{grid-template-columns:1fr;min-height:0}.copy{padding:45px 0 14px}.hero h1{font-size:clamp(52px,13vw,88px)}.art{height:clamp(220px,66vw,340px)}.visual-label{bottom:9px}.cards,.cards-3{grid-template-columns:1fr}.section{padding:32px 0 38px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.visual-label{display:none}}
 </style>
@@ -19,6 +19,7 @@
 <a class="brand" href="./"><img src="./mist-logo.png" alt="" width="32" height="32">Mist</a>
 <nav class="navlinks" aria-label="Primary">
 <a class="navlink mono" href="#updates">What’s built</a>
+<a class="navlink mono" href="#credits">Credits</a>
 <a class="navlink mono" href="https://github.com/pratikyelwande/Mist/releases">Releases</a>
 <a class="navlink mono" href="https://github.com/pratikyelwande/Mist">GitHub ↗</a>
 </nav>
@@ -93,6 +94,61 @@
 </article>
 </div>
 <p class="disclaimer">Mist is an independent open-source project developed for educational and research purposes, with no affiliation to Google LLC, YouTube, Spotify, Apple Inc., or Last.fm. Mist does not host a music catalog on a project server; availability depends on the source, and offline saving should only be used where permitted.</p>
+</section>
+
+<section class="section" id="credits">
+<div class="mono">Credits</div>
+<h2>Everything Mist builds on.</h2>
+<div class="cards cards-3">
+<article class="card">
+<div class="mono">Open-source projects</div>
+<ul class="credit-list">
+<li><a href="https://github.com/MetrolistGroup/Metrolist">Metrolist</a>: InnerTubeX &amp; stream resolving</li>
+<li><a href="https://github.com/MetrolistGroup/innertubex">InnerTubeX</a>: YouTube stream extraction engine used for playback</li>
+<li><a href="https://github.com/MetrolistGroup/faraday">faraday</a>: player-config registry for deciphering age-restricted streams</li>
+<li><a href="https://github.com/maxrave-dev/SimpMusic">SimpMusic</a>: Canvas extraction &amp; Liquid Glass inspiration</li>
+<li><a href="https://github.com/z-huang/InnerTune">InnerTune</a>: InnerTube extraction architecture</li>
+<li><a href="https://github.com/TeamNewPipe/NewPipeExtractor">NewPipe Extractor</a>: stream extraction &amp; media URL resolving</li>
+<li><a href="https://github.com/silva96/decent-usb-audio-driver">Decent USB Audio Driver</a>: bit-perfect direct USB DAC audio engine</li>
+<li><a href="https://github.com/jaakkopasanen/AutoEq">AutoEQ</a>: headphone &amp; IEM frequency-response calibration targets</li>
+<li><a href="https://sponsor.ajay.app/">SponsorBlock</a>: video segment detection for music video intro sync</li>
+<li><a href="https://lrclib.net/">LRCLIB</a>: synced lyrics database</li>
+<li><a href="https://github.com/better-lyrics/better-lyrics">Better Lyrics</a>: word-synced lyrics API &amp; Unison community lyrics</li>
+<li><a href="https://github.com/ibratabian17/YouLyPlus">YouLyPlus / LyricsPlus</a>: word-synced lyrics backend</li>
+<li><a href="https://lyrics.paxsenix.org/">Paxsenix Lyrics API</a>: Apple Music lyrics lookups</li>
+<li><a href="https://github.com/chirlu/soxr">SoX Resampler (libsoxr)</a>: sample-rate conversion in the native audio engine</li>
+<li><a href="https://github.com/google/oboe">Oboe</a>: low-latency native audio output</li>
+<li><a href="https://github.com/jellyfin/jellyfin-androidx-media">Jellyfin media3-ffmpeg-decoder</a>: FFmpeg audio decoding for ExoPlayer</li>
+</ul>
+</article>
+<article class="card">
+<div class="mono">Libraries</div>
+<ul class="credit-list">
+<li><a href="https://github.com/androidx/media">AndroidX Media3 / ExoPlayer</a>: playback, HLS &amp; DASH</li>
+<li><a href="https://developer.android.com/jetpack/compose">Jetpack Compose &amp; Material 3</a>, Navigation, Room, DataStore, Glance, Car App</li>
+<li><a href="https://github.com/Kyant0/AndroidLiquidGlass">Kyant Backdrop &amp; Shapes</a>: Liquid Glass effects</li>
+<li><a href="https://github.com/FletchMcKee/liquid">Liquid</a> by FletchMcKee: Liquid Glass shaders</li>
+<li><a href="https://github.com/google/dagger">Hilt / Dagger</a>: dependency injection</li>
+<li><a href="https://github.com/Kotlin/kotlinx.coroutines">Kotlin Coroutines</a> &amp; <a href="https://github.com/Kotlin/kotlinx.serialization">kotlinx.serialization</a></li>
+<li><a href="https://github.com/square/okhttp">OkHttp</a> &amp; <a href="https://github.com/square/retrofit">Retrofit</a></li>
+<li><a href="https://github.com/ktor/ktor">Ktor</a>: HTTP client for InnerTubeX</li>
+<li><a href="https://github.com/coil-kt/coil">Coil</a>: image loading</li>
+<li><a href="https://github.com/jhy/jsoup">jsoup</a>: HTML parsing</li>
+<li><a href="https://github.com/NanoHttpd/nanohttpd">NanoHTTPD</a>: local server for Cast</li>
+<li><a href="https://github.com/google/guava">Guava</a></li>
+</ul>
+</article>
+<article class="card">
+<div class="mono">Free &amp; community services</div>
+<ul class="credit-list">
+<li><a href="https://listenbrainz.org/">ListenBrainz</a>, <a href="https://musicbrainz.org/">MusicBrainz</a> &amp; <a href="https://coverartarchive.org/">Cover Art Archive</a>: listening history, metadata &amp; covers</li>
+<li><a href="https://libre.fm/">Libre.fm</a>: open scrobbling</li>
+<li><a href="https://lastfm.ghan.nl/">lastfm.ghan.nl</a> &amp; <a href="https://mainstream.ghan.nl/">mainstream.ghan.nl</a>: scrobble CSV exports</li>
+<li><a href="https://lrc.red/">lrc.red</a>: community synced lyrics</li>
+</ul>
+<p style="margin-top:16px">See <a href="https://github.com/pratikyelwande/Mist/blob/main/docs/credits.md">docs/credits.md</a> for upstream contributor acknowledgments from <a href="https://github.com/Clash-Projects/LastWave-Native">LastWave Native</a>.</p>
+</article>
+</div>
 </section>
 </main>
 <footer class="foot wrap">
