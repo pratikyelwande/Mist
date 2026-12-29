@@ -13,6 +13,13 @@ Speaker Mode is experimental. It targets one host and 1–4 guests (2–5 phones
 
 Online rooms require internet and exact video IDs on the host’s queue. Each phone resolves those IDs with its own access and can fail independently. Online preparation covers the current item and attempts to buffer the next. Reopen setup to change connection or music mode.
 
+## Architecture and compatibility
+
+- **Protocol (`data/jam/speaker/SpeakerProtocol.kt`):** Strict `kotlinx.serialization` JSON frames (`<= 30 KB`) carrying `Hello`, `Queue` (with monotonic `revision`), `Roster`, `Volume`, clock `Ping`/`Pong`, `Cue`, `Report`, two-phase `Plan`/`Ack`/`Commit`, `Pulse`, and `Trouble`. **All phones in a room must run a matching protocol build**; older builds lacking `Signal.Volume` or `Signal.Queue.revision` cannot interoperate.
+- **Room state machine (`data/jam/speaker/SpeakerRoom.kt`):** Single-threaded host/guest state machine enforcing dynamic or locked targets (`2–5`), late-join waiting, master volume clamping and replay on join, and queue-revision checks.
+- **Session & UI (`playback/jam/speaker/SpeakerModeController.kt`, `SpeakerSession.kt`, `ui/jam/SpeakerMode.kt`):** A `@Singleton` controller keeps the room alive across navigation while `SpeakerModeOverlayHost` in `PlayerHost` renders the full room dialog or minimized banner. While hosting, `MusicPlayer.speakerRoomInterceptor` routes song taps into `replaceQueue(...)`. Host `VOLUME_CHANGED_ACTION` events use `ContextCompat.RECEIVER_EXPORTED` with 400 ms echo suppression; guests restore their original `STREAM_MUSIC` volume in `close()`.
+- **Line-of-sight setup note:** Wireless debugging / Wi-Fi pairing is not used by Speaker Mode; phones connect over LAN sockets (TCP port shown on host) or Google Nearby.
+
 ## Five-phone acceptance run
 
 Repeat the offline run on home Wi-Fi, on a hotspot with mobile data disabled, and over Nearby with no shared network. Record phone models, OS versions, transport, per-phone delay and the results for each run. Repeat on a mix of screen sizes in light and dark themes, portrait and landscape.

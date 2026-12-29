@@ -2,6 +2,20 @@
 
 All notable Mist releases follow [Semantic Versioning](https://semver.org/) and the spirit of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+Experimental **Mist Jam Speaker Mode** for synchronized multi-phone playback over Wi-Fi/hotspot or Nearby.
+
+### Added
+- **Speaker Mode (2–5 phones)** in **Jam → Speaker Mode** with **Offline Party** (SHA-256 + file-size verified local files) and **Online** (exact video IDs) modes, code-matched pairing, clock-offset estimation, committed start barriers, bounded drift correction, and per-phone **Speaker delay** calibration.
+- Host **Room size** selector (**Auto** `2–5` default, or fixed **2**, **3**, **4**, **5** targets) with pre-start dropped-guest reconnect clearing and explicit **Continue with remaining phones** recovery.
+- Host master **Room volume** sync via in-app slider and hardware volume buttons (`Signal.Volume`), with `deck.volume` fallback and automatic guest `STREAM_MUSIC` restore on exit.
+- Persistent singleton `SpeakerModeController` and `SpeakerModeOverlayHost` mini banner mounted in `PlayerHost`, letting hosts and guests minimize Speaker Mode to browse Home, Search, and Library while keeping the room live; host song taps intercept and replace the room queue (`Signal.Queue.revision`) centered in a 60-track window.
+- Deterministic unit tests (`SpeakerRoomTest`: 16, `SpeakerSocketTest`: 2) and updated documentation in [Mist Jam Speaker Mode](docs/jam-speaker-mode.md).
+
+### Compatibility Note
+- Speaker Mode uses strict JSON frames (`Signal.Volume` and `Signal.Queue.revision`); install the same build on every phone in a room.
+
 ## 5.6.0 · 2026-12-29
 
 Mist 5.6.0 introduces the Mist theme system, a unified **Theme** control in Settings, and refined player/queue motion, alongside dependency updates from PR #17.

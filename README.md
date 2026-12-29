@@ -19,6 +19,10 @@ Choose **Save for trip** on a song, playlist, or Liked Songs. Set an expiry time
 
 Choose from five persisted Mist themes (**Midnight Mist**, **Dynamic Album Palette**, **Frost / Nordic Mist**, **Cyber Vapor**, and **Light Mist**) alongside **System / Light / Dark** in a single **Theme** card under **Settings → Appearance**. Switching themes crossfades player colors without restarting playback. Player transitions use shared-element morphing between the mini-player and Now Playing, velocity-sensitive sheet and queue drag settling, tap-only Like burst feedback, and geometric Play/Pause morphing with reduced-motion support. See [Themes and Player Motion](docs/themes-and-motion.md).
 
+## Speaker Mode (Experimental)
+
+Play in sync across **2–5 Android phones** over Wi-Fi/hotspot or Google Nearby with **Offline Party** (matching local files verified by SHA-256) or **Online** mode (matching video IDs). Hosts can choose **Auto (2–5)** or a fixed room size (**2–5**), sync **Room volume** via slider or hardware volume buttons (guests restore their previous media volume on exit), and minimize to browse Home, Search, or Library while keeping the room live. See [Mist Jam Speaker Mode](docs/jam-speaker-mode.md).
+
 ## Roadmap
 
 - Reduce the time from tapping a track to hearing audio.
