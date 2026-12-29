@@ -2,15 +2,16 @@
 
 All notable Mist releases follow [Semantic Versioning](https://semver.org/) and the spirit of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 5.7.0 · 2026-12-29
 
-Experimental **Speaker Mode** replaces Listen Together. Open it from the account menu, Settings, or a track menu to sync playback over Wi-Fi, a hotspot, or Nearby.
+Mist 5.7.0 ships experimental **Speaker Mode** (replacing the legacy Listen Together WebSocket client) and adds the Mist screenshot gallery and concept previews to the README.
 
 ### Added
-- **Speaker Mode (2–5 phones)** in the account menu, Settings, and track menus with **Offline Party** (SHA-256 + file-size verified local files) and **Online** (exact video IDs) modes, code-matched pairing, clock-offset estimation, committed start barriers, bounded drift correction, and per-phone **Speaker delay** calibration.
+- **Speaker Mode (2–5 phones)** in the account menu, Settings, and track menus with **Offline Party** (SHA-256 + file-size verified local files) and **Online** (exact video IDs) modes, code-matched pairing, clock-offset estimation, committed start barriers, bounded drift correction, and per-phone **Speaker delay** calibration (PR #21, PR #25).
 - Host **Room size** selector (**Auto** `2–5` default, or fixed **2**, **3**, **4**, **5** targets) with pre-start dropped-guest reconnect clearing and explicit **Continue with remaining phones** recovery.
 - Host master **Room volume** sync via in-app slider and hardware volume buttons (`Signal.Volume`), with `deck.volume` fallback and automatic guest `STREAM_MUSIC` restore on exit.
 - Persistent singleton `SpeakerModeController` and `SpeakerModeOverlayHost` mini banner mounted in `PlayerHost`, letting hosts and guests minimize Speaker Mode to browse Home, Search, and Library while keeping the room live; host song taps intercept and replace the room queue (`Signal.Queue.revision`) centered in a 60-track window.
+- Mist screenshot gallery and concept previews in `README.md` and `docs/screenshots/` (PR #23).
 - Deterministic unit tests (`SpeakerRoomTest`: 16, `SpeakerSocketTest`: 2) and updated documentation in [Speaker Mode](docs/jam-speaker-mode.md).
 
 ### Removed
