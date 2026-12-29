@@ -423,6 +423,10 @@ android {
 dependencies {
     implementation(project(":core"))
     implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
+    implementation("com.google.android.gms:play-services-nearby:19.5.1")
+    implementation("com.squareup.okhttp3:okhttp-tls:${libs.versions.okhttp.get()}") {
+        exclude(group = "com.squareup.okhttp3", module = "okhttp-jvm")
+    }
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

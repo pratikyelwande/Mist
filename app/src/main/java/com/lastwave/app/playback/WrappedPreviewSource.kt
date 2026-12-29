@@ -61,7 +61,7 @@ internal suspend fun MusicPlayer.prepareWrappedPreview(track: PlayableTrack, cue
     }
 }
 
-private suspend fun ExoPlayer.awaitReady() {
+internal suspend fun ExoPlayer.awaitReady() {
     playerError?.let { throw it }
     if (playbackState == Player.STATE_READY) return
     val ready = CompletableDeferred<Unit>()

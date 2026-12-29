@@ -272,6 +272,8 @@ class MusicPlayer @Inject constructor(
         }
     }
     internal var castPlayback: com.lastwave.app.playback.cast.CastPlayback? = null
+    /** Optional interceptor active while hosting Mist Jam Speaker Mode to route song taps into the room. */
+    @Volatile internal var speakerRoomInterceptor: ((tracks: List<PlayableTrack>, startIndex: Int) -> Boolean)? = null
     internal val isCasting: Boolean get() = castPlayback?.active == true || _state.value.isCasting
     val isCastInitialized: Boolean get() = castPlayback != null
 
@@ -2989,6 +2991,7 @@ class MusicPlayer @Inject constructor(
         startPositionMs: Long = 0L,
         playWhenReady: Boolean = true,
     ) {
+        if (playWhenReady) speakerRoomInterceptor?.let { if (it(listOf(track), 0)) return }
         if (playWhenReady && zeroVolumePlaybackObserver.shouldBlockPlayAction()) return
         onTransportAction()
         pendingRestoredSession = null
@@ -3026,6 +3029,7 @@ class MusicPlayer @Inject constructor(
         startShuffled: Boolean = false,
         enableRadioContinuation: Boolean = false,
     ) {
+        if (tracks.isNotEmpty()) speakerRoomInterceptor?.let { if (it(tracks, startIndex.coerceIn(tracks.indices))) return }
         if (!enableRadioContinuation) disableRadioQueue()
         playQueueInternal(
             tracks = tracks,
@@ -3142,6 +3146,9 @@ class MusicPlayer @Inject constructor(
         playWhenReady: Boolean = true,
         preserveExistingQueueOrder: Boolean = false,
     ) {
+        if (playWhenReady && tracks.isNotEmpty()) {
+            speakerRoomInterceptor?.let { if (it(tracks, selectedIndex.coerceIn(tracks.indices))) return }
+        }
         if (playWhenReady && zeroVolumePlaybackObserver.shouldBlockPlayAction()) return
         if (playWhenReady) onTransportAction()
         val selectedTrack = tracks[selectedIndex].withYoutubeArtwork()
