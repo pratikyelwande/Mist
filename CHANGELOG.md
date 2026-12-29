@@ -13,6 +13,9 @@ Experimental **Speaker Mode** replaces Listen Together. Open it from the account
 - Persistent singleton `SpeakerModeController` and `SpeakerModeOverlayHost` mini banner mounted in `PlayerHost`, letting hosts and guests minimize Speaker Mode to browse Home, Search, and Library while keeping the room live; host song taps intercept and replace the room queue (`Signal.Queue.revision`) centered in a 60-track window.
 - Deterministic unit tests (`SpeakerRoomTest`: 16, `SpeakerSocketTest`: 2) and updated documentation in [Speaker Mode](docs/jam-speaker-mode.md).
 
+### Removed
+- Removed the legacy Listen Together WebSocket service, invite deep links, chat/station UI, and player Jam hooks (`JamProtocol`, `JamRepository`, `JamPlaybackSync`, `JamExtras`, `JamScreen`, `LastWaveJamSheet`, `LastWaveJamViewModel`, and unused localized strings). The saved display name preference is retained for Speaker Mode.
+
 ### Compatibility Note
 - Speaker Mode uses strict JSON frames (`Signal.Volume` and `Signal.Queue.revision`); install the same build on every phone in a room.
 

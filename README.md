@@ -46,7 +46,7 @@ Choose from five persisted Mist themes (**Midnight Mist**, **Dynamic Album Palet
 
 ## Speaker Mode (Experimental)
 
-Play in sync across **2–5 Android phones** over Wi-Fi/hotspot or Google Nearby with **Offline Party** (matching local files verified by SHA-256) or **Online** mode (matching video IDs). Hosts can choose **Auto (2–5)** or a fixed room size (**2–5**), sync **Room volume** via slider or hardware volume buttons (guests restore their previous media volume on exit), and minimize to browse Home, Search, or Library while keeping the room live. See [Speaker Mode](docs/jam-speaker-mode.md).
+Open **Speaker Mode** from the account menu, Settings, or a track’s three-dot menu to play in sync across **2–5 Android phones** over Wi-Fi/hotspot or Google Nearby with **Offline Party** (matching local files verified by SHA-256) or **Online** mode (matching video IDs). Hosts can choose **Auto (2–5)** or a fixed room size (**2–5**), sync **Room volume** via slider or hardware volume buttons (guests restore their previous media volume on exit), and minimize to browse Home, Search, or Library while keeping the room live. Speaker Mode replaces the legacy Listen Together WebSocket client. See [Speaker Mode](docs/jam-speaker-mode.md).
 
 ## Roadmap
 
