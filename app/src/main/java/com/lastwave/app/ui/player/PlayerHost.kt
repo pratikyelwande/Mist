@@ -3,7 +3,6 @@
 package com.lastwave.app.ui.player
 
 import com.lastwave.app.data.local.SeekbarStyle
-import com.lastwave.app.ui.support.SupportPromptHost
 import com.lastwave.app.ui.player.automix.rememberAutoMixWaveforms
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -33,8 +32,15 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.animateColorAsState
@@ -362,6 +368,13 @@ val LocalBottomNavSlot = androidx.compose.runtime.staticCompositionLocalOf<andro
 }
 
 /** App-wide collapsed + maximized player layered over every navigation route. */
+private enum class PlayerOverlayState {
+    HIDDEN,
+    MINI,
+    FULL,
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun PlayerHost(
     viewModel: PlayerViewModel = hiltViewModel(),
@@ -494,10 +507,12 @@ fun PlayerHost(
     // sheet with spring physics (matching PixelMusic), while the page behind
     // receives a clean dimming scrim without blur or zoom distortions.
     val playerOpen = expanded && state.current != null
+    val playerReduceMotion = rememberPlayerReduceMotion()
     val playerExpansion = remember { Animatable(if (playerOpen) 1f else 0f) }
     val expansionTarget = if (playerOpen) 1f else 0f
     var isPlayerDragging by remember { mutableStateOf(false) }
     var isSheetDismissDragging by remember { mutableStateOf(false) }
+    var isSettlingDrag by remember { mutableStateOf(false) }
     var hostHeightPx by remember { mutableFloatStateOf(0f) }
     val pendingReleaseVelocity = remember { floatArrayOf(0f) }
     val dragScope = rememberCoroutineScope()
@@ -505,6 +520,7 @@ fun PlayerHost(
     val onDismissDragStart = remember {
         {
             isSheetDismissDragging = true
+            isSettlingDrag = true
         }
     }
     val onDismissDragDelta = remember {
@@ -519,63 +535,62 @@ fun PlayerHost(
     }
     val onDismissDragEnd = remember(dismissFlingThresholdPx) {
         { velocityYPx: Float, completed: Boolean ->
-            val current = playerExpansion.value
-            val shouldCollapse = completed && (
-                velocityYPx > dismissFlingThresholdPx ||
-                    (velocityYPx >= -dismissFlingThresholdPx && current < 0.72f)
-                )
             val height = hostHeightPx.coerceAtLeast(1f)
+            val targetAnchor = if (completed) {
+                resolveExpansionTargetAnchor(
+                    expansion = playerExpansion.value,
+                    velocityYPxPerSec = velocityYPx,
+                    containerHeightPx = height,
+                    flingVelocityPxPerSec = dismissFlingThresholdPx,
+                )
+            } else {
+                PlayerSheetAnchor.EXPANDED
+            }
             pendingReleaseVelocity[0] = if (completed) (-velocityYPx / height).coerceIn(-8f, 8f) else 0f
             isSheetDismissDragging = false
-            if (shouldCollapse) {
+            if (targetAnchor == PlayerSheetAnchor.COLLAPSED) {
+                isSettlingDrag = false
                 expanded = false
             }
         }
     }
-    // The full player is heavy to compose. Mount it (invisible, expansion still 0) and let it
-    // finish its first composition/measure before the spring starts, so that cost lands before
-    // the animation instead of inside its first frames (the open stutter/freeze).
-    var playerMounted by remember { mutableStateOf(playerOpen) }
-    LaunchedEffect(expansionTarget, isSheetDismissDragging) {
+    LaunchedEffect(expansionTarget, isSheetDismissDragging, playerReduceMotion) {
         if (isSheetDismissDragging) return@LaunchedEffect
         val initialVelocity = pendingReleaseVelocity[0]
         pendingReleaseVelocity[0] = 0f
-        if (expansionTarget == 1f) {
-            if (!playerMounted) {
-                playerMounted = true
-                withFrameNanos { }
-            }
+        if (playerReduceMotion) {
+            playerExpansion.snapTo(expansionTarget)
+            isSettlingDrag = false
+            return@LaunchedEffect
         }
         playerExpansion.animateTo(
             targetValue = expansionTarget,
-            animationSpec = if (expansionTarget == 1f) PlayerSheetOpenSpec else PlayerSheetCloseSpec,
+            animationSpec = if (expansionTarget == 1f) PlayerSheetSettleSpec else PlayerSheetCloseSpec,
             initialVelocity = initialVelocity,
         )
-        if (expansionTarget == 0f) playerMounted = false
+        isSettlingDrag = false
     }
 
     var playerPredictiveProgress by remember { mutableFloatStateOf(0f) }
-    val playerLayerShown by remember { derivedStateOf { playerExpansion.value > 0f } }
-    val playerSettled by remember { derivedStateOf { playerExpansion.value >= 1f } }
+    val overlayState = when {
+        playerOpen -> PlayerOverlayState.FULL
+        miniPlayerInUse -> PlayerOverlayState.MINI
+        else -> PlayerOverlayState.HIDDEN
+    }
+    val overlayTransition = updateTransition(targetState = overlayState, label = "playerOverlayTransition")
     val contentCovered by remember {
         derivedStateOf {
-            playerExpansion.value >= 1f &&
+            playerOpen &&
+                playerExpansion.value >= 1f &&
+                !overlayTransition.isRunning &&
                 !isPlayerDragging &&
                 !isSheetDismissDragging &&
                 playerPredictiveProgress <= 0f
         }
     }
-    val showMiniPlayer by remember { derivedStateOf { playerExpansion.value < 0.45f } }
-    val showBottomNav by remember { derivedStateOf { state.current == null || playerExpansion.value < 0.625f } }
-    // Mini player rides above the growing card for the first half of the morph.
-    val miniOnTop by remember { derivedStateOf { playerExpansion.value > 0f && playerExpansion.value < 0.5f } }
-
-    // Container-transform morph: the full player grows out of the mini player card
-    // (PixelMusic-style). Bounds are captured only while the player is at rest so
-    // the mini player's own follow-the-card translation can't feed back into them.
-    var hostOrigin by remember { mutableStateOf(Offset.Zero) }
-    var miniCardBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    val morphCardColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val showBottomNav by remember {
+        derivedStateOf { state.current == null || (!playerOpen && playerExpansion.value < 0.625f) }
+    }
 
     val bottomNavSlot = remember { mutableStateOf<BottomNavigationContent>({ _ -> }) }
     // Off: progress stays at 0, which is the classic full bar + full mini player layout.
@@ -606,7 +621,6 @@ fun PlayerHost(
     } else {
         14.dp
     }
-    SupportPromptHost(artworkVisible = expanded && currentTab == FullPlayerTab.NOW_PLAYING && !playerLyrics) {
     CompositionLocalProvider(
         LocalMusicPlayer provides viewModel.player,
         LocalAddToPlaylist provides requestAddToPlaylist,
@@ -626,7 +640,6 @@ fun PlayerHost(
             Modifier
                 .fillMaxSize()
                 .onGloballyPositioned { coords ->
-                    hostOrigin = coords.boundsInRoot().topLeft
                     hostHeightPx = coords.size.height.toFloat()
                 },
         ) {
@@ -659,44 +672,110 @@ fun PlayerHost(
                     }
                     .background(Color.Black),
             )
-            // Kept composed and only left unplaced past the fade-out point: removing it there
-            // rebuilt the whole mini player (glass, artwork) halfway through every close.
-            if (miniPlayerInUse) com.lastwave.app.ui.common.AmbientAnimationsGate(visible = { showMiniPlayer }) {
-                MiniPlayer(
-                    state = state,
-                    progressState = viewModel.miniProgressState,
-                    onExpand = expandPlayer,
-                    onToggle = viewModel.player::togglePlayPause,
-                    onPrevious = viewModel.player::previous,
-                    onNext = viewModel.player::next,
-                    onClose = viewModel.player::stopAndClear,
-                    bottomPadding = miniBottomPadding,
-                    edgeToEdge = !hasBottomNavigation,
-                    timelineEnabled = settings.miniPlayerTimelineEnabled && !LocalLiquidGlass.current,
-                    backdrop = if (miniGlass) miniBackdrop else null,
-                    onCardBounds = { rootBounds ->
-                        if (playerExpansion.value == 0f) {
-                            miniCardBounds = rootBounds.translate(-hostOrigin)
+            // Common SharedTransitionLayout wraps MiniPlayer and FullPlayer so matching
+            // artwork (sharedElement), title, and surface (sharedBounds) spring together.
+            SharedTransitionLayout(Modifier.fillMaxSize()) {
+                overlayTransition.AnimatedContent(
+                    modifier = Modifier.fillMaxSize(),
+                    transitionSpec = {
+                        if (playerReduceMotion) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else {
+                            fadeIn(tween(240, easing = FastOutSlowInEasing)) togetherWith
+                                fadeOut(tween(180, easing = FastOutSlowInEasing))
                         }
                     },
-                    compactProgress = chromeCollapse.progress,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .zIndex(if (miniOnTop || chromeDocking) 1f else 0f)
-                        .graphicsLayer {
-                            val p = playerExpansion.value.coerceIn(0f, 1f)
-                            alpha = (1f - p * 2.2f).coerceIn(0f, 1f)
-                            // Follow the morphing card's top edge as it rises.
-                            translationY = -(miniCardBounds?.top ?: 0f) * p
-                        }
-                        .dockBesidePill(miniBottomPadding, chromeCollapse.progress)
-                        .layout { measurable, constraints ->
-                            val placeable = measurable.measure(constraints)
-                            layout(placeable.width, placeable.height) {
-                                if (showMiniPlayer) placeable.place(0, 0)
+                    contentKey = { it },
+                ) { overlay ->
+                    CompositionLocalProvider(
+                        LocalPlayerSharedTransition provides PlayerSharedTransition(
+                            sharedScope = this@SharedTransitionLayout,
+                            visibilityScope = this@AnimatedContent,
+                            reduceMotion = playerReduceMotion,
+                        ),
+                    ) {
+                        when (overlay) {
+                            PlayerOverlayState.HIDDEN -> Box(Modifier.fillMaxSize())
+                            PlayerOverlayState.MINI -> {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                                    com.lastwave.app.ui.common.AmbientAnimationsGate(visible = { overlayState == PlayerOverlayState.MINI }) {
+                                        MiniPlayer(
+                                            state = state,
+                                            progressState = viewModel.miniProgressState,
+                                            onExpand = expandPlayer,
+                                            onToggle = viewModel.player::togglePlayPause,
+                                            onPrevious = viewModel.player::previous,
+                                            onNext = viewModel.player::next,
+                                            onClose = viewModel.player::stopAndClear,
+                                            bottomPadding = miniBottomPadding,
+                                            edgeToEdge = !hasBottomNavigation,
+                                            timelineEnabled = settings.miniPlayerTimelineEnabled && !LocalLiquidGlass.current,
+                                            backdrop = if (miniGlass) miniBackdrop else null,
+                                            compactProgress = chromeCollapse.progress,
+                                            modifier = Modifier
+                                                .align(Alignment.BottomCenter)
+                                                .zIndex(if (chromeDocking) 1f else 0f)
+                                                .dockBesidePill(miniBottomPadding, chromeCollapse.progress),
+                                        )
+                                    }
+                                }
                             }
-                        },
-                )
+                            PlayerOverlayState.FULL -> {
+                                val cornerPx = with(LocalDensity.current) { PLAYER_SHEET_CORNER_RADIUS.toPx() }
+                                Box(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            // While dragging down or springing back open, translate 1:1 with the drag;
+                                            // during SharedTransitionLayout open/close, let shared bounds own motion.
+                                            val dragProgress = if (isSheetDismissDragging || isSettlingDrag) {
+                                                (1f - playerExpansion.value.coerceIn(0f, 1f))
+                                            } else {
+                                                0f
+                                            }
+                                            translationY = dragProgress * size.height
+                                            if (dragProgress > 0.002f) {
+                                                shape = PlayerMorphShape(0f, size.width, size.height, cornerPx * (dragProgress * 2f).coerceAtMost(1f))
+                                                clip = true
+                                            } else {
+                                                shape = RectangleShape
+                                                clip = false
+                                            }
+                                        },
+                                ) {
+                                    PredictiveBackScreen(
+                                        enabled = playerOpen && currentTab == FullPlayerTab.NOW_PLAYING,
+                                        backgroundColor = Color.Transparent,
+                                        resetKey = playerOpen to playerLyrics,
+                                        animateCommitExit = false,
+                                        onProgress = { playerPredictiveProgress = it },
+                                        // The player's only back handler: leave Player Lyrics first, then collapse to miniplayer.
+                                        onBack = { if (playerLyrics) playerLyrics = false else expanded = false },
+                                    ) {
+                                        ExpandedPlayer(
+                                            viewModel = viewModel,
+                                            currentTab = currentTab,
+                                            onTabChange = { currentTab = it },
+                                            playerLyrics = playerLyrics,
+                                            onPlayerLyricsChange = { playerLyrics = it },
+                                            onRetryLyrics = viewModel::retryLyrics,
+                                            onCollapse = { expanded = false },
+                                            onOpenArtist = { artist ->
+                                                expanded = false
+                                                viewModel.openArtist(artist)
+                                            },
+                                            onDragStatusChange = { isPlayerDragging = it },
+                                            onDismissDragStart = onDismissDragStart,
+                                            onDismissDragDelta = onDismissDragDelta,
+                                            onDismissDragEnd = onDismissDragEnd,
+                                            isOpen = expanded,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // Sleep Timer Overlay Button (shown whenever timer is active, regardless of mini-player or button mode)
@@ -724,85 +803,6 @@ fun PlayerHost(
                     latestProgressPercent = latestProgress,
                     onOpenDownloads = { viewModel.navigateToDownloads() },
                 )
-            }
-            if ((playerLayerShown || playerMounted) && state.current != null) {
-                val sheetDensity = LocalDensity.current
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            val p = playerExpansion.value.coerceIn(0f, 1f)
-                            // Start rect = mini player card; fallback (button mode / no mini)
-                            // = zero-height strip at the bottom, i.e. a reveal from below.
-                            // The last card rect outlives the mini player, so without the gate the
-                            // player shrank into a dark card where the old mini player used to sit.
-                            val start = miniCardBounds.takeIf { miniPlayerInUse }
-                                ?: androidx.compose.ui.geometry.Rect(0f, size.height, size.width, size.height)
-                            val left = androidx.compose.ui.util.lerp(start.left, 0f, p)
-                            val right = androidx.compose.ui.util.lerp(start.right, size.width, p)
-                            val top = androidx.compose.ui.util.lerp(start.top, 0f, p)
-                            val bottom = androidx.compose.ui.util.lerp(start.bottom, size.height, p)
-                            val startRadius = minOf(start.height / 2f, PLAYER_SHEET_CORNER_RADIUS.toPx() + 8.dp.toPx())
-                            // Content is anchored to the card's top edge and clipped to the card.
-                            translationY = top
-                            // Pre-mount frames (p == 0): composed and measured, but not drawn over the mini player.
-                            alpha = if (p == 0f) 0f else 1f
-                            val morphing = p < 0.998f
-                            shape = if (morphing) {
-                                PlayerMorphShape(left, right, bottom - top, androidx.compose.ui.util.lerp(startRadius, 0f, p))
-                            } else {
-                                RectangleShape
-                            }
-                            clip = morphing
-                        }
-                        .drawBehind {
-                            // Solid card surface visible until the full player fades in.
-                            if (!playerSettled) drawRect(morphCardColor)
-                        },
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                val p = playerExpansion.value.coerceIn(0f, 1f)
-                                // Full player: invisible until 25% expanded, opaque at 100%,
-                                // with a 24dp upward settle (PixelMusic FullPlayerVisualState).
-                                val contentAlpha = ((p - 0.25f) / 0.75f).coerceIn(0f, 1f)
-                                alpha = contentAlpha
-                                val settlePx = with(sheetDensity) { 24.dp.toPx() }
-                                translationY = androidx.compose.ui.util.lerp(settlePx, 0f, contentAlpha)
-                            },
-                    ) {
-                        PredictiveBackScreen(
-                            enabled = playerOpen && currentTab == FullPlayerTab.NOW_PLAYING,
-                            backgroundColor = Color.Transparent,
-                            resetKey = playerOpen to playerLyrics,
-                            animateCommitExit = false,
-                            onProgress = { playerPredictiveProgress = it },
-                            // The player's only back handler: leave Player Lyrics first, then slide down into miniplayer.
-                            onBack = { if (playerLyrics) playerLyrics = false else expanded = false },
-                        ) {
-                            ExpandedPlayer(
-                                viewModel = viewModel,
-                                currentTab = currentTab,
-                                onTabChange = { currentTab = it },
-                                playerLyrics = playerLyrics,
-                                onPlayerLyricsChange = { playerLyrics = it },
-                                onRetryLyrics = viewModel::retryLyrics,
-                                onCollapse = { expanded = false },
-                                onOpenArtist = { artist ->
-                                    expanded = false
-                                    viewModel.openArtist(artist)
-                                },
-                                onDragStatusChange = { isPlayerDragging = it },
-                                onDismissDragStart = onDismissDragStart,
-                                onDismissDragDelta = onDismissDragDelta,
-                                onDismissDragEnd = onDismissDragEnd,
-                                isOpen = expanded,
-                            )
-                        }
-                    }
-                }
             }
 
             com.lastwave.app.ui.common.AmbientAnimationsGate(visible = { showBottomNav }) {
@@ -869,7 +869,6 @@ fun PlayerHost(
                     .zIndex(100f),
             )
         }
-    }
     }
 }
 

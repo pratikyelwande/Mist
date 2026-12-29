@@ -4,10 +4,14 @@ package com.lastwave.app.ui.player
 
 import com.lastwave.app.R
 
+import com.lastwave.app.data.local.MistThemePreset
 import com.lastwave.app.data.local.NowPlayingDesign
 import com.lastwave.app.data.local.NowPlayingBackgroundStyle
 import com.lastwave.app.data.local.NowPlayingMonetMode
 import com.lastwave.app.data.local.SeekbarStyle
+import com.lastwave.app.data.repository.ArtworkAccent
+import com.lastwave.app.data.repository.artworkPaletteCache
+import com.lastwave.app.ui.theme.LocalMistThemeTokens
 import com.lastwave.app.ui.theme.Md3SchemeBuilder
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -253,6 +257,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -323,8 +328,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
-import com.lastwave.app.ui.support.LocalSupportPrompt
-import com.lastwave.app.ui.support.SupportPromptArtwork
 import com.lastwave.app.ui.common.PlaylistCover
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
@@ -424,12 +427,6 @@ internal fun FullPlayer(
     val textContext = LocalContext.current
 
     val track = state.current ?: return
-    val supportArtworkVisible = LocalSupportPrompt.current?.artworkVisible == true
-    val supportArtworkAlpha by animateFloatAsState(
-        targetValue = if (supportArtworkVisible) 0f else 1f,
-        animationSpec = ExpressiveMotion.effectsDefault(),
-        label = "supportArtworkAlpha",
-    )
     val haptics = LocalHapticFeedback.current
     val windowActive = rememberPlayerWindowActive()
     val ambientActive = com.lastwave.app.ui.common.LocalAmbientAnimationsActive.current
@@ -633,14 +630,28 @@ internal fun FullPlayer(
     // read the drag target here, so every pointer move recomposed this whole player.
     val artworkOffset = remember { Animatable(0f) }
     val dismissOffset = remember { Animatable(0f) }
-    LaunchedEffect(track.videoId, track.title) {
+    val pendingDismissVelocity = remember { floatArrayOf(0f) }
+    LaunchedEffect(track.videoId, track.title, reduceMotion) {
         launch {
             snapshotFlow { artworkDragX to isArtworkDragging }.collectLatest { (x, dragging) ->
-                if (dragging) artworkOffset.snapTo(x) else artworkOffset.animateTo(x, ExpressiveMotion.spatialDefault())
+                if (dragging || reduceMotion) artworkOffset.snapTo(x)
+                else artworkOffset.animateTo(x, ExpressiveMotion.spatialDefault())
             }
         }
-        snapshotFlow { dismissDragY to isDismissDragging }.collectLatest { (y, dragging) ->
-            if (dragging) dismissOffset.snapTo(y) else dismissOffset.animateTo(y, ExpressiveMotion.spatialSpring())
+        launch {
+            snapshotFlow { dismissDragY to isDismissDragging }.collectLatest { (y, dragging) ->
+                if (dragging || reduceMotion) {
+                    dismissOffset.snapTo(y)
+                } else {
+                    val velocity = pendingDismissVelocity[0]
+                    pendingDismissVelocity[0] = 0f
+                    dismissOffset.animateTo(
+                        targetValue = y,
+                        animationSpec = PlayerSheetSettleSpec,
+                        initialVelocity = velocity,
+                    )
+                }
+            }
         }
     }
     val shownArtworkX by artworkOffset.asState()
@@ -673,17 +684,18 @@ internal fun FullPlayer(
     // Local songs: the cover embedded in the user's file wins over online art.
     val resolvedAmbientUrl = if (track.artworkUrl?.startsWith("file://") == true) null else onlineAmbientUrl
 
+    val mistTokens = LocalMistThemeTokens.current
     var ambientPrimary by remember(track.videoId, track.artworkUrl, track.title, track.artist) { mutableStateOf<Color?>(null) }
     LaunchedEffect(track.videoId, track.artworkUrl, track.title, track.artist, resolvedAmbientUrl) {
         val url = resolvedAmbientUrl?.takeIf { it.isNotBlank() }
             ?: ArtworkNormalizer.upscaleYoutubeArtwork(track.artworkUrl)?.takeIf { it.isNotBlank() }
             ?: return@LaunchedEffect
-        val cached = ambientPaletteCache.get(url)
+        val cached = artworkPaletteCache.get(url)
         if (cached != null) {
-            ambientPrimary = cached
+            ambientPrimary = runCatching { Color(android.graphics.Color.parseColor(cached.seed)) }.getOrNull()
             return@LaunchedEffect
         }
-        withContext(Dispatchers.Default) {
+        val extracted = withContext(Dispatchers.IO) {
             runCatching {
                 val request = ImageRequest.Builder(context)
                     .data(url)
@@ -691,19 +703,24 @@ internal fun FullPlayer(
                     .size(128)
                     .build()
                 val bitmap = ((context.imageLoader.execute(request) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
-                    ?: return@runCatching
+                    ?: return@runCatching null
                 val palette = Palette.from(bitmap).clearFilters().maximumColorCount(24).generate()
                 val accent = pickArtworkAccent(palette.swatches.map { it.rgb to it.population })
-                    ?: return@runCatching
-                val color = Color(android.graphics.Color.parseColor(accent.seed))
-                ambientPrimary = color
-                ambientPaletteCache.put(url, color)
-            }
+                    ?: return@runCatching null
+                artworkPaletteCache.put(url, accent)
+                Color(android.graphics.Color.parseColor(accent.seed))
+            }.getOrNull()
         }
+        currentCoroutineContext().ensureActive()
+        if (extracted != null) ambientPrimary = extracted
     }
     val ambientColor by animateColorAsState(
-        targetValue = ambientPrimary ?: MaterialTheme.colorScheme.primary,
-        animationSpec = tween(700),
+        targetValue = if (mistTokens.preset == MistThemePreset.DYNAMIC_ALBUM) {
+            ambientPrimary ?: mistTokens.progressActive
+        } else {
+            mistTokens.progressActive
+        },
+        animationSpec = tween(500),
         label = "playerAmbientColor",
     )
 
@@ -801,13 +818,18 @@ internal fun FullPlayer(
     val mediaBackgroundVisible = canvasMotionVisible || (showSyncedVideo && currentTab == FullPlayerTab.NOW_PLAYING)
     val solidBackgroundVisible = isSolidBg && !heroArtworkVisible && !mediaBackgroundVisible
     val monetColorsBackgroundVisible = isMonetColorsBg && !heroArtworkVisible && !mediaBackgroundVisible
+    val mistSurfaceVisible = !heroArtworkVisible && !mediaBackgroundVisible && !isSolidBg && !isMonetColorsBg && !isMonetBg
+    val sharedArtworkOnHero = !isTabletLandscape && currentTab == FullPlayerTab.NOW_PLAYING && showFullBleed && heroArtworkVisible
     val playerForeground = when {
         solidBackgroundVisible && !(isFullBleedVideo && currentTab == FullPlayerTab.NOW_PLAYING) -> solidScheme.onPrimaryContainer
         monetColorsBackgroundVisible && !(isFullBleedVideo && currentTab == FullPlayerTab.NOW_PLAYING) -> monetScheme.onSurface
+        mistSurfaceVisible -> mistTokens.playerForeground
         else -> Color.White
     }
     // Artwork and video are dimmed overlays; their raw palette cannot determine text contrast.
-    val isThemeLight = solidBackgroundVisible && !isFullBleedVideo && solidSurface.luminance() > 0.5f
+    val isThemeLight = (solidBackgroundVisible && !isFullBleedVideo && solidSurface.luminance() > 0.5f) ||
+        (mistSurfaceVisible && !mistTokens.isDark)
+    val resolvedPlayerScheme = if (mistSurfaceVisible) inheritedScheme else playerScheme
 
     // The player paints its own surface edge to edge, so the system bar icons have to
     // follow that surface instead of the app theme: in a light theme the theme's dark
@@ -884,24 +906,30 @@ internal fun FullPlayer(
                     // Cancelled drags (e.g. track/tab change mid-gesture) must settle open without firing release actions.
                     directDismissEnd?.invoke(if (completed) velocityTracker.calculateVelocity().y else 0f, completed)
                 } else if (dragging) {
-                    isDismissDragging = false
                     var collapsing = false
                     if (completed) {
                         val velocityY = velocityTracker.calculateVelocity().y
+                        val containerHeight = (view.height.toFloat()).coerceAtLeast(1f)
+                        val targetAnchor = resolveSheetTargetAnchor(
+                            offsetPx = dismissDragY,
+                            velocityPxPerSec = velocityY,
+                            containerHeightPx = containerHeight,
+                            flingVelocityPxPerSec = dismissFlingVelocity,
+                        )
                         val fastDown = velocityY > dismissFlingVelocity
+                        pendingDismissVelocity[0] = velocityY.coerceIn(-4000f, 4000f)
                         when {
-                            currentTab == FullPlayerTab.QUEUE && (dismissDragY > swipeThreshold || (fastDown && dismissDragY > 0f)) ->
+                            currentTab == FullPlayerTab.QUEUE && (targetAnchor == PlayerSheetAnchor.COLLAPSED || (fastDown && dismissDragY > 0f)) ->
                                 latestOnTabChange(FullPlayerTab.NOW_PLAYING)
                             currentTab == FullPlayerTab.NOW_PLAYING && dismissDragY < -swipeThreshold ->
                                 latestOnTabChange(FullPlayerTab.QUEUE)
-                            dismissDragY > swipeThreshold || (fastDown && dismissDragY > 0f) -> {
+                            targetAnchor == PlayerSheetAnchor.COLLAPSED -> {
                                 collapsing = true
                                 latestOnCollapse()
                             }
                         }
                     }
-                    // Collapsing keeps the dragged offset: the close morph carries
-                    // the player away from there instead of it springing back first.
+                    isDismissDragging = false
                     if (!collapsing) dismissDragY = 0f
                 }
             }
@@ -921,7 +949,7 @@ internal fun FullPlayer(
             resetKey = videoFullscreenActive,
             onBack = { isVideoFullscreen = false },
         ) {
-            SupportPromptArtwork(Modifier.fillMaxSize(), accent = ambientColor) {
+            Box(Modifier.fillMaxSize()) {
                 FullscreenLandscapeVideoStage(
                     track = track,
                     musicPlayer = player,
@@ -957,7 +985,7 @@ internal fun FullPlayer(
     } else {
         activePaletteScheme.onPrimaryContainer
     }
-    MaterialTheme(colorScheme = playerScheme) {
+    MaterialTheme(colorScheme = resolvedPlayerScheme) {
     CompositionLocalProvider(
         LocalLiquidGlass provides fullGlass,
         LocalLiquidGlassBackdrop provides if (fullGlass) playerBackdrop else null,
@@ -966,8 +994,20 @@ internal fun FullPlayer(
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalIsDarkTheme provides !isThemeLight,
         LocalPlayerForeground provides playerForeground,
-        LocalPlayerButtonContainer provides if (!isControlsTranslucent) solidButtonContainerColor else null,
-        LocalPlayerButtonContent provides if (!isControlsTranslucent) solidButtonContentColor else null,
+        LocalPlayerButtonContainer provides if (!isControlsTranslucent) {
+            solidButtonContainerColor
+        } else if (mistSurfaceVisible) {
+            mistTokens.controlContainer
+        } else {
+            null
+        },
+        LocalPlayerButtonContent provides if (!isControlsTranslucent) {
+            solidButtonContentColor
+        } else if (mistSurfaceVisible) {
+            mistTokens.controlContent
+        } else {
+            null
+        },
         LocalCanvasMotionSource provides if (canvasMotionVisible || isFullBleedVideo) canvasMotionSource else null,
         LocalPlayerLikeMotion provides likeMotion,
         LocalLyricsAlignment provides LyricsAlignment(lyricsCentered, onSetLyricsCentered),
@@ -977,10 +1017,12 @@ internal fun FullPlayer(
         color = when {
             isSolidBg -> solidSurface
             isMonetColorsBg -> monetColorsSurface
+            mistSurfaceVisible -> mistTokens.playerSurface
             else -> MaterialTheme.colorScheme.surface
         },
         modifier = Modifier
             .fillMaxSize()
+            .playerSharedSurface()
             .graphicsLayer {
                 translationY = shownDismissY.coerceAtLeast(0f)
                 val playerHeight = size.height.coerceAtLeast(1f)
@@ -1031,7 +1073,7 @@ internal fun FullPlayer(
                 )
             }
             val heroAlpha by animateFloatAsState(
-                targetValue = if (currentTab == FullPlayerTab.NOW_PLAYING && !supportArtworkVisible) 1f else 0f,
+                targetValue = if (currentTab == FullPlayerTab.NOW_PLAYING) 1f else 0f,
                 animationSpec = tween(280, easing = FastOutSlowInEasing),
                 label = "heroAlpha",
             )
@@ -1067,7 +1109,29 @@ internal fun FullPlayer(
             // Glass needs the artwork beneath the scrims to retain its colours.
             // Capture only backgrounds; controls and live video remain siblings.
             Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
-            if (!mediaBackgroundVisible && !isMonetBg && !isMonetColorsBg && !isSolidBg) {
+            if (mistSurfaceVisible && mistTokens.preset != MistThemePreset.DYNAMIC_ALBUM) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(mistTokens.gradientTop, mistTokens.gradientBottom),
+                            ),
+                        ),
+                )
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.radialGradient(
+                                0f to mistTokens.accentGlow,
+                                0.7f to Color.Transparent,
+                                center = Offset(bgWidth * 0.25f, bgHeight * 0.2f),
+                                radius = bgMaxDimension * 0.85f,
+                            ),
+                        ),
+                )
+            } else if (!mediaBackgroundVisible && !isMonetBg && !isMonetColorsBg && !isSolidBg) {
                 FluidArtworkBackground(
                     track = track,
                     // Full-screen artwork fades into this background; only the queue hides it.
@@ -1331,7 +1395,8 @@ internal fun FullPlayer(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .fillMaxWidth()
-                            .height(heroHeight),
+                            .height(heroHeight)
+                            .playerSharedArtwork(enabled = sharedArtworkOnHero),
                     ) {
                         StaticArtworkHero(
                             name = track.title,
@@ -1761,7 +1826,7 @@ internal fun FullPlayer(
                         }
 
                         FullPlayerTab.QUEUE -> {
-                            val queuePullDown = remember(swipeThreshold) {
+                            val queuePullDown = remember(bgHeight, dismissFlingVelocity, reduceMotion) {
                                 object : NestedScrollConnection {
                                     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                                         if (source == NestedScrollSource.UserInput && available.y < 0f && dismissDragY > 0f) {
@@ -1788,8 +1853,15 @@ internal fun FullPlayer(
 
                                     override suspend fun onPreFling(available: Velocity): Velocity {
                                         if (dismissDragY > 0f) {
+                                            val anchor = resolveSheetTargetAnchor(
+                                                offsetPx = dismissDragY,
+                                                velocityPxPerSec = available.y,
+                                                containerHeightPx = bgHeight,
+                                                flingVelocityPxPerSec = dismissFlingVelocity,
+                                            )
+                                            pendingDismissVelocity[0] = available.y.coerceIn(-4000f, 4000f)
                                             isDismissDragging = false
-                                            if (dismissDragY > swipeThreshold) {
+                                            if (anchor == PlayerSheetAnchor.COLLAPSED) {
                                                 onTabChange(FullPlayerTab.NOW_PLAYING)
                                             }
                                             dismissDragY = 0f
@@ -1837,6 +1909,7 @@ internal fun FullPlayer(
                                     hideArtwork = isFullBleedVideo,
                                     ambientColor = ambientColor,
                                     isLiked = isLiked,
+                                    likeAnimationTrigger = likeAnimationTrigger,
                                     onToggleLiked = onHeartClick,
                                     onDoubleTapLike = onArtworkLike,
                                     youTubeLiked = youTubeLiked,
@@ -1884,9 +1957,8 @@ internal fun FullPlayer(
                                         label = "videoBias",
                                     )
 
-                                    SupportPromptArtwork(
+                                    Box(
                                         modifier = Modifier.fillMaxWidth().weight(1f),
-                                        accent = ambientColor,
                                     ) {
                                     BoxWithConstraints(
                                         modifier = Modifier
@@ -2101,6 +2173,7 @@ internal fun FullPlayer(
                                                 shadowElevation = if (state.isPlaying) 28.dp * sleeveAlpha else 12.dp * sleeveAlpha,
                                                 modifier = Modifier
                                                     .size(artworkSize)
+                                                    .playerSharedArtwork(enabled = !sharedArtworkOnHero && !isTabletLandscape)
                                                     .graphicsLayer {
                                                         scaleX = artworkPlayingScale
                                                         scaleY = artworkPlayingScale
@@ -2297,6 +2370,7 @@ internal fun FullPlayer(
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
+                                                    .playerSharedTitle(enabled = currentTab == FullPlayerTab.NOW_PLAYING && !isTabletLandscape)
                                                     .playingMarquee(state.isPlaying && windowActive),
                                             )
                                             Spacer(Modifier.height(4.dp))
@@ -2377,6 +2451,7 @@ internal fun FullPlayer(
                                                     liked = isLiked,
                                                     onClick = onHeartClick,
                                                     size = 48.dp,
+                                                    pulseTrigger = likeAnimationTrigger,
                                                 )
                                                 val lyricsInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                                 val isLyricsPressed by lyricsInteraction.collectIsPressedAsState()
@@ -2507,7 +2582,7 @@ internal fun FullPlayer(
                     onEnterPortraitFullscreen = { videoFullBleedOverride = false },
                     fullBleed = true,
                     modifier = Modifier.fillMaxSize(),
-                    artworkAlpha = supportArtworkAlpha,
+                    artworkAlpha = 1f,
                     overlay = playerContent,
                 )
             } else {

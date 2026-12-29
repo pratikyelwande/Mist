@@ -300,7 +300,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
-import com.lastwave.app.ui.support.SupportPromptArtwork
 import com.lastwave.app.ui.common.PlaylistCover
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
@@ -358,6 +357,7 @@ internal fun FullPlayerLandscape(
     hideArtwork: Boolean = false,
     ambientColor: Color,
     isLiked: Boolean,
+    likeAnimationTrigger: Int = 0,
     onToggleLiked: () -> Unit,
     onDoubleTapLike: () -> Unit,
     youTubeLiked: Boolean?,
@@ -386,7 +386,7 @@ internal fun FullPlayerLandscape(
         modifier = Modifier.fillMaxSize(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SupportPromptArtwork(Modifier.weight(1f).fillMaxHeight(), accent = ambientColor) {
+        Box(Modifier.weight(1f).fillMaxHeight()) {
         if (hideArtwork) {
             Spacer(Modifier.fillMaxSize())
         } else LandscapeArtworkPane(
@@ -402,7 +402,7 @@ internal fun FullPlayerLandscape(
             isVideoActive = isVideoActive,
             onCloseVideo = onCloseVideo,
             onEnterFullscreen = onEnterFullscreen,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().playerSharedArtwork(),
         )
         }
 
@@ -457,6 +457,7 @@ internal fun FullPlayerLandscape(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .playerSharedTitle()
                             .playingMarquee(state.isPlaying && windowActive),
                     )
                     Spacer(Modifier.height(4.dp))
@@ -510,6 +511,7 @@ internal fun FullPlayerLandscape(
                         liked = isLiked,
                         onClick = onToggleLiked,
                         size = 50.dp,
+                        pulseTrigger = likeAnimationTrigger,
                     )
                     val lyricsInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                     val isLyricsPressed by lyricsInteraction.collectIsPressedAsState()

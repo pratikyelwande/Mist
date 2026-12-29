@@ -240,8 +240,8 @@ android {
         buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
         targetSdk = 35
-        versionCode = 43
-        versionName = "5.5.0"
+        versionCode = 45
+        versionName = "5.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -529,14 +529,14 @@ dependencies {
     // InnerTubeX cipher-context fetches use Ktor's OkHttp engine so TLS follows
     // the same Android trust path as the app's working OkHttp requests. CIO
     // remains a fallback; the Android engine closed streams on cancellation.
-    runtimeOnly("io.ktor:ktor-client-okhttp:3.6.2")
-    runtimeOnly("io.ktor:ktor-client-cio:3.6.2")
+    runtimeOnly("io.ktor:ktor-client-okhttp:3.6.3")
+    runtimeOnly("io.ktor:ktor-client-cio:3.6.3")
 
     // Unit Testing dependencies
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.google.truth:truth:1.4.5")
     testImplementation("org.robolectric:robolectric:4.18")
-    testImplementation("io.mockk:mockk:1.13.10")
+    testImplementation("io.mockk:mockk:1.14.13")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")

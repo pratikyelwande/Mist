@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">לוגו לבן עם פסים שחורים</string>
     <string name="app_icon_black">שחור אובסידיאן</string>
     <string name="app_icon_black_sub">לוגו שחור עם פסים לבנים</string>
-    <string name="settings_lastwave_theme">ערכת הנושא הייחודית של LastWave</string>
+    <string name="settings_lastwave_theme">ערכת הנושא הייחודית של Mist</string>
     <string name="settings_lastwave_theme_sub">פלטת לוגו מותאמת • ליים חשמלי וטורקיז אובסידיאן</string>
     <string name="settings_amoled">מצב AMOLED</string>
     <string name="settings_amoled_sub">רקע שחור טהור (במצב כהה בלבד)</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">שחזור</string>
     <string name="settings_restore_sub">טעינת קובץ גיבוי או פלייליסט בפורמט JSON</string>
     <string name="settings_section_about">אודות</string>
-    <string name="settings_updates_support">עדכונים &amp; תמיכה</string>
-    <string name="settings_more_from_us">עוד מאיתנו</string>
     <string name="settings_diagnostics">ייצוא נתוני אבחון</string>
     <string name="settings_diagnostics_sub">שיתוף יומנים לפתרון תקלות</string>
     <string name="settings_check_updates">בדיקת עדכונים</string>
     <string name="settings_source_code">קוד מקור</string>
-    <string name="about_made_by">נוצר על ידי צוות LastWave</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">ביטול</string>
     <string name="common_done">סיום</string>
@@ -717,7 +714,7 @@
     <string name="menu_start_mix_short">התחל לערבב</string>
     <string name="menu_audio_details">פרטי שמע</string>
     <string name="menu_cast_short">שחקנים</string>
-    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="settings_jam_title">Jam</string>
     <string name="settings_jam_sub">האזן יחד בזמן אמת \u2022 אירח או הצטרף עם קוד</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">הכי חדש ראשון</string>
@@ -1043,11 +1040,6 @@
     <string name="set_discord_paused_title">הצג כאשר מושהה</string>
     <string name="set_discord_paused_on">מופעל • כרטיס מושהה נשאר עד 10 דקות</string>
     <string name="set_discord_paused_off">כבוי • הכרטיס מתנקה ברגע שתשהה</string>
-    <string name="set_tg_sub">הצטרף ל-@clashprojects בטלגרם</string>
-    <string name="set_discord_support">תמיכה ב-Discord</string>
-    <string name="set_discord_support_sub">הצטרף לקהילת Discord שלנו</string>
-    <string name="set_more_apps_sub">הצטרף ל-@MaterialYouApp בטלגרם</string>
-    <string name="toast_no_browser_tg">אין דפדפן תואם או אפליקציית טלגרם זמינה</string>
     <string name="toast_no_browser">אין דפדפן תואם זמין</string>
     <string name="toast_no_browser_plain">אין דפדפן זמין</string>
     <string name="toast_no_browser_lfm">אין דפדפן זמין לחיבור Last.fm</string>
@@ -1314,7 +1306,7 @@
     <string name="lyshare_color_white">לבן</string>
     <string name="lyshare_color_black">שחור</string>
     <string name="lyshare_color_accent">מבטא</string>
-    <string name="lyshare_color_brand">LastWave ליים</string>
+    <string name="lyshare_color_brand">Mist ליים</string>
     <string name="lyshare_accessibility_line_selected">נבחר, שורה %1$d של %2$d</string>
     <string name="lyshare_accessibility_line_unselected">שורה %1$d של %2$d</string>
     <!-- Remaining screen strings -->

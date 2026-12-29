@@ -271,13 +271,10 @@
     <string name="settings_restore">Restaurar</string>
     <string name="settings_restore_sub">Carrega backup ou JSON de playlist</string>
     <string name="settings_section_about">Sobre</string>
-    <string name="settings_updates_support">Atualizações e suporte</string>
-    <string name="settings_more_from_us">Mais de nós</string>
     <string name="settings_diagnostics">Exportar diagnóstico</string>
     <string name="settings_diagnostics_sub">Compartilha registros para solução de problemas</string>
     <string name="settings_check_updates">Verificar atualizações</string>
     <string name="settings_source_code">Código-fonte</string>
-    <string name="about_made_by">Feito pela Equipe LastWave</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">Cancelar</string>
     <string name="common_done">Concluir</string>
@@ -1042,11 +1039,6 @@
     <string name="set_discord_paused_title">Mostrar quando pausado</string>
     <string name="set_discord_paused_on">Em • um cartão pausado fica até 10 minutos</string>
     <string name="set_discord_paused_off">Desativado• o cartão limpa assim que você pausar</string>
-    <string name="set_tg_sub">Junte-se a @clashprojects no Telegram</string>
-    <string name="set_discord_support">Suporte para discórdia</string>
-    <string name="set_discord_support_sub">Junte-se à nossa comunidade Discord</string>
-    <string name="set_more_apps_sub">Junte-se a @MaterialYouApp no Telegram</string>
-    <string name="toast_no_browser_tg">Nenhum navegador compatível ou aplicativo Telegram está disponível</string>
     <string name="toast_no_browser">Nenhum navegador compatível está disponível</string>
     <string name="toast_no_browser_plain">Nenhum navegador está disponível</string>
     <string name="toast_no_browser_lfm">Nenhum navegador disponível para conectar Last.fm</string>
@@ -1313,7 +1305,7 @@
     <string name="lyshare_color_white">Branco</string>
     <string name="lyshare_color_black">Preto</string>
     <string name="lyshare_color_accent">Destaque</string>
-    <string name="lyshare_color_brand">Lima LastWave</string>
+    <string name="lyshare_color_brand">Lima Mist</string>
     <string name="lyshare_accessibility_line_selected">Selecionada, linha %1$d de %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Linha %1$d de %2$d</string>
     <!-- Remaining screen strings -->

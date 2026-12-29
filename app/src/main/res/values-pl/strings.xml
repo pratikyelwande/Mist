@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">Białe logo z czarnymi liniami paskowymi</string>
     <string name="app_icon_black">Czarny Obsydian</string>
     <string name="app_icon_black_sub">Czarne logo z białymi liniami paska</string>
-    <string name="settings_lastwave_theme">Motyw Podpisu LastWave</string>
+    <string name="settings_lastwave_theme">Motyw Podpisu Mist</string>
     <string name="settings_lastwave_theme_sub">Paleta logo Bespoe • Elektryczny wapień &amp; Obsydian Teal</string>
     <string name="settings_amoled">Tryb AMOLED</string>
     <string name="settings_amoled_sub">Czyste czarne tło (tylko tryb łuku)</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">Przywróć</string>
     <string name="settings_restore_sub">Załaduj kopię zapasową lub playlistę JSON</string>
     <string name="settings_section_about">O programie</string>
-    <string name="settings_updates_support">Aktualizacje &amp; Wsparcie</string>
-    <string name="settings_more_from_us">Więcej od nas</string>
     <string name="settings_diagnostics">Eksportuj diagnostykę</string>
     <string name="settings_diagnostics_sub">Udostępnij dzienniki do rozwiązywania problemów</string>
     <string name="settings_check_updates">Sprawdź aktualizacje</string>
     <string name="settings_source_code">Kod źródłowy</string>
-    <string name="about_made_by">Wykonane przez Zespół LastWave</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">Anuluj</string>
     <string name="common_done">Gotowe</string>
@@ -718,7 +715,7 @@
     <string name="menu_start_mix_short">Rozpocznij mieszaninę</string>
     <string name="menu_audio_details">Szczegóły dźwięku</string>
     <string name="menu_cast_short">Sztaby i pręty ze stali nierdzewnej</string>
-    <string name="settings_jam_title">Jam LastWave</string>
+    <string name="settings_jam_title">Jam Mist</string>
     <string name="settings_jam_sub">Słuchaj razem w czasie rzeczywistym \u2022 Host lub dołącz do kodu</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Najnowsze od</string>
@@ -1044,11 +1041,6 @@
     <string name="set_discord_paused_title">Pokaż po wstrzymaniu</string>
     <string name="set_discord_paused_on">• Wstrzymana karta pozostaje do 10 minut</string>
     <string name="set_discord_paused_off">• Karta wyczyści się natychmiast po wstrzymaniu</string>
-    <string name="set_tg_sub">Dołącz do @clashprojects na Telegramie</string>
-    <string name="set_discord_support">Wsparcie Discorda</string>
-    <string name="set_discord_support_sub">Dołącz do naszej społeczności Discorda</string>
-    <string name="set_more_apps_sub">Dołącz do @MaterialYouApp na Telegramie</string>
-    <string name="toast_no_browser_tg">Brak kompatybilnej przeglądarki lub aplikacji Telegram</string>
     <string name="toast_no_browser">Brak dostępnej przeglądarki</string>
     <string name="toast_no_browser_plain">Brak dostępnej przeglądarki</string>
     <string name="toast_no_browser_lfm">Brak dostępnej przeglądarki do połączenia Last.fm</string>
@@ -1315,7 +1307,7 @@
     <string name="lyshare_color_white">Biały</string>
     <string name="lyshare_color_black">Czarny</string>
     <string name="lyshare_color_accent">Akcent</string>
-    <string name="lyshare_color_brand">Limonka LastWave</string>
+    <string name="lyshare_color_brand">Limonka Mist</string>
     <string name="lyshare_accessibility_line_selected">Zaznaczone, linia %1$d %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Linia %1$d %2$d</string>
     <!-- Remaining screen strings -->

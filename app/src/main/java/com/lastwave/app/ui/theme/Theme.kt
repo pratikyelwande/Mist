@@ -59,16 +59,42 @@ fun LastWaveTheme(
     content: @Composable () -> Unit,
 ) {
     val isSystemDark = isSystemInDarkTheme()
-    val isDark = when (themeState.themeMode) {
-        ThemeMode.SYSTEM -> isSystemDark
-        ThemeMode.DARK -> true
-        ThemeMode.LIGHT -> false
+    val isDark = if (themeState.mistThemeActive) {
+        themeState.mistTheme.isDark
+    } else {
+        when (themeState.themeMode) {
+            ThemeMode.SYSTEM -> isSystemDark
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+        }
     }
     // ThemeRepository resolves the scheme (now-playing artwork, else wallpaper
-    // Monet on S+), so the UI, widgets and notification agree. Not animated: the
-    // scheme is a static local, so each animation frame recomposed the whole app
-    // and froze the full player opening on a new song for ~0.5 s.
+    // Monet on S+), so the UI, widgets and notification agree. The root ColorScheme
+    // updates directly to avoid full-app per-frame recomposition stalls, while
+    // LocalMistThemeTokens below crossfades gradients, frosted surfaces, and player colors.
     val activeColorScheme = if (isDark) themeState.darkColorScheme else themeState.lightColorScheme
+    val targetMistTokens = remember(themeState.mistTheme, themeState.dynamicArtworkSeed, activeColorScheme, isDark) {
+        if (themeState.mistThemeActive) {
+            mistThemeTokensFor(themeState.mistTheme, artworkSeedHex = themeState.dynamicArtworkSeed, scheme = activeColorScheme)
+        } else {
+            MistThemeTokens(
+                preset = themeState.mistTheme,
+                isDark = isDark,
+                gradientTop = activeColorScheme.surfaceContainerHigh,
+                gradientBottom = activeColorScheme.surfaceContainerLowest,
+                frostedSurface = activeColorScheme.surfaceContainerHigh.copy(alpha = 0.84f),
+                frostedBorder = activeColorScheme.outlineVariant.copy(alpha = 0.45f),
+                playerSurface = activeColorScheme.surface,
+                playerForeground = activeColorScheme.onSurface,
+                controlContainer = activeColorScheme.secondaryContainer,
+                controlContent = activeColorScheme.onSecondaryContainer,
+                progressActive = activeColorScheme.primary,
+                progressTrack = activeColorScheme.onSurface.copy(alpha = 0.2f),
+                accentGlow = activeColorScheme.primary.copy(alpha = 0.36f),
+            )
+        }
+    }
+    val mistTokens = rememberAnimatedMistThemeTokens(targetMistTokens)
 
     // A screen that paints its own surface (the full player) can state what its bar
     // icons need; this theme is still the one place that writes the window, so a
@@ -140,6 +166,7 @@ fun LastWaveTheme(
                 LocalAppFont provides themeState.appFont,
                 LocalUseBoldFont provides themeState.useBoldFont,
                 LocalIsDarkTheme provides isDark,
+                LocalMistThemeTokens provides mistTokens,
             ) {
                 content()
             }

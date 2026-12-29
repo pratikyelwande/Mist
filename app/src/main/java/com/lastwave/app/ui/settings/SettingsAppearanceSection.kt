@@ -201,6 +201,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import com.lastwave.app.data.local.AppLanguage
 import com.lastwave.app.data.local.nativeDisplayName
 import com.lastwave.app.data.lyrics.TRANSLATION_LANGUAGES
@@ -234,9 +239,12 @@ import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 import com.lastwave.app.R
 import com.lastwave.app.data.local.AccentMode
 import com.lastwave.app.data.local.AppFont
+import com.lastwave.app.data.local.MistThemePreset
 import com.lastwave.app.data.local.ThemeMode
 import com.lastwave.app.data.local.AppIcon
 import com.lastwave.app.ui.theme.appFontPreviewFamily
+import com.lastwave.app.ui.theme.mistThemeScheme
+import com.lastwave.app.ui.theme.mistThemeTokensFor
 import com.lastwave.app.data.local.EQ_BAND_FREQS_HZ
 import com.lastwave.app.data.local.EQ_MAX_GAIN_DB
 import com.lastwave.app.data.local.EqualizerPresets
@@ -593,6 +601,195 @@ internal fun AppFontSelectorCard(
                         ),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 2.dp),
                 )
+            }
+        }
+    }
+}
+
+private data class MistThemeOption(
+    val preset: MistThemePreset,
+    val titleRes: Int,
+    val subtitleRes: Int,
+)
+
+private val MIST_THEME_OPTIONS = listOf(
+    MistThemeOption(MistThemePreset.MIDNIGHT_MIST, R.string.mist_theme_midnight, R.string.mist_theme_midnight_sub),
+    MistThemeOption(MistThemePreset.DYNAMIC_ALBUM, R.string.mist_theme_dynamic, R.string.mist_theme_dynamic_sub),
+    MistThemeOption(MistThemePreset.FROST_NORDIC, R.string.mist_theme_frost, R.string.mist_theme_frost_sub),
+    MistThemeOption(MistThemePreset.CYBER_VAPOR, R.string.mist_theme_cyber, R.string.mist_theme_cyber_sub),
+    MistThemeOption(MistThemePreset.LIGHT_MIST, R.string.mist_theme_light, R.string.mist_theme_light_sub),
+)
+
+@Composable
+internal fun MistThemePickerCard(
+    currentPreset: MistThemePreset,
+    currentThemeMode: ThemeMode,
+    mistThemeActive: Boolean,
+    dynamicArtworkSeed: String?,
+    onSelectPreset: (MistThemePreset) -> Unit,
+    onSelectThemeMode: (ThemeMode) -> Unit,
+    isHighlighted: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    val cardShape = RoundedCornerShape(24.dp)
+    Card(
+        shape = cardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = if (isHighlighted) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+            } else {
+                MaterialTheme.colorScheme.surfaceContainer
+            },
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .settingHighlightGlow(isHighlighted = isHighlighted, shape = cardShape),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(
+                    icon = Icons.Rounded.Palette,
+                    container = MaterialTheme.colorScheme.primaryContainer,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_theme_mode),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_mist_theme_sub),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            val modeItems = listOf(
+                ConnectedButtonItem(stringResource(R.string.theme_mode_system), Icons.Rounded.BrightnessAuto),
+                ConnectedButtonItem(stringResource(R.string.theme_mode_light), Icons.Rounded.LightMode),
+                ConnectedButtonItem(stringResource(R.string.theme_mode_dark), Icons.Rounded.DarkMode),
+            )
+            val selectedModeIdx = when {
+                mistThemeActive && currentThemeMode != ThemeMode.SYSTEM -> if (currentPreset.isDark) 2 else 1
+                mistThemeActive -> 0
+                currentThemeMode == ThemeMode.LIGHT -> 1
+                currentThemeMode == ThemeMode.DARK -> 2
+                else -> 0
+            }
+            ConnectedButtonGroup(
+                items = modeItems,
+                selectedIndex = selectedModeIdx,
+                onSelect = { idx ->
+                    val mode = when (idx) {
+                        0 -> ThemeMode.SYSTEM
+                        1 -> ThemeMode.LIGHT
+                        else -> ThemeMode.DARK
+                    }
+                    onSelectThemeMode(mode)
+                },
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MIST_THEME_OPTIONS.forEach { option ->
+                    val selected = option.preset == currentPreset
+                    val seed = if (option.preset == MistThemePreset.DYNAMIC_ALBUM) dynamicArtworkSeed else null
+                    val previewScheme = remember(option.preset, seed) { mistThemeScheme(option.preset, seed) }
+                    val previewTokens = remember(option.preset, seed, previewScheme) { mistThemeTokensFor(option.preset, seed, previewScheme) }
+                    val borderColor by androidx.compose.animation.animateColorAsState(
+                        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                        animationSpec = tween(220),
+                        label = "mistPresetBorder",
+                    )
+                    val title = stringResource(option.titleRes)
+                    val subtitle = stringResource(option.subtitleRes)
+                    Surface(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            onSelectPreset(option.preset)
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        },
+                        border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .semantics {
+                                this.selected = selected
+                                this.role = Role.RadioButton
+                                this.contentDescription = "$title. $subtitle"
+                            },
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 48.dp, height = 36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(previewTokens.gradientTop, previewTokens.gradientBottom),
+                                        ),
+                                    )
+                                    .border(1.dp, previewTokens.frostedBorder, RoundedCornerShape(10.dp)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Box(Modifier.size(10.dp).clip(CircleShape).background(previewScheme.primary))
+                                    Box(Modifier.size(10.dp).clip(CircleShape).background(previewScheme.secondary))
+                                    Box(Modifier.size(10.dp).clip(CircleShape).background(previewScheme.tertiary))
+                                }
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (selected) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

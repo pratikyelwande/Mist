@@ -100,7 +100,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -438,7 +437,7 @@ enum class SettingsTab(
         titleRes = R.string.set_cat_about,
         subtitleRes = R.string.set_cat_about_sub,
         title = "About",
-        subtitle = "Version info, Telegram community, GitHub repository",
+        subtitle = "Version info & source code",
         icon = Icons.Rounded.Info,
     ),
     LYRICS(
@@ -1519,23 +1518,53 @@ fun SettingsScreen(
 
                     SettingsTab.APPEARANCE -> {
                         item {
+                            val isSystemDark = androidx.compose.foundation.isSystemInDarkTheme()
+                            val currentPreset = theme?.mistTheme ?: com.lastwave.app.data.local.MistThemePreset.MIDNIGHT_MIST
+                            val currentThemeMode = theme?.themeMode ?: ThemeMode.SYSTEM
+                            val mistThemeActive = theme?.mistThemeActive ?: true
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SectionLabel(stringResource(R.string.settings_section_appearance))
+                                MistThemePickerCard(
+                                    currentPreset = currentPreset,
+                                    currentThemeMode = currentThemeMode,
+                                    mistThemeActive = mistThemeActive,
+                                    dynamicArtworkSeed = theme?.dynamicArtworkSeed,
+                                    onSelectPreset = { preset ->
+                                        viewModel.setMistTheme(preset)
+                                        viewModel.setThemeMode(if (preset.isDark) ThemeMode.DARK else ThemeMode.LIGHT)
+                                    },
+                                    onSelectThemeMode = { mode ->
+                                        viewModel.setThemeMode(mode)
+                                        if (mistThemeActive) {
+                                            when (mode) {
+                                                ThemeMode.SYSTEM -> viewModel.setMistTheme(
+                                                    if (isSystemDark) com.lastwave.app.data.local.MistThemePreset.MIDNIGHT_MIST
+                                                    else com.lastwave.app.data.local.MistThemePreset.LIGHT_MIST,
+                                                )
+                                                ThemeMode.LIGHT -> if (currentPreset.isDark) {
+                                                    viewModel.setMistTheme(com.lastwave.app.data.local.MistThemePreset.LIGHT_MIST)
+                                                }
+                                                ThemeMode.DARK -> if (!currentPreset.isDark) {
+                                                    viewModel.setMistTheme(com.lastwave.app.data.local.MistThemePreset.MIDNIGHT_MIST)
+                                                }
+                                            }
+                                        }
+                                    },
+                                    isHighlighted = (highlightedSettingId == "appearance.theme_mode"),
+                                )
+                            }
+                        }
+                        item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SectionLabel(stringResource(R.string.settings_section_appearance))
-                    SettingsGroup(rowCount = 11) { index, position ->
+                    SettingsGroup(rowCount = 10) { index, position ->
                         when (index) {
-                            0 -> ThemeModeSelectorCard(
-                                currentThemeMode = theme?.themeMode ?: ThemeMode.SYSTEM,
-                                onSelectThemeMode = viewModel::setThemeMode,
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "appearance.theme_mode"),
-                            )
-                            1 -> AppIconSelectorCard(
+                            0 -> AppIconSelectorCard(
                                 currentIcon = theme?.appIcon ?: AppIcon.DEFAULT,
                                 onSelectAppIcon = viewModel::setAppIcon,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.app_icon"),
                             )
-                            2 -> SettingsToggleCard(
+                            1 -> SettingsToggleCard(
                                 icon = Icons.Rounded.AutoAwesome,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1546,7 +1575,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lastwave_theme"),
                             )
-                            3 -> SettingsToggleCard(
+                            2 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Contrast,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1558,7 +1587,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.amoled"),
                             )
-                            4 -> SettingsToggleCard(
+                            3 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Palette,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1574,7 +1603,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.dynamic_color"),
                             )
-                            5 -> SettingsToggleCard(
+                            4 -> SettingsToggleCard(
                                 icon = Icons.Rounded.BubbleChart,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1585,7 +1614,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.liquid_glass"),
                             )
-                            6 -> SettingsToggleCard(
+                            5 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Apps,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1601,7 +1630,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.md3_nav_bar"),
                             )
-                            7 -> SettingsToggleCard(
+                            6 -> SettingsToggleCard(
                                 icon = Icons.Rounded.BlurOn,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1617,7 +1646,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.liquid_tabs_nav_bar"),
                             )
-                            8 -> SettingsToggleCard(
+                            7 -> SettingsToggleCard(
                                 icon = Icons.Rounded.VisibilityOff,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1628,13 +1657,13 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.hide_nav_tabs"),
                             )
-                            9 -> AppFontSelectorCard(
+                            8 -> AppFontSelectorCard(
                                 currentFont = misc.appFont,
                                 onSelectFont = viewModel::setAppFont,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.app_font"),
                             )
-                            10 -> SettingsToggleCard(
+                            9 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Vibration,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -2771,52 +2800,9 @@ fun SettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_about))
                     var crashReporting by remember { mutableStateOf(com.lastwave.app.diagnostics.SentryReporting.isEnabled(context)) }
-                    SettingsGroup(rowCount = 5) { index, position ->
+                    SettingsGroup(rowCount = 2) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
-                                icon = Icons.AutoMirrored.Rounded.Send,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.settings_updates_support),
-                                subtitle = stringResource(R.string.set_tg_sub),
-                                onClick = {
-                                    if (!openTelegramChannel(context, "clashprojects")) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser_tg))
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.telegram_support"),
-                            )
-                            1 -> SettingsActionCard(
-                                icon = Icons.Rounded.Group,
-                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                title = stringResource(R.string.set_discord_support),
-                                subtitle = stringResource(R.string.set_discord_support_sub),
-                                onClick = {
-                                    val discordIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/TMCEPSUNk2"))
-                                    if (!startActivitySafely(context, discordIntent)) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser))
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.discord_support"),
-                            )
-                            2 -> SettingsActionCard(
-                                icon = Icons.Rounded.AutoAwesome,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.settings_more_from_us),
-                                subtitle = stringResource(R.string.set_more_apps_sub),
-                                onClick = {
-                                    if (!openTelegramChannel(context, "MaterialYouApp")) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser_tg))
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.more_apps"),
-                            )
-                            3 -> SettingsActionCard(
                                 icon = Icons.Rounded.Code,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -2826,7 +2812,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "about.diagnostics"),
                             )
-                            4 -> SettingsToggleCard(
+                            else -> SettingsToggleCard(
                                 icon = Icons.Rounded.BugReport,
                                 iconContainer = MaterialTheme.colorScheme.errorContainer,
                                 iconTint = MaterialTheme.colorScheme.onErrorContainer,
@@ -2955,18 +2941,6 @@ fun SettingsScreen(
                             )
                         }
                     }
-
-                    Spacer(Modifier.height(14.dp))
-                    SectionLabel(textContext.getString(R.string.set_more_from_us))
-                    Spacer(Modifier.height(8.dp))
-                    MoreFromUsCard(
-                        onOpenUrl = { url ->
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                            if (!startActivitySafely(context, intent)) {
-                                viewModel.showToast(context.getString(R.string.toast_no_browser_plain))
-                            }
-                        }
-                    )
                 }
             }
                     }

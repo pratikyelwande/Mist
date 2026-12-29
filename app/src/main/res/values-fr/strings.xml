@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">Logo blanc avec bandes noires</string>
     <string name="app_icon_black">Noir Obsidienne</string>
     <string name="app_icon_black_sub">Logo noir avec bandes blanches</string>
-    <string name="settings_lastwave_theme">Thème de signature LastWave</string>
+    <string name="settings_lastwave_theme">Thème de signature Mist</string>
     <string name="settings_lastwave_theme_sub">Palette de logo Bespoke • Verre Électrique &amp; Turquoise Obsidienne</string>
     <string name="settings_amoled">Mode AMOLED</string>
     <string name="settings_amoled_sub">Fond noir pur</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">Restaurer</string>
     <string name="settings_restore_sub">Charge une sauvegarde ou un JSON de playlist</string>
     <string name="settings_section_about">À propos</string>
-    <string name="settings_updates_support">Mises à jour et assistance</string>
-    <string name="settings_more_from_us">Plus de notre part</string>
     <string name="settings_diagnostics">Exporter le diagnostic</string>
     <string name="settings_diagnostics_sub">Partage les journaux pour le dépannage</string>
     <string name="settings_check_updates">Vérifier les mises à jour</string>
     <string name="settings_source_code">Code source</string>
-    <string name="about_made_by">Fabriqué par l\'équipe LastWave</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">Annuler</string>
     <string name="common_done">Terminé</string>
@@ -1042,11 +1039,6 @@
     <string name="set_discord_paused_title">Afficher lorsque mis en pause</string>
     <string name="set_discord_paused_on">Activé • une carte en pause reste jusqu\'à 10 minutes</string>
     <string name="set_discord_paused_off">Désactivé • la carte s\'efface dès que vous mettez en pause</string>
-    <string name="set_tg_sub">Rejoignez @clashprojects sur Telegram</string>
-    <string name="set_discord_support">Prise en charge de Discorde</string>
-    <string name="set_discord_support_sub">Rejoignez notre communauté Discord</string>
-    <string name="set_more_apps_sub">Rejoignez @MaterialYouApp sur Telegram</string>
-    <string name="toast_no_browser_tg">Aucun navigateur ou application Telegram compatible n\'est disponible</string>
     <string name="toast_no_browser">Aucun navigateur compatible n\'est disponible</string>
     <string name="toast_no_browser_plain">Aucun navigateur n\'est disponible</string>
     <string name="toast_no_browser_lfm">Aucun navigateur disponible pour se connecter Last.fm</string>
@@ -1313,7 +1305,7 @@
     <string name="lyshare_color_white">Blanc</string>
     <string name="lyshare_color_black">Noir</string>
     <string name="lyshare_color_accent">Accent</string>
-    <string name="lyshare_color_brand">Citron vert LastWave</string>
+    <string name="lyshare_color_brand">Citron vert Mist</string>
     <string name="lyshare_accessibility_line_selected">Sélectionnée, ligne %1$d sur %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Ligne %1$d sur %2$d</string>
     <!-- Remaining screen strings -->

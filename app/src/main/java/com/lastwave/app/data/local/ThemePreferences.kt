@@ -39,6 +39,19 @@ enum class ThemeMode(val storageValue: String) {
     }
 }
 
+enum class MistThemePreset(val storageValue: String, val isDark: Boolean) {
+    MIDNIGHT_MIST("midnight_mist", isDark = true),
+    DYNAMIC_ALBUM("dynamic_album", isDark = true),
+    FROST_NORDIC("frost_nordic", isDark = false),
+    CYBER_VAPOR("cyber_vapor", isDark = true),
+    LIGHT_MIST("light_mist", isDark = false);
+
+    companion object {
+        fun fromStorage(value: String?): MistThemePreset =
+            entries.firstOrNull { it.storageValue == value } ?: MIDNIGHT_MIST
+    }
+}
+
 data class ThemePrefs(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accentColor: String = "#006B58",
@@ -60,6 +73,9 @@ data class ThemePrefs(
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
     val savedAccentPresets: List<SavedAccentPreset> = emptyList(),
+    val mistTheme: MistThemePreset = MistThemePreset.MIDNIGHT_MIST,
+    /** True once the user explicitly chooses a Mist theme preset in Settings. */
+    val mistThemeConfigured: Boolean = false,
 )
 
 @Singleton
@@ -81,6 +97,7 @@ class ThemePreferences @Inject constructor(
         val USE_LEGACY_COLORS = booleanPreferencesKey("lw_useLegacyColors")
         val APP_ICON = stringPreferencesKey("lw_app_icon")
         val SAVED_ACCENT_PRESETS = stringPreferencesKey("lw_saved_accent_presets")
+        val MIST_THEME = stringPreferencesKey("lw_mist_theme")
     }
 
     val prefs: Flow<ThemePrefs> = dataStore.data
@@ -105,6 +122,8 @@ class ThemePreferences @Inject constructor(
                         p.readSafely(Keys.SAVED_ACCENT_PRESETS).orEmpty(),
                     )
                 }.getOrDefault(emptyList()),
+                mistTheme = MistThemePreset.fromStorage(p.readSafely(Keys.MIST_THEME)),
+                mistThemeConfigured = p.readSafely(Keys.MIST_THEME) != null,
             )
         }
 
@@ -197,5 +216,10 @@ class ThemePreferences @Inject constructor(
 
     suspend fun setAppIcon(icon: AppIcon) {
         dataStore.edit { it[Keys.APP_ICON] = icon.id }
+    }
+
+    /** Persists only the Mist theme key so legacy appearance preferences stay untouched. */
+    suspend fun setMistTheme(preset: MistThemePreset) {
+        dataStore.edit { it[Keys.MIST_THEME] = preset.storageValue }
     }
 }

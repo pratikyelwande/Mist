@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.ThumbDown
+import androidx.compose.material.icons.rounded.Luggage
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
@@ -103,6 +104,7 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
     trackLinkViewModel: TrackLinkViewModel,
     exclusionViewModel: RecommendationExclusionMenuViewModel,
     openDetails: () -> Unit,
+    openSaveForTrip: () -> Unit,
     openJam: () -> Unit,
     openSyncedVideo: () -> Unit,
     openTimer: () -> Unit,
@@ -192,6 +194,15 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
                     add {
                         MenuActionRow(Icons.Rounded.Timer, stringResource(R.string.menu_sleep_timer), enabled = !dismissing) {
                             openTimer()
+                        }
+                    }
+                    add {
+                        MenuActionRow(
+                            Icons.Rounded.Luggage,
+                            stringResource(R.string.travel_save_for_trip),
+                            enabled = !dismissing,
+                        ) {
+                            openSaveForTrip()
                         }
                     }
                     add {
