@@ -1,6 +1,22 @@
 package com.lastwave.app.data.travel
 
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.generate.youtubeVideoIdOrNull
+
+/** Retain the selected recording across worker restarts without persisting a stream URL. */
+internal object TravelTrackDownload {
+    const val PROVIDER_ID = "mist"
+
+    fun contentKey(track: GeneratedTrack, policy: TravelQualityPolicy): String {
+        val recording = track.youtubeVideoIdOrNull()?.let { "video:$it" } ?: "track:${track.key}"
+        return "$PROVIDER_ID:${policy.name}:$recording"
+    }
+
+    fun videoId(contentKey: String): String? {
+        val recording = contentKey.substringAfter(':').substringAfter(':')
+        return recording.removePrefix("video:").takeIf { recording.startsWith("video:") }
+    }
+}
 
 /**
  * A downloadable audio rendition returned by an authorized Travel Mode provider.

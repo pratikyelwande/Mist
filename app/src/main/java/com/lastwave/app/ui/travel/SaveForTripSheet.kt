@@ -84,11 +84,7 @@ fun SaveForTripSheet(
     var lossyFallbackAccepted by remember { mutableStateOf(false) }
 
     LaunchedEffect(playlistId, offlinePlaylistId, singleTrack, storageCapBytes, qualityPolicy) {
-        when {
-            singleTrack != null -> viewModel.loadSingleTrackPreview(singleTrack, storageCapBytes, qualityPolicy)
-            offlinePlaylistId != null -> viewModel.loadOfflinePlaylistPreview(offlinePlaylistId, storageCapBytes, qualityPolicy)
-            playlistId != null -> viewModel.loadSavedPlaylistPreview(playlistId, storageCapBytes, qualityPolicy)
-        }
+        viewModel.loadPreview(singleTrack, offlinePlaylistId, playlistId, storageCapBytes, qualityPolicy)
     }
 
     LaunchedEffect(toast) {
@@ -105,6 +101,7 @@ fun SaveForTripSheet(
             TravelExpiryCalculator.computeExplicitExpiresAtMs(endDate, endTime, zone)
         }
     }
+    val isFutureDeadline = computedExpiresAtMs > viewModel.nowMs()
     val deadlineLabel = remember(computedExpiresAtMs, zone) {
         TravelExpiryCalculator.formatDeadline(computedExpiresAtMs, zone.id)
     }
@@ -180,8 +177,15 @@ fun SaveForTripSheet(
                     text = stringResource(R.string.travel_deadline_preview, deadlineLabel),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = if (isFutureDeadline) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 )
+                if (!isFutureDeadline) {
+                    Text(
+                        text = stringResource(R.string.travel_past_deadline_warning),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 Text(
                     text = stringResource(R.string.travel_cleanup_honest_note),
                     style = MaterialTheme.typography.bodySmall,
@@ -263,7 +267,8 @@ fun SaveForTripSheet(
                         Text(
                             text = stringResource(
                                 R.string.travel_storage_summary,
-                                formatBytes(p.estimatedManagedBytes),
+                                if (p.hasUnknownDownloadSize) stringResource(R.string.travel_size_unknown)
+                                else formatBytes(p.estimatedManagedBytes),
                                 formatBytes(p.freeBytes),
                                 formatBytes(p.safetyMarginBytes),
                             ),
@@ -288,7 +293,14 @@ fun SaveForTripSheet(
                                 )
                             }
                         }
-                        if (p.unavailableCount > 0) {
+                        val hasStartableTracks = (p.playableNowCount + p.eligibleManagedCount) > 0
+                        if (!hasStartableTracks) {
+                            Text(
+                                text = stringResource(R.string.travel_no_ready_tracks_warning),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        } else if (p.unavailableCount > 0) {
                             Text(
                                 text = stringResource(R.string.travel_phase_a_provider_note),
                                 style = MaterialTheme.typography.bodySmall,
@@ -345,12 +357,12 @@ fun SaveForTripSheet(
                             customEndDate = endDate,
                             endTime = endTime,
                             wifiOnly = wifiOnly,
-                            storageCapBytes = storageCapBytes,
-                            qualityPolicy = qualityPolicy,
                             onCreated = { onSaved() },
                         )
                     },
-                    enabled = preview?.canStart == true && !needsLossyConfirm,
+                    enabled = !isLoading && currentPreview?.canStart == true && isFutureDeadline &&
+                        currentPreview.qualityPolicy == qualityPolicy && currentPreview.storageCapBytes == storageCapBytes &&
+                        !needsLossyConfirm,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(stringResource(R.string.travel_start_button))

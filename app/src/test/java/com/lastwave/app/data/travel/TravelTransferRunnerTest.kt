@@ -4,7 +4,9 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.download.TrackDownloadManager
 import com.lastwave.app.data.local.db.AppDatabase
+import com.lastwave.app.data.lossless.LosslessMusicApi
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -22,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -34,6 +37,7 @@ class TravelTransferRunnerTest {
     private lateinit var storage: TravelStorage
     private lateinit var provider: TravelTransferProvider
     private lateinit var runner: TravelTransferRunner
+    private val downloadManager = mockk<TrackDownloadManager>()
     private val files = mutableMapOf<String, ByteArray>()
     private val requestedPaths = CopyOnWriteArrayList<String>()
     private var ignoreRangeHeader = false
@@ -110,6 +114,7 @@ class TravelTransferRunnerTest {
             provider = provider,
             httpClient = client,
             clock = TravelClock { nowMs },
+            downloadManager = downloadManager,
             testUnmeteredChecker = { isUnmetered },
         )
     }
@@ -130,6 +135,8 @@ class TravelTransferRunnerTest {
         tracks: List<Pair<String, Int>>, // contentKey to priorityRank
         wifiOnly: Boolean = true,
         expiresAtMs: Long = nowMs + 60_000L,
+        capBytes: Long = 100L * 1024L * 1024L,
+        quality: TravelQualityPolicy = TravelQualityPolicy.ORIGINAL_BEST,
     ) {
         db.travelDao().insertTrip(
             TravelTripEntity(
@@ -138,9 +145,9 @@ class TravelTransferRunnerTest {
                 sourceKind = TravelSourceKind.SAVED_PLAYLIST.name,
                 sourceId = "1",
                 status = TravelTripStatus.PREPARING.name,
-                qualityPolicy = TravelQualityPolicy.ORIGINAL_BEST.name,
+                qualityPolicy = quality.name,
                 wifiOnly = wifiOnly,
-                storageCapBytes = 100L * 1024L * 1024L,
+                storageCapBytes = capBytes,
                 createdAtMs = nowMs,
                 expiresAtMs = expiresAtMs,
                 displayTimeZoneId = "UTC",
@@ -152,7 +159,7 @@ class TravelTransferRunnerTest {
                 assetId = assetId,
                 contentKey = key,
                 origin = TravelAssetOrigin.TRIP_OWNED.name,
-                providerId = "ia",
+                providerId = key.substringBefore(':'),
                 localUriOrPath = storage.targetFileFor(assetId, "mp3").absolutePath,
                 state = TravelAssetState.PENDING.name,
                 createdAtMs = nowMs,
@@ -174,6 +181,47 @@ class TravelTransferRunnerTest {
         }
         for (a in assets) db.travelDao().insertAssetIfAbsent(a)
         db.travelDao().insertTripTracks(rows)
+    }
+
+    @Test
+    fun unknownSizeHonorsCumulativeCapAndFailedTrackCanRetry() = runTest {
+        val tripId = "saver"
+        insertPendingTrip(
+            tripId, listOf("mist:DATA_SAVER:track:a" to 0, "mist:DATA_SAVER:track:b" to 0),
+            capBytes = 6000L, quality = TravelQualityPolicy.DATA_SAVER,
+        )
+        var size = 4096
+        coEvery {
+            downloadManager.downloadTemporaryTrack(any(), "Artist", null, null, null, LosslessMusicApi.QUALITY_DATA_SAVER, any(), any())
+        } coAnswers {
+            arg<File>(6).writeBytes(ByteArray(size))
+            "mp3"
+        }
+        assertThat(runner.runTripTransfers(tripId)).isEqualTo(TravelTransferResult.FAILED)
+        val rows = db.travelDao().getTripTracksWithAssets(tripId)
+        assertThat(rows.first().isPlayableNow).isTrue()
+        assertThat(rows.last().track.failureReason).contains("storage cap")
+        assertThat(storage.managedDir.listFiles()?.size).isEqualTo(1)
+
+        size = 1500
+        assertThat(db.travelDao().retryFailedForTripTx(tripId)).isEqualTo(1)
+        assertThat(runner.runTripTransfers(tripId)).isEqualTo(TravelTransferResult.COMPLETED)
+        assertThat(db.travelDao().readyManagedBytes(tripId)).isEqualTo(5596L)
+    }
+
+    @Test
+    fun expiryDuringTrackDownloadNeverPublishesTheResult() = runTest {
+        insertPendingTrip("expired", listOf("mist:ORIGINAL_BEST:track:a" to 0))
+        coEvery {
+            downloadManager.downloadTemporaryTrack(any(), any(), any(), any(), any(), any(), any(), any())
+        } coAnswers {
+            arg<File>(6).writeBytes(ByteArray(4096))
+            nowMs += 60_000L
+            "flac"
+        }
+        assertThat(runner.runTripTransfers("expired")).isEqualTo(TravelTransferResult.EXPIRED_OR_CANCELLED)
+        assertThat(storage.managedDir.listFiles()).isEmpty()
+        assertThat(db.travelDao().getTripTracksWithAssets("expired").single().isPlayableNow).isFalse()
     }
 
     @Test

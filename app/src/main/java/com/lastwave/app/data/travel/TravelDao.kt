@@ -38,6 +38,13 @@ interface TravelDao {
     )
     suspend fun getPendingTracksByPriority(tripId: String): List<TravelTripTrackWithAsset>
 
+    @Query(
+        """SELECT COALESCE(SUM(actualBytes), 0) FROM travel_assets
+           WHERE origin = 'TRIP_OWNED' AND state = 'READY'
+             AND assetId IN (SELECT assetId FROM travel_trip_tracks WHERE tripId = :tripId)""",
+    )
+    suspend fun readyManagedBytes(tripId: String): Long
+
     @Query("SELECT DISTINCT tripId FROM travel_trip_tracks WHERE assetId = :assetId")
     suspend fun getTripIdsForAsset(assetId: String): List<String>
 

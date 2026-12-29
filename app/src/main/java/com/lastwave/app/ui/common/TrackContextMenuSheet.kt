@@ -116,6 +116,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lastwave.app.data.generate.isLocalAudioPath
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.MusicPlayer
@@ -365,9 +366,10 @@ fun TrackContextMenuSheet(
 
     if (showSaveForTripSheet && target is TrackMenuTarget.Track) {
         val playable = playableTrack ?: PlayableTrack(title = target.name, artist = target.artist)
-        val resolvedUrl = playable.playbackUrl?.takeIf(String::isNotBlank)
-            ?: target.url.takeIf(String::isNotBlank)
-            ?: ""
+        val resolvedUrl = playable.playbackUrl?.takeIf(::isLocalAudioPath)
+            ?: target.url.takeIf(::isLocalAudioPath)
+            ?: playable.videoId?.takeIf(String::isNotBlank)
+            ?: target.url.ifBlank { playable.playbackUrl.orEmpty() }
         com.lastwave.app.ui.travel.SaveForTripSheet(
             singleTrack = com.lastwave.app.data.generate.GeneratedTrack(
                 name = target.name,

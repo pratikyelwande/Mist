@@ -582,6 +582,7 @@ internal suspend fun TrackDownloadManager.downloadDashSegmentsToTempFile(
         segmentUrls: List<String> = emptyList(),
         headers: Map<String, String>,
         target: File,
+        privateProgress: ((Long, Long) -> Unit)? = null,
     ): DashFetchResult = withContext(Dispatchers.IO) {
         val urlsToFetch = if (segmentUrls.isNotEmpty()) {
             segmentUrls
@@ -631,15 +632,25 @@ internal suspend fun TrackDownloadManager.downloadDashSegmentsToTempFile(
             targetStream.write(initBytes)
             totalBytesWritten += initBytes.size.toLong()
             completedParts++
-            val initPercent = ((completedParts * 100) / totalParts).coerceIn(0, 100)
-            updateProgress(
-                DownloadProgress(
-                    key = downloadKey, title = title, artist = artist,
-                    progressPercent = initPercent,
-                    bytesDownloaded = totalBytesWritten,
-                    formatBadge = formatBadge,
+            fun reportProgress(notify: Boolean) {
+                if (privateProgress != null) {
+                    privateProgress(totalBytesWritten, -1L)
+                    return
+                }
+                val percent = ((completedParts * 100) / totalParts).coerceIn(0, 100)
+                updateProgress(
+                    DownloadProgress(
+                        key = downloadKey, title = title, artist = artist,
+                        progressPercent = percent,
+                        bytesDownloaded = totalBytesWritten,
+                        formatBadge = formatBadge,
+                    ),
                 )
-            )
+                if (notify) runCatching {
+                    showDownloadNotification(notificationId, downloadKey, title, artist, percent, false, formatBadge)
+                }
+            }
+            reportProgress(notify = false)
 
             // 2. Download media segments in order and append directly to the file
             for ((index, segUrl) in urlsToFetch.withIndex()) {
@@ -653,21 +664,7 @@ internal suspend fun TrackDownloadManager.downloadDashSegmentsToTempFile(
                 totalBytesWritten += segBytes.size.toLong()
 
                 completedParts++
-                val percent = ((completedParts * 100) / totalParts).coerceIn(0, 100)
-                updateProgress(
-                    DownloadProgress(
-                        key = downloadKey, title = title, artist = artist,
-                        progressPercent = percent,
-                        bytesDownloaded = totalBytesWritten,
-                        totalBytes = -1L,
-                        formatBadge = formatBadge,
-                    )
-                )
-                if (percent % 10 == 0 || index == urlsToFetch.lastIndex) {
-                    runCatching {
-                        showDownloadNotification(notificationId, downloadKey, title, artist, percent, false, formatBadge)
-                    }
-                }
+                reportProgress(notify = (completedParts * 100 / totalParts) % 10 == 0 || index == urlsToFetch.lastIndex)
             }
             targetStream.flush()
             targetStream.fd.sync()

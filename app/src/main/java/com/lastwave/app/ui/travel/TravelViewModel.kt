@@ -2,6 +2,7 @@ package com.lastwave.app.ui.travel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.travel.TravelCleanupSummary
 import com.lastwave.app.data.travel.TravelClock
 import com.lastwave.app.data.travel.TravelExpiryCalculator
@@ -15,6 +16,8 @@ import com.lastwave.app.playback.PlayableTrack
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -82,66 +85,29 @@ class TravelViewModel @Inject constructor(
         _selectedTripId.value = tripId
     }
 
-    fun loadSavedPlaylistPreview(
-        playlistId: Long,
-        storageCapBytes: Long = TravelRepository.DEFAULT_STORAGE_CAP_BYTES,
-        qualityPolicy: TravelQualityPolicy = TravelQualityPolicy.ORIGINAL_BEST,
+    // The sheet's LaunchedEffect cancels the old lookup when the source or quality changes.
+    suspend fun loadPreview(
+        singleTrack: GeneratedTrack?,
+        offlinePlaylistId: String?,
+        playlistId: Long?,
+        storageCapBytes: Long,
+        qualityPolicy: TravelQualityPolicy,
     ) {
-        viewModelScope.launch {
-            _isLoadingPreview.value = true
-            _loadError.value = null
-            try {
-                _preview.value = repository.buildPreviewForSavedPlaylist(playlistId, storageCapBytes, qualityPolicy)
-                if (_preview.value == null) {
-                    _loadError.value = "Couldn't load this playlist for Travel Mode."
-                }
-            } catch (err: Exception) {
-                _preview.value = null
-                _loadError.value = err.message ?: "Couldn't load this playlist for Travel Mode."
-            } finally {
-                _isLoadingPreview.value = false
+        _isLoadingPreview.value = true
+        _loadError.value = null
+        try {
+            _preview.value = when {
+                singleTrack != null -> repository.buildPreviewForSingleTrack(singleTrack, storageCapBytes, qualityPolicy)
+                offlinePlaylistId != null -> repository.buildPreviewForOfflinePlaylist(offlinePlaylistId, storageCapBytes, qualityPolicy)
+                playlistId != null -> repository.buildPreviewForSavedPlaylist(playlistId, storageCapBytes, qualityPolicy)
+                else -> null
             }
-        }
-    }
-
-    fun loadOfflinePlaylistPreview(
-        offlineId: String,
-        storageCapBytes: Long = TravelRepository.DEFAULT_STORAGE_CAP_BYTES,
-        qualityPolicy: TravelQualityPolicy = TravelQualityPolicy.ORIGINAL_BEST,
-    ) {
-        viewModelScope.launch {
-            _isLoadingPreview.value = true
-            _loadError.value = null
-            try {
-                _preview.value = repository.buildPreviewForOfflinePlaylist(offlineId, storageCapBytes, qualityPolicy)
-                if (_preview.value == null) {
-                    _loadError.value = "Couldn't load this offline playlist for Travel Mode."
-                }
-            } catch (err: Exception) {
-                _preview.value = null
-                _loadError.value = err.message ?: "Couldn't load this offline playlist for Travel Mode."
-            } finally {
-                _isLoadingPreview.value = false
-            }
-        }
-    }
-
-    fun loadSingleTrackPreview(
-        track: com.lastwave.app.data.generate.GeneratedTrack,
-        storageCapBytes: Long = TravelRepository.DEFAULT_STORAGE_CAP_BYTES,
-        qualityPolicy: TravelQualityPolicy = TravelQualityPolicy.ORIGINAL_BEST,
-    ) {
-        viewModelScope.launch {
-            _isLoadingPreview.value = true
-            _loadError.value = null
-            try {
-                _preview.value = repository.buildPreviewForSingleTrack(track, storageCapBytes, qualityPolicy)
-            } catch (err: Exception) {
-                _preview.value = null
-                _loadError.value = err.message ?: "Couldn't load this song for Travel Mode."
-            } finally {
-                _isLoadingPreview.value = false
-            }
+        } catch (err: Exception) {
+            currentCoroutineContext().ensureActive()
+            _preview.value = null
+            _loadError.value = err.message
+        } finally {
+            _isLoadingPreview.value = false
         }
     }
 
@@ -156,8 +122,6 @@ class TravelViewModel @Inject constructor(
         customEndDate: LocalDate,
         endTime: LocalTime,
         wifiOnly: Boolean,
-        storageCapBytes: Long,
-        qualityPolicy: TravelQualityPolicy = TravelQualityPolicy.ORIGINAL_BEST,
         onCreated: (TravelTripEntity) -> Unit,
     ) {
         val currentPreview = _preview.value ?: return
@@ -173,22 +137,24 @@ class TravelViewModel @Inject constructor(
             return
         }
         viewModelScope.launch(NonCancellable) {
-            val trip = repository.createTrip(
-                preview = currentPreview,
-                name = name,
-                expiresAtMs = expiresAtMs,
-                displayTimeZoneId = zone.id,
-                qualityPolicy = qualityPolicy,
-                wifiOnly = wifiOnly,
-                storageCapBytes = storageCapBytes,
-            )
-            _preview.value = null
-            _toastMessage.value = if (currentPreview.eligibleManagedCount > 0) {
-                "Trip saved (${currentPreview.playableNowCount} ready, ${currentPreview.eligibleManagedCount} queued)"
-            } else {
-                "Trip saved (${currentPreview.playableNowCount} tracks ready offline)"
+            try {
+                val trip = repository.createTrip(
+                    preview = currentPreview,
+                    name = name,
+                    expiresAtMs = expiresAtMs,
+                    displayTimeZoneId = zone.id,
+                    wifiOnly = wifiOnly,
+                )
+                _preview.value = null
+                _toastMessage.value = if (currentPreview.eligibleManagedCount > 0) {
+                    "Trip saved (${currentPreview.playableNowCount} ready, ${currentPreview.eligibleManagedCount} queued)"
+                } else {
+                    "Trip saved (${currentPreview.playableNowCount} tracks ready offline)"
+                }
+                onCreated(trip)
+            } catch (err: Exception) {
+                _toastMessage.value = err.message ?: "Could not save trip"
             }
-            onCreated(trip)
         }
     }
 

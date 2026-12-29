@@ -10,6 +10,8 @@ import com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.playback.PlayableTrack
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
@@ -107,185 +109,130 @@ class TravelRepository @Inject constructor(
         storageCapBytes: Long,
         qualityPolicy: TravelQualityPolicy,
     ): TravelTripPreview {
-        val previewTracks = mutableListOf<TravelPreviewTrack>()
-        var localRefs = 0
-        var eligibleManaged = 0
-        var unavailable = 0
-        var unsupported = 0
-        var estimatedBytes = 0L
-        var hasMultipleQualities = false
-        var losslessUnavailableCount = 0
-        val countedManagedKeys = mutableSetOf<String>()
-
-        tracks.forEachIndexed { index, track ->
-            val key = TrackDownloadManager.makeDownloadKey(track.name, track.artist)
-            val localUrl = track.url?.takeIf { isLocalAudioPath(it) }
-            val existingDownload = if (localUrl == null) {
-                downloadedTrackDao.findByTrackKey(key)
-                    ?: downloadedTrackDao.findByTitleAndArtist(track.name, track.artist)
-            } else null
-
-            val candidatePath = localUrl ?: existingDownload?.mediaStoreUri?.takeIf(String::isNotBlank)
-                ?: existingDownload?.filePath?.takeIf(String::isNotBlank)
-            val origin = when {
-                localUrl != null -> TravelAssetOrigin.LOCAL_REFERENCE
-                existingDownload != null -> TravelAssetOrigin.PERMANENT_DOWNLOAD_REF
-                else -> null
-            }
-
-            if (candidatePath != null && origin != null) {
-                val probe = storage.probeLocalAudio(candidatePath)
-                if (probe == null) {
-                    unavailable++
-                    previewTracks += TravelPreviewTrack(
-                        position = index,
-                        title = track.name,
-                        artist = track.artist,
-                        album = track.album,
-                        durationMs = track.durationMs,
-                        sourceTrackKey = key,
-                        origin = origin,
-                        providerId = "local",
-                        localUriOrPath = candidatePath,
-                        contentKey = "local:$candidatePath",
-                        mimeType = null,
-                        codec = null,
-                        bitDepth = null,
-                        sampleRateHz = null,
-                        estimatedBytes = 0L,
-                        status = TravelTrackStatus.UNAVAILABLE,
-                        statusReason = "Local file is missing or unreadable",
-                    )
-                } else if (!probe.playable) {
-                    unsupported++
-                    previewTracks += TravelPreviewTrack(
-                        position = index,
-                        title = track.name,
-                        artist = track.artist,
-                        album = track.album,
-                        durationMs = track.durationMs,
-                        sourceTrackKey = key,
-                        origin = origin,
-                        providerId = "local",
-                        localUriOrPath = candidatePath,
-                        contentKey = "local:$candidatePath",
-                        mimeType = probe.mimeType,
-                        codec = probe.codec,
-                        bitDepth = probe.bitDepth,
-                        sampleRateHz = probe.sampleRateHz,
-                        estimatedBytes = 0L,
-                        status = TravelTrackStatus.UNSUPPORTED,
-                        statusReason = "Format not supported for offline playback",
-                    )
-                } else {
-                    localRefs++
-                    previewTracks += TravelPreviewTrack(
-                        position = index,
-                        title = track.name,
-                        artist = track.artist,
-                        album = track.album,
-                        durationMs = track.durationMs,
-                        sourceTrackKey = key,
-                        origin = origin,
-                        providerId = if (origin == TravelAssetOrigin.LOCAL_REFERENCE) "local" else "download",
-                        localUriOrPath = candidatePath,
-                        contentKey = "${origin.name.lowercase()}:$candidatePath",
-                        mimeType = probe.mimeType,
-                        codec = probe.codec,
-                        bitDepth = probe.bitDepth,
-                        sampleRateHz = probe.sampleRateHz,
-                        estimatedBytes = 0L, // Existing local files are referenced, never duplicated.
-                        status = TravelTrackStatus.READY,
-                    )
-                }
-            } else {
-                val offer = runCatching { transferProvider.resolveOffer(track) }.getOrNull()
-                val rendition = offer?.pickRendition(qualityPolicy)
-                if (offer != null && rendition != null) {
-                    if (offer.hasMultipleRenditions) hasMultipleQualities = true
-                    val losslessMissing = qualityPolicy == TravelQualityPolicy.ORIGINAL_BEST && !offer.hasLossless
-                    if (losslessMissing) losslessUnavailableCount++
-                    val existingAsset = dao.findAssetByContentKey(offer.contentKey)
-                    val alreadyReady = existingAsset != null &&
-                        existingAsset.state == TravelAssetState.READY.name &&
-                        File(existingAsset.localUriOrPath).isFile
-                    val itemBytes = if (alreadyReady) 0L else (rendition.sizeBytes ?: 0L)
-                    if (!alreadyReady && countedManagedKeys.add(offer.contentKey)) {
-                        estimatedBytes += itemBytes
-                    }
-                    if (alreadyReady) {
-                        localRefs++
-                    } else {
-                        eligibleManaged++
-                    }
-                    previewTracks += TravelPreviewTrack(
-                        position = index,
-                        title = track.name.ifBlank { offer.title },
-                        artist = track.artist.ifBlank { offer.artist },
-                        album = track.album,
-                        durationMs = track.durationMs,
-                        sourceTrackKey = key,
-                        origin = TravelAssetOrigin.TRIP_OWNED,
-                        providerId = offer.providerId,
-                        localUriOrPath = if (alreadyReady) existingAsset?.localUriOrPath else null,
-                        contentKey = offer.contentKey,
-                        mimeType = rendition.mimeType,
-                        codec = rendition.codec,
-                        bitDepth = rendition.bitDepth,
-                        sampleRateHz = rendition.sampleRateHz,
-                        estimatedBytes = itemBytes,
-                        status = if (alreadyReady) TravelTrackStatus.READY else TravelTrackStatus.PENDING,
-                        statusReason = if (losslessMissing && !alreadyReady) {
-                            "Lossless unavailable — lossy ${rendition.codec} available"
-                        } else null,
-                        expectedChecksum = rendition.checksumSpec,
-                        rightsNote = rendition.rightsNote,
-                        losslessUnavailable = losslessMissing && !alreadyReady,
-                        hasMultipleRenditions = offer.hasMultipleRenditions,
-                        extension = rendition.extension,
-                    )
-                } else {
-                    unavailable++
-                    previewTracks += TravelPreviewTrack(
-                        position = index,
-                        title = track.name,
-                        artist = track.artist,
-                        album = track.album,
-                        durationMs = track.durationMs,
-                        sourceTrackKey = key,
-                        origin = null,
-                        providerId = null,
-                        localUriOrPath = null,
-                        contentKey = null,
-                        mimeType = null,
-                        codec = null,
-                        bitDepth = null,
-                        sampleRateHz = null,
-                        estimatedBytes = 0L,
-                        status = TravelTrackStatus.UNAVAILABLE,
-                        statusReason = "Online-only track; not available from an approved offline provider",
-                    )
-                }
-            }
+        val previewTracks = tracks.mapIndexed { index, track ->
+            previewTrack(index, track, qualityPolicy)
         }
-
+        val pending = previewTracks.filter { it.status == TravelTrackStatus.PENDING }
         val freeBytes = storage.freeBytes()
         return TravelTripPreview(
             sourceKind = sourceKind,
             sourceId = sourceId,
             sourceTitle = sourceTitle,
             tracks = previewTracks,
-            alreadyLocalRefCount = localRefs,
-            eligibleManagedCount = eligibleManaged,
-            unavailableCount = unavailable,
-            unsupportedCount = unsupported,
-            estimatedManagedBytes = estimatedBytes,
+            alreadyLocalRefCount = previewTracks.count { it.status == TravelTrackStatus.READY },
+            eligibleManagedCount = pending.size,
+            unavailableCount = previewTracks.count { it.status == TravelTrackStatus.UNAVAILABLE },
+            unsupportedCount = previewTracks.count { it.status == TravelTrackStatus.UNSUPPORTED },
+            estimatedManagedBytes = pending.distinctBy { it.contentKey }.sumOf { it.estimatedBytes },
             freeBytes = freeBytes,
             safetyMarginBytes = storage.safetyMarginBytes(freeBytes),
             storageCapBytes = storageCapBytes,
-            hasMultipleQualities = hasMultipleQualities,
-            losslessUnavailableCount = losslessUnavailableCount,
+            hasMultipleQualities = previewTracks.any { it.hasMultipleRenditions },
+            losslessUnavailableCount = pending.count { it.losslessUnavailable },
             qualityPolicy = qualityPolicy,
+        )
+    }
+
+    private suspend fun previewTrack(
+        index: Int,
+        track: GeneratedTrack,
+        qualityPolicy: TravelQualityPolicy,
+    ): TravelPreviewTrack {
+        val key = TrackDownloadManager.makeDownloadKey(track.name, track.artist)
+        val item = TravelPreviewTrack(
+            position = index,
+            title = track.name,
+            artist = track.artist,
+            album = track.album,
+            durationMs = track.durationMs,
+            sourceTrackKey = key,
+            origin = null,
+            providerId = null,
+            localUriOrPath = null,
+            contentKey = null,
+            mimeType = null,
+            codec = null,
+            bitDepth = null,
+            sampleRateHz = null,
+            estimatedBytes = 0L,
+            status = TravelTrackStatus.UNAVAILABLE,
+        )
+        val localPath = track.url.takeIf(::isLocalAudioPath)
+        val download = if (localPath == null) {
+            downloadedTrackDao.findByTrackKey(key)
+                ?: downloadedTrackDao.findByTitleAndArtist(track.name, track.artist)
+        } else null
+        val paths = listOfNotNull(localPath, download?.mediaStoreUri, download?.filePath)
+            .filter(String::isNotBlank).distinct()
+        for (path in paths) {
+            val probe = storage.probeLocalAudio(path) ?: continue
+            val origin = if (localPath != null) TravelAssetOrigin.LOCAL_REFERENCE else TravelAssetOrigin.PERMANENT_DOWNLOAD_REF
+            return item.copy(
+                origin = origin,
+                providerId = if (localPath != null) "local" else "download",
+                localUriOrPath = path,
+                rightsNote = "Existing local file reference",
+                contentKey = "${origin.name.lowercase()}:$path",
+                mimeType = probe.mimeType,
+                codec = probe.codec,
+                bitDepth = probe.bitDepth,
+                sampleRateHz = probe.sampleRateHz,
+                status = if (probe.playable) TravelTrackStatus.READY else TravelTrackStatus.UNSUPPORTED,
+                statusReason = if (probe.playable) null else "Format not supported for offline playback",
+            )
+        }
+        if (localPath != null) return item.copy(statusReason = "Local file is missing or unreadable")
+
+        val offer = try {
+            transferProvider.resolveOffer(track)
+        } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
+            null
+        }
+        val rendition = offer?.pickRendition(qualityPolicy)
+        val pending = when {
+            offer != null && rendition != null -> {
+                val lossy = qualityPolicy == TravelQualityPolicy.ORIGINAL_BEST && !offer.hasLossless
+                item.copy(
+                    title = track.name.ifBlank { offer.title },
+                    artist = track.artist.ifBlank { offer.artist },
+                    providerId = offer.providerId,
+                    contentKey = offer.contentKey,
+                    mimeType = rendition.mimeType,
+                    codec = rendition.codec,
+                    bitDepth = rendition.bitDepth,
+                    sampleRateHz = rendition.sampleRateHz,
+                    estimatedBytes = rendition.sizeBytes ?: 0L,
+                    expectedChecksum = rendition.checksumSpec,
+                    rightsNote = rendition.rightsNote,
+                    losslessUnavailable = lossy,
+                    statusReason = if (lossy) "Lossless unavailable — lossy ${rendition.codec} available" else null,
+                    hasMultipleRenditions = offer.hasMultipleRenditions,
+                    extension = rendition.extension,
+                )
+            }
+            // A rejected Archive item must not turn into a title search for a different recording.
+            InternetArchiveTravelProvider.parseArchiveReference(track.url) != null || track.name.isBlank() ->
+                return item.copy(statusReason = "Track unavailable for offline download")
+            else -> item.copy(
+                providerId = TravelTrackDownload.PROVIDER_ID,
+                contentKey = TravelTrackDownload.contentKey(track, qualityPolicy),
+                hasMultipleRenditions = true,
+            )
+        }.copy(origin = TravelAssetOrigin.TRIP_OWNED, status = TravelTrackStatus.PENDING)
+
+        val existing = dao.findAssetByContentKey(requireNotNull(pending.contentKey))
+        if (existing?.state != TravelAssetState.READY.name || !File(existing.localUriOrPath).isFile) return pending
+        return pending.copy(
+            status = TravelTrackStatus.READY,
+            statusReason = null,
+            localUriOrPath = existing.localUriOrPath,
+            mimeType = existing.mimeType,
+            codec = existing.codec,
+            bitDepth = existing.bitDepth,
+            sampleRateHz = existing.sampleRateHz,
+            estimatedBytes = 0L,
+            losslessUnavailable = false,
         )
     }
 
@@ -339,76 +286,36 @@ class TravelRepository @Inject constructor(
                     assetId = cachedId
                 } else {
                     val existing = dao.findAssetByContentKey(contentKey)
-                    val targetPathForNew: (String) -> String = { id ->
-                        item.localUriOrPath ?: storage.targetFileFor(id, item.extension).absolutePath
-                    }
-                    when {
-                        existing != null && existing.state != TravelAssetState.DELETED.name -> {
-                            assetId = existing.assetId
-                            seenKeys[contentKey] = existing.assetId
-                            if (existing.state == TravelAssetState.READY.name) {
-                                effectiveStatus = TravelTrackStatus.READY
-                                bytesDownloaded = existing.actualBytes
-                                totalBytes = existing.actualBytes.takeIf { it > 0L } ?: totalBytes
-                            }
-                        }
-                        existing != null -> {
-                            val reused = TravelAssetEntity(
-                                assetId = existing.assetId,
-                                contentKey = contentKey,
-                                origin = origin.name,
-                                providerId = item.providerId ?: "local",
-                                localUriOrPath = targetPathForNew(existing.assetId),
-                                mimeType = item.mimeType,
-                                codec = item.codec,
-                                bitDepth = item.bitDepth,
-                                sampleRateHz = item.sampleRateHz,
-                                expectedBytes = item.estimatedBytes.takeIf { it > 0L },
-                                actualBytes = 0L,
-                                sha256 = item.expectedChecksum,
-                                rightsNote = item.rightsNote ?: "Existing local file reference",
-                                permanentKeep = false,
-                                state = if (item.status == TravelTrackStatus.READY) {
-                                    TravelAssetState.READY.name
-                                } else {
-                                    TravelAssetState.PENDING.name
-                                },
-                                createdAtMs = now,
-                                lastVerifiedAtMs = if (item.status == TravelTrackStatus.READY) now else null,
-                            )
-                            assetId = reused.assetId
-                            seenKeys[contentKey] = reused.assetId
-                            assetsToReuse += reused
-                        }
-                        else -> {
-                            val newId = UUID.randomUUID().toString()
-                            val created = TravelAssetEntity(
-                                assetId = newId,
-                                contentKey = contentKey,
-                                origin = origin.name,
-                                providerId = item.providerId ?: "local",
-                                localUriOrPath = targetPathForNew(newId),
-                                mimeType = item.mimeType,
-                                codec = item.codec,
-                                bitDepth = item.bitDepth,
-                                sampleRateHz = item.sampleRateHz,
-                                expectedBytes = item.estimatedBytes.takeIf { it > 0L },
-                                actualBytes = 0L,
-                                sha256 = item.expectedChecksum,
-                                rightsNote = item.rightsNote ?: "Existing local file reference",
-                                permanentKeep = false,
-                                state = if (item.status == TravelTrackStatus.READY) {
-                                    TravelAssetState.READY.name
-                                } else {
-                                    TravelAssetState.PENDING.name
-                                },
-                                createdAtMs = now,
-                                lastVerifiedAtMs = if (item.status == TravelTrackStatus.READY) now else null,
-                            )
-                            assetId = newId
-                            seenKeys[contentKey] = newId
-                            assetsToInsert += created
-                        }
+                    assetId = existing?.assetId ?: UUID.randomUUID().toString()
+                    seenKeys[contentKey] = assetId
+                    val missing = existing?.state == TravelAssetState.READY.name &&
+                        origin == TravelAssetOrigin.TRIP_OWNED && !File(existing.localUriOrPath).isFile
+                    if (existing == null || existing.state == TravelAssetState.DELETED.name || missing) {
+                        val ready = item.status == TravelTrackStatus.READY
+                        val asset = TravelAssetEntity(
+                            assetId = assetId,
+                            contentKey = contentKey,
+                            origin = origin.name,
+                            providerId = item.providerId ?: "local",
+                            localUriOrPath = item.localUriOrPath ?: storage.targetFileFor(assetId, item.extension).absolutePath,
+                            mimeType = item.mimeType,
+                            codec = item.codec,
+                            bitDepth = item.bitDepth,
+                            sampleRateHz = item.sampleRateHz,
+                            expectedBytes = totalBytes,
+                            actualBytes = 0L,
+                            sha256 = item.expectedChecksum,
+                            rightsNote = item.rightsNote,
+                            permanentKeep = existing?.permanentKeep == true,
+                            state = if (ready) TravelAssetState.READY.name else TravelAssetState.PENDING.name,
+                            createdAtMs = now,
+                            lastVerifiedAtMs = if (ready) now else null,
+                        )
+                        if (existing == null) assetsToInsert += asset else assetsToReuse += asset
+                    } else if (existing.state == TravelAssetState.READY.name) {
+                        effectiveStatus = TravelTrackStatus.READY
+                        bytesDownloaded = existing.actualBytes
+                        totalBytes = existing.actualBytes.takeIf { it > 0L } ?: totalBytes
                     }
                 }
             }

@@ -9,16 +9,32 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import com.lastwave.app.data.download.TrackDownloadManager
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.local.MiscSettings
+import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.data.local.db.DownloadedTrackEntity
+import com.lastwave.app.data.lossless.LosslessAudioStream
+import com.lastwave.app.data.lossless.LosslessMusicApi
+import com.lastwave.app.data.music.InnerTubeMusicApi
+import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.local.db.AppDatabase
 import com.lastwave.app.data.localmusic.LocalOfflineRepository
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableStateFlow
+import io.mockk.spyk
+import io.mockk.verify
+import kotlinx.coroutines.flow.flowOf
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -59,7 +75,8 @@ class TravelModeLifecycleTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        storage = TravelStorage(context)
+        storage = spyk(TravelStorage(context))
+        every { storage.freeBytes() } returns 8L * 1024 * 1024 * 1024
         storage.managedDir.listFiles()?.forEach { it.deleteRecursively() }
         scheduler = mockk(relaxed = true)
         transferProvider = mockk(relaxed = true)
@@ -154,7 +171,8 @@ class TravelModeLifecycleTest {
 
         val preview = repository.buildPreviewForSavedPlaylist(42L)!!
         assertThat(preview.alreadyLocalRefCount).isEqualTo(1)
-        assertThat(preview.unavailableCount).isEqualTo(1)
+        assertThat(preview.unavailableCount).isEqualTo(0)
+        assertThat(preview.eligibleManagedCount).isEqualTo(1)
         assertThat(preview.estimatedManagedBytes).isEqualTo(0L)
 
         val trip = repository.createTrip(
@@ -163,7 +181,7 @@ class TravelModeLifecycleTest {
             expiresAtMs = fakeNowMs + 60_000L,
             displayTimeZoneId = zone.id,
         )
-        // Snapshot order preserved and unavailable track excluded from playable queue.
+        // Pending tracks keep their playlist position but cannot stream in an offline queue.
         val rows = db.travelDao().getTripTracksWithAssets(trip.tripId)
         assertThat(rows.map { it.track.trackTitle }).containsExactly("Local FLAC", "Cloud Only").inOrder()
         assertThat(repository.buildPlayableQueue(trip.tripId)).hasSize(1)
@@ -178,6 +196,93 @@ class TravelModeLifecycleTest {
         assertThat(summary.removedAssets).isEqualTo(0)
         assertThat(localFile.exists()).isTrue()
         assertThat(db.travelDao().getTripById(trip.tripId)?.status).isEqualTo(TravelTripStatus.CLEANED.name)
+    }
+
+    @Test
+    fun quickPickUsesHiResDownloadAndOnlySavesATemporaryCopy() = runTest {
+        val id = "fixture0001"
+        val track = GeneratedTrack("Fixture", "Test Artist", album = "Album", durationMs = 90000L,
+            url = "https://music.youtube.com/watch?v=$id")
+        val preview = repository.buildPreviewForSingleTrack(track)
+        assertThat(preview.canStart).isTrue()
+        assertThat(preview.playableNowCount).isEqualTo(0)
+        assertThat(preview.eligibleManagedCount).isEqualTo(1)
+        assertThat(preview.hasUnknownDownloadSize).isTrue()
+        assertThat(preview.tracks.single().contentKey).doesNotContain("https://")
+        val trip = repository.createTrip(preview, "Flight", fakeNowMs + 60_000L, zone.id)
+        verify { transferScheduler.enqueueTransfer(trip.tripId, true, 0L) }
+        assertThat(repository.buildPlayableQueue(trip.tripId)).isEmpty()
+
+        val bytes = ByteArray(8192).apply { "fLaC".toByteArray().copyInto(this) }
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body(bytes.toResponseBody("audio/flac".toMediaType())).build()
+        }.build()
+        val settings = mockk<SettingsPreferences>()
+        every { settings.settings } returns flowOf(MiscSettings(downloadQuality = LosslessMusicApi.QUALITY_DATA_SAVER))
+        val innerTube = mockk<InnerTubeMusicApi>()
+        coEvery { innerTube.fetchSongDetails(id) } returns YouTubeMusicTrack(id, track.name, track.artist)
+        val api = mockk<LosslessMusicApi>()
+        every { api.isCoolingDown } returns false
+        coEvery {
+            api.resolveStream(track.name, track.artist, 90, "Album", LosslessMusicApi.QUALITY_MAX_HI_RES, isDownload = true)
+        } returns LosslessAudioStream("https://fixture.invalid/audio.flac", "audio/flac", durationSeconds = 90)
+        val manager = TrackDownloadManager(
+            context = context, innerTube = innerTube, artworkRepository = mockk(), iTunesSearchClient = mockk(),
+            lyricsRepository = mockk(), audioTagWriter = mockk(), okHttpClient = client,
+            downloadedTrackDao = db.downloadedTrackDao(), settingsPreferences = settings, applicationScope = this,
+            moduleResolver = mockk(), segBridge = mockk(), offlineLicense = mockk(), moduleManager = mockk(),
+            flacTranscoder = mockk(), losslessMusicApi = api, cachedPlaybackProvider = null,
+        )
+        val runner = TravelTransferRunner(context, db.travelDao(), storage, transferProvider, client, fakeClock, manager) { true }
+        try {
+            assertThat(runner.runTripTransfers(trip.tripId)).isEqualTo(TravelTransferResult.COMPLETED)
+            coVerify(exactly = 1) { innerTube.fetchSongDetails(id) }
+            coVerify(exactly = 1) {
+                api.resolveStream(track.name, track.artist, 90, "Album", LosslessMusicApi.QUALITY_MAX_HI_RES, isDownload = true)
+            }
+            val saved = File(repository.buildPlayableQueue(trip.tripId).single().playbackUrl!!)
+            assertThat(saved.readBytes()).isEqualTo(bytes)
+            assertThat(saved.extension).isEqualTo("flac")
+            assertThat(storage.isOwnedManagedPath(saved.path)).isTrue()
+            assertThat(db.downloadedTrackDao().getAllList()).isEmpty()
+            assertThat(manager.downloads.value).isEmpty()
+            assertThat(repository.buildPreviewForSingleTrack(track).playableNowCount).isEqualTo(1)
+            val saver = repository.buildPreviewForSingleTrack(track, qualityPolicy = TravelQualityPolicy.DATA_SAVER)
+            assertThat(saver.eligibleManagedCount).isEqualTo(1)
+            repository.endTripEarly(trip.tripId)
+            assertThat(saved.exists()).isFalse()
+        } finally {
+            manager.downloadClient.dispatcher.executorService.shutdown()
+            manager.downloadClient.connectionPool.evictAll()
+        }
+    }
+
+    @Test
+    fun permanentDownloadIsReusedAndMissingCopyCanBeDownloadedAgain() = runTest {
+        val track = GeneratedTrack("Fixture", "Artist")
+        val file = createDummyAudio("permanent.flac")
+        db.downloadedTrackDao().insert(DownloadedTrackEntity(
+            trackKey = TrackDownloadManager.makeDownloadKey(track.name, track.artist),
+            title = track.name, artist = track.artist, filePath = file.path,
+        ))
+        val preview = repository.buildPreviewForSingleTrack(track)
+        assertThat(preview.tracks.single().origin).isEqualTo(TravelAssetOrigin.PERMANENT_DOWNLOAD_REF)
+        assertThat(preview.eligibleManagedCount).isEqualTo(0)
+        val trip = repository.createTrip(preview, "Flight", fakeNowMs + 60_000L, zone.id)
+        repository.endTripEarly(trip.tripId)
+        assertThat(file.exists()).isTrue()
+        file.delete()
+        assertThat(repository.buildPreviewForSingleTrack(track).eligibleManagedCount).isEqualTo(1)
+    }
+
+    @Test
+    fun missingDeviceFileAndRejectedArchiveItemNeverFallBackToTitleSearch() = runTest {
+        for (url in listOf("/missing/song.mp3", "https://archive.org/details/unlicensed")) {
+            val preview = repository.buildPreviewForSingleTrack(GeneratedTrack("Fixture", "Artist", url = url))
+            assertThat(preview.canStart).isFalse()
+            assertThat(preview.unavailableCount).isEqualTo(1)
+        }
     }
 
     @Test

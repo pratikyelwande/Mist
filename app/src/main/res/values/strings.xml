@@ -1547,10 +1547,11 @@
     <string name="travel_wifi_only">Wi-Fi only</string>
     <string name="travel_wifi_only_sub">Never switch to mobile data automatically</string>
     <string name="travel_storage_cap">Storage cap</string>
-    <string name="travel_quality_original_note">Quality: Original / Best available (remote quality options require an approved provider)</string>
-    <string name="travel_preview_counts">Local refs: %1$d · Eligible: %2$d · Unavailable: %3$d · Unsupported: %4$d</string>
+    <string name="travel_quality_original_note">Original / Best available</string>
+    <string name="travel_preview_counts">%1$d ready · %2$d to download · %3$d unavailable · %4$d unsupported</string>
+    <string name="travel_size_unknown">Known after download</string>
     <string name="travel_storage_summary">New space: %1$s · Free: %2$s · Safety margin: %3$s</string>
-    <string name="travel_phase_a_provider_note">Online-only tracks are skipped until an approved offline download provider is enabled.</string>
+    <string name="travel_phase_a_provider_note">Unavailable tracks will be skipped.</string>
     <string name="travel_low_storage_warning">Not enough free storage above the safety margin.</string>
     <string name="travel_start_button">Save trip</string>
     <string name="travel_check_expiry">Clean up</string>
@@ -1585,7 +1586,9 @@
     <string name="travel_status_cleaned">Cleaned</string>
     <string name="travel_status_cancelled">Cancelled</string>
     <string name="travel_header_sub">Temporary offline trips</string>
-    <string name="travel_empty_sources_note">Supports device audio, existing downloads, and Creative Commons / Public Domain Internet Archive tracks.</string>
+    <string name="travel_empty_sources_note">Mist downloads songs for your trip and reuses files already on your device.</string>
     <string name="travel_load_error_title">Could not load Travel Mode</string>
     <string name="travel_preview_error">Couldn\'t load tracks for this playlist.</string>
+    <string name="travel_no_ready_tracks_warning">No tracks are available to play or download for this trip.</string>
+    <string name="travel_past_deadline_warning">Choose a future expiry date and time.</string>
 </resources>

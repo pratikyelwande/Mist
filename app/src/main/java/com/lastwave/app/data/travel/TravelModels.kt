@@ -116,6 +116,8 @@ data class TravelTripPreview(
 ) {
     val totalTracks: Int get() = tracks.size
     val playableNowCount: Int get() = tracks.count { it.status == TravelTrackStatus.READY }
+    val hasUnknownDownloadSize: Boolean
+        get() = tracks.any { it.status == TravelTrackStatus.PENDING && it.estimatedBytes == 0L }
     val fitsCap: Boolean get() = estimatedManagedBytes <= storageCapBytes
     val fitsFreeSpace: Boolean get() = freeBytes - estimatedManagedBytes >= safetyMarginBytes
     val canStart: Boolean get() = (playableNowCount + eligibleManagedCount) > 0 && fitsCap && fitsFreeSpace

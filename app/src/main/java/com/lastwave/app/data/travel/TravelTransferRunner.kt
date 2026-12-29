@@ -3,15 +3,21 @@ package com.lastwave.app.data.travel
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import com.lastwave.app.data.download.TrackDownloadManager
+import com.lastwave.app.data.lossless.LosslessMusicApi
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,12 +40,7 @@ enum class TravelTransferResult {
     FAILED,
 }
 
-/**
- * Resumable HTTP downloader for authorized Travel Mode transfers.
- * Stores in-progress bytes in `filesDir/travel_media/<assetId>.<ext>.part`,
- * verifies size/checksum/container before atomic promotion, and checks
- * trip status, expiry, Wi-Fi policy, and storage margin throughout.
- */
+/** Both the app downloader and resumable provider transfers commit only to managed storage. */
 @Singleton
 class TravelTransferRunner @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -48,7 +49,10 @@ class TravelTransferRunner @Inject constructor(
     private val provider: TravelTransferProvider,
     private val httpClient: OkHttpClient,
     private val clock: TravelClock,
+    private val downloadManager: TrackDownloadManager,
 ) {
+    // Trips can share an asset. Only one worker may write its staging file at a time.
+    private val assetLocks = Array(32) { Mutex() }
     private var unmeteredChecker: () -> Boolean = ::isDeviceUnmetered
 
     /** Test hook to deterministically simulate metered/unmetered connectivity. */
@@ -59,8 +63,9 @@ class TravelTransferRunner @Inject constructor(
         provider: TravelTransferProvider,
         httpClient: OkHttpClient,
         clock: TravelClock,
+        downloadManager: TrackDownloadManager,
         testUnmeteredChecker: () -> Boolean,
-    ) : this(context, dao, storage, provider, httpClient, clock) {
+    ) : this(context, dao, storage, provider, httpClient, clock, downloadManager) {
         unmeteredChecker = testUnmeteredChecker
     }
 
@@ -68,86 +73,38 @@ class TravelTransferRunner @Inject constructor(
         tripId: String,
         onProgress: (TravelTransferProgress) -> Unit = {},
     ): TravelTransferResult = withContext(Dispatchers.IO) {
-        var trip = dao.getTripById(tripId) ?: return@withContext TravelTransferResult.EXPIRED_OR_CANCELLED
+        val trip = dao.getTripById(tripId) ?: return@withContext TravelTransferResult.EXPIRED_OR_CANCELLED
         if (isEndedOrExpired(trip)) return@withContext TravelTransferResult.EXPIRED_OR_CANCELLED
         if (trip.status == TravelTripStatus.PAUSED.name) return@withContext TravelTransferResult.PAUSED
 
-        val initialRows = dao.getPendingTracksByPriority(tripId)
-        if (initialRows.isEmpty()) {
-            if (trip.status == TravelTripStatus.PREPARING.name) {
-                dao.updateTripStatus(tripId, TravelTripStatus.ACTIVE.name)
-            }
-            return@withContext TravelTransferResult.COMPLETED
-        }
-
-        if (trip.wifiOnly && !unmeteredChecker()) {
-            return@withContext TravelTransferResult.WAITING_FOR_WIFI
-        }
-
-        var completedCount = 0
+        val rows = dao.getPendingTracksByPriority(tripId)
+        var completed = 0
         var anyFailed = false
-        val totalCount = initialRows.size
-
-        for (row in initialRows) {
+        for (row in rows) {
             currentCoroutineContext().ensureActive()
-            trip = dao.getTripById(tripId) ?: return@withContext TravelTransferResult.EXPIRED_OR_CANCELLED
-            if (isEndedOrExpired(trip)) return@withContext TravelTransferResult.EXPIRED_OR_CANCELLED
-            if (trip.status == TravelTripStatus.PAUSED.name) return@withContext TravelTransferResult.PAUSED
-            if (trip.wifiOnly && !unmeteredChecker()) return@withContext TravelTransferResult.WAITING_FOR_WIFI
-
-            val asset = row.asset ?: continue
-            val isOwned = asset.origin == TravelAssetOrigin.TRIP_OWNED.name || asset.origin == TravelAssetOrigin.FIXTURE.name
-            if (!isOwned) continue
-
-            // Reuse if another trip already finished downloading this shared asset.
-            if (asset.state == TravelAssetState.READY.name && File(asset.localUriOrPath).isFile) {
-                dao.updateTrackTransferState(
-                    tripId = tripId,
-                    position = row.track.position,
-                    status = TravelTrackStatus.READY.name,
-                    failureReason = null,
-                    bytesDownloaded = asset.actualBytes,
-                    totalBytes = asset.actualBytes,
-                )
-                completedCount++
-                continue
+            val assetId = row.track.assetId ?: continue
+            val lock = assetLocks[assetId.hashCode().and(Int.MAX_VALUE) % assetLocks.size]
+            val outcome = lock.withLock {
+                // The initial snapshot may predate another trip or a duplicate earlier in this playlist.
+                val asset = dao.getAssetById(assetId) ?: return@withLock TravelTransferResult.FAILED
+                if (asset.origin != TravelAssetOrigin.TRIP_OWNED.name && asset.origin != TravelAssetOrigin.FIXTURE.name) {
+                    return@withLock TravelTransferResult.FAILED
+                }
+                if (asset.state == TravelAssetState.READY.name && File(asset.localUriOrPath).isFile) {
+                    dao.updateTrackTransferState(
+                        tripId, row.track.position, TravelTrackStatus.READY.name, null, asset.actualBytes, asset.actualBytes,
+                    )
+                    TravelTransferResult.COMPLETED
+                } else {
+                    downloadSingleAsset(trip, row.track, asset) { written, total ->
+                        onProgress(TravelTransferProgress(tripId, trip.name, row.track.trackTitle, completed, rows.size, written, total))
+                    }
+                }
             }
-
-            val policy = runCatching { TravelQualityPolicy.valueOf(trip.qualityPolicy) }
-                .getOrDefault(TravelQualityPolicy.ORIGINAL_BEST)
-            val rendition = provider.resolveRenditionForContentKey(asset.contentKey, policy)
-            if (rendition == null) {
-                dao.markAssetStateOnly(asset.assetId, TravelAssetState.FAILED.name, asset.partialPath)
-                dao.updateTrackTransferState(
-                    tripId = tripId,
-                    position = row.track.position,
-                    status = TravelTrackStatus.FAILED.name,
-                    failureReason = "Source unavailable or license no longer allows offline download",
-                    bytesDownloaded = row.track.bytesDownloaded,
-                    totalBytes = row.track.totalBytes,
-                )
-                anyFailed = true
-                continue
-            }
-
-            val outcome = downloadSingleAsset(
-                trip = trip,
-                row = row,
-                asset = asset,
-                rendition = rendition,
-                completedTracks = completedCount,
-                totalTracks = totalCount,
-                onProgress = onProgress,
-            )
-
             when (outcome) {
-                TravelTransferResult.COMPLETED -> completedCount++
+                TravelTransferResult.COMPLETED -> completed++
                 TravelTransferResult.FAILED -> anyFailed = true
-                TravelTransferResult.PAUSED,
-                TravelTransferResult.WAITING_FOR_WIFI,
-                TravelTransferResult.LOW_STORAGE,
-                TravelTransferResult.EXPIRED_OR_CANCELLED,
-                -> return@withContext outcome
+                else -> return@withContext outcome
             }
         }
 
@@ -158,235 +115,179 @@ class TravelTransferRunner @Inject constructor(
         if (anyFailed) TravelTransferResult.FAILED else TravelTransferResult.COMPLETED
     }
 
-    private suspend fun downloadSingleAsset(
-        trip: TravelTripEntity,
-        row: TravelTripTrackWithAsset,
-        asset: TravelAssetEntity,
-        rendition: TravelTransferRendition,
-        completedTracks: Int,
-        totalTracks: Int,
-        onProgress: (TravelTransferProgress) -> Unit,
-    ): TravelTransferResult {
-        val targetFile = storage.targetFileFor(asset.assetId, rendition.extension)
-        val partFile = storage.partialFileFor(asset.assetId, rendition.extension)
-        val expectedBytes = rendition.sizeBytes ?: asset.expectedBytes
-        val existingBytes = if (rendition.resumable && partFile.isFile) partFile.length() else 0L
+    private class TransferStopped(val result: TravelTransferResult, reason: String? = null) : Exception(reason)
 
-        if (expectedBytes != null) {
-            val needed = (expectedBytes - existingBytes).coerceAtLeast(0L)
-            if (!storage.hasSufficientSpace(needed)) {
-                dao.updateTrackTransferState(
-                    tripId = trip.tripId,
-                    position = row.track.position,
-                    status = TravelTrackStatus.PENDING.name,
-                    failureReason = "Paused: not enough free storage above safety margin",
-                    bytesDownloaded = existingBytes,
-                    totalBytes = expectedBytes,
-                )
-                return TravelTransferResult.LOW_STORAGE
-            }
+    private suspend fun checkTransfer(tripId: String, requiredBytes: Long) {
+        val latest = dao.getTripById(tripId)
+        when {
+            latest == null || isEndedOrExpired(latest) ->
+                throw TransferStopped(TravelTransferResult.EXPIRED_OR_CANCELLED)
+            latest.status == TravelTripStatus.PAUSED.name ->
+                throw TransferStopped(TravelTransferResult.PAUSED)
+            latest.wifiOnly && !unmeteredChecker() ->
+                throw TransferStopped(TravelTransferResult.WAITING_FOR_WIFI, "Waiting for Wi-Fi")
+            !storage.hasSufficientSpace(requiredBytes) ->
+                throw TransferStopped(TravelTransferResult.LOW_STORAGE, "Paused due to low storage")
         }
-
-        dao.updateAssetTransferProgress(
-            assetId = asset.assetId,
-            state = TravelAssetState.TRANSFERRING.name,
-            partialPath = partFile.absolutePath,
-            expectedBytes = expectedBytes,
-            actualBytes = existingBytes,
-        )
-
-        val reqBuilder = Request.Builder().url(rendition.downloadUrl)
-        if (existingBytes > 0L) {
-            reqBuilder.header("Range", "bytes=$existingBytes-")
-        }
-
-        val result = runCatching {
-            httpClient.newCall(reqBuilder.build()).execute().use { response ->
-                val code = response.code
-                if (code == 416) {
-                    if (expectedBytes != null && partFile.isFile && partFile.length() == expectedBytes) {
-                        return@use TravelTransferResult.COMPLETED
-                    }
-                    partFile.delete()
-                    return@use TravelTransferResult.FAILED to "Range mismatch (HTTP 416)"
-                }
-                if (!response.isSuccessful) {
-                    return@use TravelTransferResult.FAILED to "HTTP $code"
-                }
-
-                val append = code == 206 && existingBytes > 0L
-                val body = response.body ?: return@use TravelTransferResult.FAILED to "Empty response body"
-                val contentLen = body.contentLength().takeIf { it > 0L }
-                val totalExpected = expectedBytes ?: contentLen?.let { if (append) existingBytes + it else it }
-                var written = if (append) existingBytes else 0L
-                var lastReportedAt = written
-
-                FileOutputStream(partFile, append).use { out ->
-                    body.byteStream().use { input ->
-                        val buffer = ByteArray(BUFFER_SIZE)
-                        while (true) {
-                            currentCoroutineContext().ensureActive()
-                            val n = input.read(buffer)
-                            if (n <= 0) break
-                            out.write(buffer, 0, n)
-                            written += n
-
-                            if (written - lastReportedAt >= CHECK_INTERVAL_BYTES) {
-                                lastReportedAt = written
-                                val checkTrip = dao.getTripById(trip.tripId)
-                                if (checkTrip == null || isEndedOrExpired(checkTrip)) {
-                                    out.flush()
-                                    partFile.delete()
-                                    return@use TravelTransferResult.EXPIRED_OR_CANCELLED
-                                }
-                                if (checkTrip.status == TravelTripStatus.PAUSED.name) {
-                                    out.flush()
-                                    dao.updateAssetTransferProgress(
-                                        asset.assetId, TravelAssetState.PENDING.name, partFile.absolutePath, totalExpected, written,
-                                    )
-                                    dao.updateTrackTransferState(
-                                        trip.tripId, row.track.position, TravelTrackStatus.PENDING.name, null, written, totalExpected,
-                                    )
-                                    return@use TravelTransferResult.PAUSED
-                                }
-                                if (checkTrip.wifiOnly && !unmeteredChecker()) {
-                                    out.flush()
-                                    dao.updateAssetTransferProgress(
-                                        asset.assetId, TravelAssetState.PENDING.name, partFile.absolutePath, totalExpected, written,
-                                    )
-                                    dao.updateTrackTransferState(
-                                        trip.tripId, row.track.position, TravelTrackStatus.PENDING.name, "Waiting for Wi-Fi", written, totalExpected,
-                                    )
-                                    return@use TravelTransferResult.WAITING_FOR_WIFI
-                                }
-                                if (!storage.hasSufficientSpace(SAFETY_CHUNK_BYTES)) {
-                                    out.flush()
-                                    dao.updateAssetTransferProgress(
-                                        asset.assetId, TravelAssetState.PENDING.name, partFile.absolutePath, totalExpected, written,
-                                    )
-                                    dao.updateTrackTransferState(
-                                        trip.tripId, row.track.position, TravelTrackStatus.PENDING.name, "Paused: low storage", written, totalExpected,
-                                    )
-                                    return@use TravelTransferResult.LOW_STORAGE
-                                }
-                                dao.updateAssetTransferProgress(
-                                    asset.assetId, TravelAssetState.TRANSFERRING.name, partFile.absolutePath, totalExpected, written,
-                                )
-                                dao.updateTrackTransferState(
-                                    trip.tripId, row.track.position, TravelTrackStatus.PENDING.name, null, written, totalExpected,
-                                )
-                                onProgress(
-                                    TravelTransferProgress(
-                                        tripId = trip.tripId,
-                                        tripName = trip.name,
-                                        currentTrackTitle = row.track.trackTitle,
-                                        completedTracks = completedTracks,
-                                        totalTracks = totalTracks,
-                                        downloadedBytes = written,
-                                        totalBytes = totalExpected,
-                                    ),
-                                )
-                            }
-                        }
-                        out.flush()
-                    }
-                }
-                TravelTransferResult.COMPLETED
-            }
-        }.getOrElse { err ->
-            TravelTransferResult.FAILED to (err.message ?: err.javaClass.simpleName)
-        }
-
-        if (result is Pair<*, *>) {
-            val reason = result.second as? String ?: "Download failed"
-            dao.updateAssetTransferProgress(
-                asset.assetId, TravelAssetState.FAILED.name, partFile.takeIf(File::exists)?.absolutePath, expectedBytes, partFile.length(),
-            )
-            dao.updateTrackTransferState(
-                trip.tripId, row.track.position, TravelTrackStatus.FAILED.name, reason, partFile.length(), expectedBytes,
-            )
-            return TravelTransferResult.FAILED
-        }
-
-        val transferResult = result as TravelTransferResult
-        if (transferResult != TravelTransferResult.COMPLETED) {
-            return transferResult
-        }
-
-        // Re-check trip expiry/status right before committing `.part` -> final file.
-        val finalTrip = dao.getTripById(trip.tripId)
-        val latestAsset = dao.getAssetById(asset.assetId)
-        if (finalTrip == null || (isEndedOrExpired(finalTrip) && latestAsset?.permanentKeep != true)) {
-            partFile.delete()
-            return TravelTransferResult.EXPIRED_OR_CANCELLED
-        }
-        if (finalTrip.status == TravelTripStatus.PAUSED.name) {
-            return TravelTransferResult.PAUSED
-        }
-
-        if (expectedBytes != null && partFile.length() != expectedBytes) {
-            dao.updateAssetTransferProgress(
-                asset.assetId, TravelAssetState.FAILED.name, partFile.absolutePath, expectedBytes, partFile.length(),
-            )
-            dao.updateTrackTransferState(
-                trip.tripId, row.track.position, TravelTrackStatus.FAILED.name, "Incomplete file size", partFile.length(), expectedBytes,
-            )
-            return TravelTransferResult.FAILED
-        }
-
-        val checksumSpec = rendition.checksumSpec ?: asset.sha256
-        if (!storage.verifyChecksum(partFile, checksumSpec)) {
-            partFile.delete()
-            dao.updateAssetTransferProgress(
-                asset.assetId, TravelAssetState.FAILED.name, null, expectedBytes, 0L,
-            )
-            dao.updateTrackTransferState(
-                trip.tripId, row.track.position, TravelTrackStatus.FAILED.name, "Checksum verification failed", 0L, expectedBytes,
-            )
-            return TravelTransferResult.FAILED
-        }
-
-        val committed = storage.commitPartial(partFile, targetFile)
-        if (!committed) {
-            partFile.delete()
-            dao.updateAssetTransferProgress(
-                asset.assetId, TravelAssetState.FAILED.name, null, expectedBytes, 0L,
-            )
-            dao.updateTrackTransferState(
-                trip.tripId, row.track.position, TravelTrackStatus.FAILED.name, "Could not finalize downloaded file", 0L, expectedBytes,
-            )
-            return TravelTransferResult.FAILED
-        }
-
-        val probe = storage.probeLocalAudio(targetFile.absolutePath)
-        val actualBytes = targetFile.length()
-        val computedSha256 = runCatching { storage.sha256Hex(targetFile) }.getOrNull()
-        val now = clock.nowMs()
-        dao.promoteAssetReady(
-            assetId = asset.assetId,
-            localUriOrPath = targetFile.absolutePath,
-            actualBytes = actualBytes,
-            sha256 = computedSha256,
-            mimeType = probe?.mimeType ?: rendition.mimeType,
-            codec = probe?.codec ?: rendition.codec,
-            bitDepth = probe?.bitDepth ?: rendition.bitDepth,
-            sampleRateHz = probe?.sampleRateHz ?: rendition.sampleRateHz,
-            verifiedAtMs = now,
-        )
-        dao.updateTrackTransferState(
-            tripId = trip.tripId,
-            position = row.track.position,
-            status = TravelTrackStatus.READY.name,
-            failureReason = null,
-            bytesDownloaded = actualBytes,
-            totalBytes = actualBytes,
-        )
-        return TravelTransferResult.COMPLETED
     }
 
-    private suspend fun TravelDao.markAssetStateOnly(assetId: String, state: String, partialPath: String?) {
-        val current = getAssetById(assetId) ?: return
-        updateAssetTransferProgress(assetId, state, partialPath, current.expectedBytes, current.actualBytes)
+    private suspend fun downloadSingleAsset(
+        trip: TravelTripEntity,
+        track: TravelTripTrackEntity,
+        asset: TravelAssetEntity,
+        onProgress: (Long, Long?) -> Unit,
+    ): TravelTransferResult {
+        val tripId = trip.tripId
+        val policy = runCatching { TravelQualityPolicy.valueOf(trip.qualityPolicy) }
+            .getOrDefault(TravelQualityPolicy.ORIGINAL_BEST)
+        val useTrackDownload = asset.providerId == TravelTrackDownload.PROVIDER_ID
+        val remaining = trip.storageCapBytes - dao.readyManagedBytes(tripId)
+        var partial = asset.partialPath?.takeIf(storage::isOwnedManagedPath)?.let(::File)
+        var expected = if (useTrackDownload) null else asset.expectedBytes
+
+        fun checkCap(bytes: Long) {
+            if (bytes > remaining) throw IOException("Track exceeds the remaining trip storage cap")
+        }
+
+        try {
+            checkTransfer(tripId, SAFETY_CHUNK_BYTES)
+            val rendition = if (useTrackDownload) null else {
+                provider.resolveRenditionForContentKey(asset.contentKey, policy)
+                    ?: throw IOException("Source unavailable or license no longer allows offline download")
+            }
+            val part = storage.partialFileFor(asset.assetId, rendition?.extension)
+            partial = part
+            if (rendition?.resumable != true) part.delete()
+            val existing = part.length()
+            expected = rendition?.sizeBytes ?: expected
+            checkCap(expected ?: existing)
+            checkTransfer(tripId, expected?.let { (it - existing).coerceAtLeast(0L) } ?: SAFETY_CHUNK_BYTES)
+            dao.updateAssetTransferProgress(
+                asset.assetId, TravelAssetState.TRANSFERRING.name, part.absolutePath, expected, existing,
+            )
+            var lastReported = existing
+            suspend fun report(written: Long, total: Long?) {
+                checkCap(written)
+                if (written - lastReported < CHECK_INTERVAL_BYTES && total != written) return
+                lastReported = written
+                checkTransfer(tripId, SAFETY_CHUNK_BYTES)
+                dao.updateAssetTransferProgress(
+                    asset.assetId, TravelAssetState.TRANSFERRING.name, part.absolutePath, total, written,
+                )
+                dao.updateTrackTransferState(tripId, track.position, TravelTrackStatus.PENDING.name, null, written, total)
+                onProgress(written, total)
+            }
+
+            val extension = if (rendition == null) {
+                downloadManager.downloadTemporaryTrack(
+                    title = track.trackTitle,
+                    artist = track.trackArtist,
+                    album = track.trackAlbum,
+                    videoId = TravelTrackDownload.videoId(asset.contentKey),
+                    durationMs = track.durationMs,
+                    quality = when (policy) {
+                        TravelQualityPolicy.ORIGINAL_BEST -> LosslessMusicApi.QUALITY_MAX_HI_RES
+                        TravelQualityPolicy.DATA_SAVER -> LosslessMusicApi.QUALITY_DATA_SAVER
+                    },
+                    target = part,
+                    onProgress = ::report,
+                )
+            } else {
+                downloadRendition(rendition, part, expected, ::report)
+                rendition.extension
+            }
+            val bytes = part.length()
+            checkCap(bytes)
+            if (expected != null && bytes != expected) throw IOException("Incomplete file size")
+            if (!storage.verifyChecksum(part, rendition?.checksumSpec ?: asset.sha256)) {
+                part.delete()
+                throw IOException("Checksum verification failed")
+            }
+
+            val target = storage.targetFileFor(asset.assetId, extension)
+            val hash = storage.sha256Hex(part)
+            checkTransfer(tripId, 0L)
+            // Once renamed, cleanup needs the final path even if Android stops the worker.
+            withContext(NonCancellable) {
+                if (!storage.commitPartial(part, target)) {
+                    part.delete()
+                    throw IOException("Could not finalize downloaded file")
+                }
+                val probe = storage.probeLocalAudio(target.absolutePath)
+                dao.promoteAssetReady(
+                    assetId = asset.assetId,
+                    localUriOrPath = target.absolutePath,
+                    actualBytes = bytes,
+                    sha256 = hash,
+                    mimeType = probe?.mimeType ?: rendition?.mimeType,
+                    codec = probe?.codec ?: rendition?.codec,
+                    bitDepth = probe?.bitDepth ?: rendition?.bitDepth,
+                    sampleRateHz = probe?.sampleRateHz ?: rendition?.sampleRateHz,
+                    verifiedAtMs = clock.nowMs(),
+                )
+                dao.updateTrackTransferState(tripId, track.position, TravelTrackStatus.READY.name, null, bytes, bytes)
+            }
+            return TravelTransferResult.COMPLETED
+        } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
+            val result = (error as? TransferStopped)?.result ?: TravelTransferResult.FAILED
+            if (result == TravelTransferResult.EXPIRED_OR_CANCELLED) {
+                partial?.delete()
+                return result
+            }
+            val failed = result == TravelTransferResult.FAILED
+            val retained = partial?.takeIf { !useTrackDownload && it.isFile }
+            val bytes = retained?.length() ?: 0L
+            dao.updateAssetTransferProgress(
+                asset.assetId, if (failed) TravelAssetState.FAILED.name else TravelAssetState.PENDING.name,
+                retained?.absolutePath, expected, bytes,
+            )
+            dao.updateTrackTransferState(
+                tripId, track.position, if (failed) TravelTrackStatus.FAILED.name else TravelTrackStatus.PENDING.name,
+                error.message, bytes, expected,
+            )
+            return result
+        } finally {
+            // The next attempt can resolve to a different recording format or quality.
+            if (useTrackDownload) partial?.delete()
+        }
+    }
+
+    private suspend fun downloadRendition(
+        rendition: TravelTransferRendition,
+        part: File,
+        expected: Long?,
+        report: suspend (Long, Long?) -> Unit,
+    ) {
+        val existing = part.length()
+        val request = Request.Builder().url(rendition.downloadUrl).apply {
+            if (existing > 0L) header("Range", "bytes=$existing-")
+        }.build()
+        httpClient.newCall(request).execute().use { response ->
+            if (response.code == 416) {
+                if (existing > 0L && existing == expected) return
+                part.delete()
+                throw IOException("Range mismatch (HTTP 416)")
+            }
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
+            val append = response.code == 206 && existing > 0L
+            val body = response.body ?: throw IOException("Empty response body")
+            var written = if (append) existing else 0L
+            val total = expected ?: body.contentLength().takeIf { it > 0L }?.plus(written)
+            FileOutputStream(part, append).use { out ->
+                body.byteStream().use { input ->
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        val n = input.read(buffer)
+                        if (n <= 0) break
+                        out.write(buffer, 0, n)
+                        written += n
+                        report(written, total)
+                    }
+                }
+            }
+        }
     }
 
     private fun isEndedOrExpired(trip: TravelTripEntity): Boolean =
