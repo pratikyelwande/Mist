@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -65,6 +67,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,6 +107,11 @@ fun LastWaveJamSheet(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val jamProgress by viewModel.progress.collectAsStateWithLifecycle()
+    var speakerMode by rememberSaveable { mutableStateOf(false) }
+    if (speakerMode) {
+        SpeakerMode(uiState.pendingDisplayName, viewModel::setPendingDisplayName) { speakerMode = false }
+        return
+    }
     val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val cooldownUntil by viewModel.cooldownUntilMs.collectAsStateWithLifecycle()
@@ -146,6 +154,7 @@ fun LastWaveJamSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (uiState.isConnected) Modifier else Modifier.verticalScroll(rememberScrollState()))
                 .navigationBarsPadding()
                 .imePadding()
                 .padding(horizontal = 20.dp, vertical = 8.dp),
@@ -208,6 +217,10 @@ fun LastWaveJamSheet(
             Spacer(modifier = Modifier.height(14.dp))
 
             if (!uiState.isConnected) {
+                if (!uiState.isConnecting) {
+                    SpeakerModeButton { speakerMode = true }
+                    Spacer(Modifier.height(12.dp))
+                }
                 // Pre-connection: SimpMusic / Metrolist segmented tabs
                 TabRow(
                     selectedTabIndex = selectedTabIndex,

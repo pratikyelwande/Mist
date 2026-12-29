@@ -1,0 +1,31 @@
+# Mist Jam Speaker Mode
+
+Speaker Mode is experimental. It targets one host and four guests on Android. Use built-in speakers and keep the room in the foreground. Leaving the app ends this phone’s connection. The room leaves the ordinary Mist player paused.
+
+## Set up a room
+
+1. In Mist, queue 1–60 tracks in playback order. Speaker Mode takes a snapshot of the whole queue from its first entry. For Offline Party, use Local songs or Downloads. Put the same complete files in Mist on each phone before meeting. A different tag, mix or encode changes the file hash.
+2. Open **Jam → Speaker Mode** on each phone. Pick distinct display names and the same connection and music options. Choose **Host my queue** on one phone and **Find a room** on four.
+3. On Wi-Fi or a hotspot, select the advertised host. If discovery fails, type one of the host’s local addresses including its port. If traffic between phones is blocked, change networks or use Nearby. Nearby requires Google Play services and chooses the radios. It can work without a shared network.
+4. Compare each code in person. Confirm on both screens only if the codes match. Check that the five expected names appear. The host sends track details, identifiers, readiness and timing messages. Each phone opens its own audio.
+5. Wait for **5 of 5 ready**. The host can play, pause, seek and skip. A missed acknowledgement triggers another countdown. An interrupted player can cause everyone to pause and prepare again. A disconnection requires an explicit host decision to continue with fewer phones. A mid-song arrival waits for the next track.
+
+Online rooms require internet and exact video IDs on the host’s queue. Each phone resolves those IDs with its own access and can fail independently. Online preparation covers the current item and attempts to buffer the next. Reopen setup to change connection or music mode.
+
+## Five-phone acceptance run
+
+Repeat the offline run on home Wi-Fi, on a hotspot with mobile data disabled, and over Nearby with no shared network. Record phone models, OS versions, transport, per-phone delay and the results for each run. Repeat on a mix of screen sizes in light and dark themes, portrait and landscape.
+
+- Put a different recording with the same title at the end of one guest’s queue. Confirm that the missing or different file is flagged before track one. Try a truncated file, an unreadable file and an unsupported codec.
+- Delay one guest and check that the other four stay silent. Reject a mismatched pairing code. Attempt a sixth device and confirm that the existing room stays intact.
+- Repeat pause, resume, seeks and track changes. Check automatic transitions, the end of the queue and late arrival. Drop a guest during countdown and mid-song. Confirm that its name appears and that playback waits for the host. Interrupt audio with headphones or an incoming call.
+- With internet available, exercise Online separately. Throttle one guest until it buffers. Check that the group stops and prepares together. Verify next-track failures cannot start four independent players.
+
+## Measure audible spread
+
+1. Run `python3 docs/speaker_timing.py --create clicks.wav`. The test file contains two brief impulses three minutes apart. Start at low volume. Import the identical WAV on each phone.
+2. Place an isolated close microphone the same distance from each speaker. Record all five channels on a common clock, starting shortly before pressing Play. Capture both clicks. Export five mono 48 kHz, 16-bit PCM WAV files with exactly the same timeline and untrimmed leading silence. Independent recorder clocks or manually aligned exports invalidate this measurement.
+3. Run `python3 docs/speaker_timing.py --measure host.wav a.wav b.wav c.wav d.wav`. The first click must be in the first six seconds. Inspect each waveform for noise, clipping and cross-talk. The script estimates onset at half the local peak and reports the earliest-to-latest spread at both clicks. It exits with status 1 if either spread is at least 10 ms.
+4. For a consistently early phone, add the difference from the latest phone in **Speaker delay** while paused. Repeat several times. Changing offsets between clicks indicate drift. Check a full song by ear too. An audible echo or a missed target keeps the mode experimental. Player timestamps and simulated clients cannot establish audible sync.
+
+Run the deterministic tests with `./gradlew :app:testDebugUnitTest --tests 'com.lastwave.app.data.jam.speaker.*'`.
