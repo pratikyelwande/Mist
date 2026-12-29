@@ -15,6 +15,10 @@ Mist is an independent Android project maintained by [Pratik Yelwande](https://g
 
 Choose **Save for trip** on a song, playlist, or Liked Songs. Set an expiry time, storage cap, and download quality. Mist reuses local files and permanent downloads. Only temporary copies are cleaned up when the trip ends. Use offline saving only where the source permits it.
 
+## Themes and Motion
+
+Choose from five persisted Mist themes (**Midnight Mist**, **Dynamic Album Palette**, **Frost / Nordic Mist**, **Cyber Vapor**, and **Light Mist**) alongside **System / Light / Dark** in a single **Theme** card under **Settings → Appearance**. Switching themes crossfades player colors without restarting playback. Player transitions use shared-element morphing between the mini-player and Now Playing, velocity-sensitive sheet and queue drag settling, tap-only Like burst feedback, and geometric Play/Pause morphing with reduced-motion support. See [Themes and Player Motion](docs/themes-and-motion.md).
+
 ## Roadmap
 
 - Reduce the time from tapping a track to hearing audio.
