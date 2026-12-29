@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"توکن sp_dc را وارد کنید"</string>
     <string name="set_import_sub" formatted="false">"لیست های پخش Spotify و آهنگ های پسندیده خود را به کتابخانه این برنامه وارد کنید"</string>
     <string name="player_in_app_volume" formatted="false">"حجم درون برنامه"</string>
-    <string name="set_jam_session_info">"در جلسه: #%1$s • %2$s با هم گوش می دهیم"</string>
     <string name="player_pitch_sub" formatted="false">"تمپو و کشش زمین مستقل"</string>
     <string name="set_india" formatted="false">"هندوستان"</string>
     <string name="player_intensity" formatted="false">"شدت"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"عبارت آوازی اصلی · 300–3200 هرتز"</string>
     <string name="player_likely_match" formatted="false">" • تطابق احتمالی"</string>
     <string name="player_linked" formatted="false">"پیوند داده شده است"</string>
-    <string name="jam_listen_together" formatted="false">"با هم گوش کنید"</string>
     <string name="common_listening_stats" formatted="false">"آمار گوش دادن"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"برای دریافت آهنگ‌ها و صف‌های شخصی‌شده، به YouTube Music وارد شوید یا یک حساب کاربری رایگان ایجاد کنید."</string>
     <string name="set_data_saver_sub" formatted="false">"صدای کم بیت برای کاهش استفاده از داده تلفن همراه"</string>

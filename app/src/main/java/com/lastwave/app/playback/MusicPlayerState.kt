@@ -220,7 +220,6 @@ data class MusicPlayerState(
     val isQualityUpgradePending: Boolean = false,
     val sleepTimerRemainingMs: Long? = null,
     val error: String? = null,
-    val isJamActive: Boolean = false,
     val deckBlendTelemetry: com.lastwave.app.playback.automix.api.DeckBlendTelemetry = com.lastwave.app.playback.automix.api.DeckBlendTelemetry.IDLE,
     val isCrossfading: Boolean = false,
     /** Set while a better or lighter stream of the playing song is being lined up. */
@@ -276,7 +275,7 @@ internal fun MusicPlayerState.withoutProgress(): MusicPlayerState {
     else copy(positionMs = 0L, bufferedPositionMs = 0L, sleepTimerRemainingMs = sleep)
 }
 
-// Keep fields owned elsewhere (automix, crossfade, quality switch, jam,
+// Keep fields owned elsewhere (automix, crossfade, quality switch,
 // volume, cast) when rebuilding the whole state. Use inside _state.update so
 // they come from the latest value. Without qualitySwitch here the next
 // refresh() erased the "Upgrading to…" pill right after it was set.
@@ -286,7 +285,6 @@ internal fun MusicPlayerState.withSubsystemStateFrom(live: MusicPlayerState): Mu
         isCrossfading = live.isCrossfading,
         qualitySwitch = live.qualitySwitch,
         isQualityUpgradePending = live.isQualityUpgradePending,
-        isJamActive = live.isJamActive,
         appVolume = live.appVolume,
         isCasting = live.isCasting,
         speed = live.speed,

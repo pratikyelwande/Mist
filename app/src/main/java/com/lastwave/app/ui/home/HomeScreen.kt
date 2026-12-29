@@ -44,7 +44,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Headset
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Schedule
@@ -172,8 +171,6 @@ fun HomeScreen(
     artistAlbumNavigator: com.lastwave.app.ui.navigation.ArtistAlbumNavigator = hiltViewModel<ArtistAlbumNavBridgeHome>().navigator,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val jamViewModel: com.lastwave.app.ui.jam.LastWaveJamViewModel = hiltViewModel()
-    var showJamSheet by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val visible = com.lastwave.app.ui.common.LocalAmbientAnimationsActive.current
@@ -475,13 +472,6 @@ fun HomeScreen(
             capabilities = com.lastwave.app.ui.common.TrackMenuCapabilities(showDeleteScrobble = true),
             playbackSourceLabel = "Home",
             onDismiss = { menuTrack = null },
-        )
-    }
-
-    if (showJamSheet) {
-        com.lastwave.app.ui.jam.LastWaveJamSheet(
-            viewModel = jamViewModel,
-            onDismiss = { showJamSheet = false },
         )
     }
 }

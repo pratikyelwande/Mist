@@ -34,12 +34,10 @@ import com.lastwave.app.ui.player.QualityGlyphs
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Computer
-import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.outlined.SpeakerGroup
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.FolderOpen
-import com.lastwave.app.ui.jam.LastWaveJamSheet
-import com.lastwave.app.ui.jam.LastWaveJamViewModel
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -491,15 +489,13 @@ fun SettingsScreen(
     onOpenExternalImport: () -> Unit = {},
     onOpenSpotifyLogin: () -> Unit = {},
     onOpenSpotifyTokenImport: () -> Unit = {},
-    onOpenJam: () -> Unit = {},
     onOpenCompanion: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
-    jamViewModel: LastWaveJamViewModel = hiltViewModel(),
 ) {
     val textContext = LocalContext.current
 
     val session by viewModel.session.collectAsStateWithLifecycle()
-    val jamUiState by jamViewModel.uiState.collectAsStateWithLifecycle()
+    val openSpeakerMode = com.lastwave.app.ui.jam.rememberOpenSpeakerMode()
     val avatarUrl by viewModel.avatarUrl.collectAsStateWithLifecycle()
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val savedAccentPresets by viewModel.savedAccentPresets.collectAsStateWithLifecycle()
@@ -595,7 +591,6 @@ fun SettingsScreen(
     var showStatsProviderDialog by remember { mutableStateOf(false) }
     var showCookieLoginDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
-    var showJamSheet by remember { mutableStateOf(false) }
     var activeSettingDetail by remember { mutableStateOf<SettingDetailInfo?>(null) }
     val currentLanguage = remember(misc.appLanguageTag) { AppLanguage.fromTag(misc.appLanguageTag) }
 
@@ -820,16 +815,12 @@ fun SettingsScreen(
                                             position = position,
                                         )
                                     } else SettingsActionCard(
-                                        icon = Icons.Rounded.Group,
+                                        icon = Icons.Outlined.SpeakerGroup,
                                         iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                         iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        title = stringResource(R.string.settings_jam_title),
-                                        subtitle = if (jamUiState.isConnected) {
-                                            textContext.getString(R.string.set_jam_session_info, (jamUiState.roomCode).toString(), (jamUiState.participants.size).toString())
-                                        } else {
-                                            stringResource(R.string.settings_jam_sub)
-                                        },
-                                        onClick = onOpenJam,
+                                        title = stringResource(R.string.speaker_mode),
+                                        subtitle = stringResource(R.string.speaker_mode_description),
+                                        onClick = openSpeakerMode,
                                         position = position,
                                     )
                                 }
@@ -3303,13 +3294,6 @@ fun SettingsScreen(
                 }
             },
             dismissButton = { TextButton(onClick = viewModel::dismissSessionKeyDialog) { Text(stringResource(R.string.common_cancel)) } },
-        )
-    }
-
-    if (showJamSheet) {
-        LastWaveJamSheet(
-            viewModel = jamViewModel,
-            onDismiss = { showJamSheet = false },
         )
     }
 

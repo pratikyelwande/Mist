@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Tuo sp_dc tunnus"</string>
     <string name="set_import_sub" formatted="false">"Tuo Spotify-soittolistat ja tykkäävät kappaleet tämän sovelluksen kirjastoon"</string>
     <string name="player_in_app_volume" formatted="false">"Sovelluksen Sisäinen Äänenvoimakkuus"</string>
-    <string name="set_jam_session_info">"Istunnossa: #%1$s • %2$s kuuntelee yhdessä"</string>
     <string name="player_pitch_sub" formatted="false">"Itsenäinen tempo ja piki venytys"</string>
     <string name="set_india" formatted="false">"Intia"</string>
     <string name="player_intensity" formatted="false">"Intensiteetti"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Päälaulun fraseeraus · 300–3 200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • todennäköisesti täsmää"</string>
     <string name="player_linked" formatted="false">"Linkitetty"</string>
-    <string name="jam_listen_together" formatted="false">"KUUNTELE TOGETHER"</string>
     <string name="common_listening_stats" formatted="false">"Kuunnellaan tilastoja"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Kirjaudu YouTube-musiikkiin tai luo ilmainen tili saadaksesi henkilökohtaisia kappaleita ja jonoja."</string>
     <string name="set_data_saver_sub" formatted="false">"Alhainen ääni mobiilidatan käytön vähentämiseksi"</string>

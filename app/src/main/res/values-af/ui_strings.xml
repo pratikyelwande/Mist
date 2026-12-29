@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Voer sp_dc-token in"</string>
     <string name="set_import_sub" formatted="false">"Voer jou Spotify-snitlyste en Gelaaide Liedjies in hierdie toepassing se biblioteek in"</string>
     <string name="player_in_app_volume" formatted="false">"In-App Volume"</string>
-    <string name="set_jam_session_info">"In Sessie: #%1$s • %2$s luister saam"</string>
     <string name="player_pitch_sub" formatted="false">"Onafhanklike tempo en toonhoogte strek"</string>
     <string name="set_india" formatted="false">"Indië"</string>
     <string name="player_intensity" formatted="false">"Intensiteit"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Lead vokale frasering · 300–3 200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • waarskynlik ooreenstem"</string>
     <string name="player_linked" formatted="false">"Gekoppel"</string>
-    <string name="jam_listen_together" formatted="false">"LUISTER SAAM"</string>
     <string name="common_listening_stats" formatted="false">"Luisterstatistieke"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Meld aan by YouTube Music, of skep 'n gratis rekening, om gepersonaliseerde liedjies en rye te kry."</string>
     <string name="set_data_saver_sub" formatted="false">"Lae-bitsnelheid klank om mobiele datagebruik te verminder"</string>

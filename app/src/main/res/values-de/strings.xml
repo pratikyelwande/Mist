@@ -709,12 +709,9 @@
     <string name="menu_quick_play">Spielen</string>
     <string name="menu_quick_play_next">Als nächstes spielen</string>
     <string name="menu_quick_add_playlist">Zur Playlist hinzufügen</string>
-    <string name="menu_quick_jam">Marmelade</string>
     <string name="menu_start_mix_short">Mix starten</string>
     <string name="menu_audio_details">Audio-Details</string>
     <string name="menu_cast_short">Cast</string>
-    <string name="settings_jam_title">Lastwellen-Marmelade</string>
-    <string name="settings_jam_sub">Höre zusammen im Echtzeit- \u2022 -Host oder schließe dich dem Code an</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Das Neueste zuerst</string>
     <string name="pl_sort_oldest">Älteste zuerst</string>

@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Sp_dc jetonunu içe aktar"</string>
     <string name="set_import_sub" formatted="false">"Spotify çalma listelerinizi ve Beğendiğiniz Şarkıları bu uygulamanın kitaplığına aktarın"</string>
     <string name="player_in_app_volume" formatted="false">"Uygulama İçi Hacim"</string>
-    <string name="set_jam_session_info">"Oturumda: #%1$s • %2$s birlikte dinliyor"</string>
     <string name="player_pitch_sub" formatted="false">"Bağımsız tempo ve perde genişletme"</string>
     <string name="set_india" formatted="false">"Hindistan"</string>
     <string name="player_intensity" formatted="false">"Yoğunluk"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Ana vokal cümleleri · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • muhtemel eşleşme"</string>
     <string name="player_linked" formatted="false">"Bağlantılı"</string>
-    <string name="jam_listen_together" formatted="false">"BİRLİKTE DİNLEYİN"</string>
     <string name="common_listening_stats" formatted="false">"Dinleme istatistikleri"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Kişiselleştirilmiş şarkılara ve sıralara ulaşmak için YouTube Music'te oturum açın veya ücretsiz bir hesap oluşturun."</string>
     <string name="set_data_saver_sub" formatted="false">"Mobil veri kullanımını azaltmak için düşük bit hızlı ses"</string>

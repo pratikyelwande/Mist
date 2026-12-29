@@ -711,12 +711,9 @@
     <string name="menu_quick_play">Hrát</string>
     <string name="menu_quick_play_next">Přehrát další</string>
     <string name="menu_quick_add_playlist">Přidat do playlistu</string>
-    <string name="menu_quick_jam">Jam</string>
     <string name="menu_start_mix_short">Spustit skladbu</string>
     <string name="menu_audio_details">Detaily zvuku</string>
     <string name="menu_cast_short">Trouby a trubky</string>
-    <string name="settings_jam_title">Poslední vlna</string>
-    <string name="settings_jam_sub">Poslouchejte společně v reálném čase \u2022 Hostitel nebo se připojte k kódu</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Nejnovější první</string>
     <string name="pl_sort_oldest">Nejstarší první</string>

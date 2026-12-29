@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"sp_dc टोकन आयात करें"</string>
     <string name="set_import_sub" formatted="false">"अपनी Spotify प्लेलिस्ट और पसंद किए गए गानों को इस ऐप की लाइब्रेरी में आयात करें"</string>
     <string name="player_in_app_volume" formatted="false">"इन-ऐप वॉल्यूम"</string>
-    <string name="set_jam_session_info">"सत्र में: #%1$s • %2$s एक साथ सुनना"</string>
     <string name="player_pitch_sub" formatted="false">"स्वतंत्र गति और पिच खिंचाव"</string>
     <string name="set_india" formatted="false">"भारत"</string>
     <string name="player_intensity" formatted="false">"तीव्रता"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"लीड स्वर वाक्यांश · 300-3,200 हर्ट्ज़"</string>
     <string name="player_likely_match" formatted="false">" • संभावित मिलान"</string>
     <string name="player_linked" formatted="false">"जुड़ा हुआ"</string>
-    <string name="jam_listen_together" formatted="false">"एक साथ सुनें"</string>
     <string name="common_listening_stats" formatted="false">"सुनने के आँकड़े"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"वैयक्तिकृत गाने और कतारें प्राप्त करने के लिए YouTube Music में लॉग इन करें, या एक निःशुल्क खाता बनाएं।"</string>
     <string name="set_data_saver_sub" formatted="false">"मोबाइल डेटा उपयोग को कम करने के लिए कम-बिटरेट ऑडियो"</string>

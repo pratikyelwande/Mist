@@ -74,7 +74,6 @@ class MusicPlayerReleaseTest {
             podcastProgressStore = mockk(relaxed = true),
             autoEqController = mockk(relaxed = true),
             lyricsRepository = Lazy { mockk(relaxed = true) },
-            jamRepository = Lazy { mockk(relaxed = true) },
             autoMixCoordinator = Lazy { autoMixCoordinator },
             musicHapticsController = mockk(relaxed = true),
             networkMonitor = mockk(relaxed = true),

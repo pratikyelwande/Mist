@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Importă token sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Importă playlisturile tale Spotify și melodiile preferate în biblioteca acestei aplicații"</string>
     <string name="player_in_app_volume" formatted="false">"Volum în aplicație"</string>
-    <string name="set_jam_session_info">"În sesiune: #%1$s • %2$s ascultă împreună"</string>
     <string name="player_pitch_sub" formatted="false">"Tempo independent şi teren"</string>
     <string name="set_india" formatted="false">"India"</string>
     <string name="player_intensity" formatted="false">"Intensitate"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Frazare vocală principală · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • potrivire probabilă"</string>
     <string name="player_linked" formatted="false">"Legat"</string>
-    <string name="jam_listen_together" formatted="false">"LISTEȘTE SUPLIMENTARE"</string>
     <string name="common_listening_stats" formatted="false">"Statistici de ascultare"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Conectează-te la YouTube Music, sau crează un cont gratuit, pentru a obţine melodii şi cozi personalizate."</string>
     <string name="set_data_saver_sub" formatted="false">"Reducerea ratei de biți audio pentru a reduce utilizarea datelor mobile"</string>

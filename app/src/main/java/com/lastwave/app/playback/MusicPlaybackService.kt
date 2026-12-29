@@ -158,7 +158,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     @Inject lateinit var lyricsRepository: com.lastwave.app.data.lyrics.LyricsRepository
     @Inject lateinit var trackLikeController: TrackLikeController
     @Inject lateinit var playlistRepository: PlaylistRepository
-    @Inject lateinit var jamPlaybackSync: com.lastwave.app.playback.jam.JamPlaybackSync
     @Inject lateinit var discordPresenceManager: com.lastwave.app.presence.DiscordPresenceManager
 
     // SupervisorJob stops sibling failure propagation; the handler below

@@ -708,12 +708,9 @@
     <string name="menu_quick_play">Mainkan</string>
     <string name="menu_quick_play_next">Mainkan selanjutnya</string>
     <string name="menu_quick_add_playlist">Tambahkan ke daftar putar</string>
-    <string name="menu_quick_jam">Jam</string>
     <string name="menu_start_mix_short">Mulai mix</string>
     <string name="menu_audio_details">Detail audio</string>
     <string name="menu_cast_short">Cast</string>
-    <string name="settings_jam_title">Jam</string>
-    <string name="settings_jam_sub">Dengarkan bersama secara real-time \u2022 Buat atau gabung dengan kode</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Yang terbaru dulu</string>
     <string name="pl_sort_oldest">Yang tertua terlebih dahulu</string>

@@ -719,12 +719,9 @@
     <string name="menu_quick_play">প্লে</string>
     <string name="menu_quick_play_next">পরবর্তী খেলুন</string>
     <string name="menu_quick_add_playlist">প্লেলিস্টে যোগ করুন</string>
-    <string name="menu_quick_jam">জ্যাম</string>
     <string name="menu_start_mix_short">একটি মিশ্রণ শুরু করুন</string>
     <string name="menu_audio_details">অডিওর বিবরণ</string>
     <string name="menu_cast_short">কাস্ট</string>
-    <string name="settings_jam_title">লাস্টওয়েভ জ্যাম</string>
-    <string name="settings_jam_sub">রিয়েল-টাইমে একসাথে শুনুন এবং হোস্ট করুন বা কোড দিয়ে যোগ দিন</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">নতুন প্রথম</string>
     <string name="pl_sort_oldest">প্রাচীনতম প্রথম</string>

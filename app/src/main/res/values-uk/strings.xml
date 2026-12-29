@@ -711,12 +711,9 @@
     <string name="menu_quick_play">Відтворити</string>
     <string name="menu_quick_play_next">Відтворити наступною</string>
     <string name="menu_quick_add_playlist">Додати до списку відтворення</string>
-    <string name="menu_quick_jam">Джам</string>
     <string name="menu_start_mix_short">Запустити мікс</string>
     <string name="menu_audio_details">Деталі звуку</string>
     <string name="menu_cast_short">Транслювати</string>
-    <string name="settings_jam_title">Ластвейв Джам</string>
-    <string name="settings_jam_sub">Listen together in real-time \u2022 Host or join with code</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Спочатку нові</string>
     <string name="pl_sort_oldest">Спочатку старіші</string>

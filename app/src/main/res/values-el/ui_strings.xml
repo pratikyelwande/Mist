@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Εισαγωγή διακριτικού sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Εισαγάγετε τις λίστες αναπαραγωγής του Spotify και τα αγαπά τραγούδια στη βιβλιοθήκη αυτής της εφαρμογής"</string>
     <string name="player_in_app_volume" formatted="false">"Ένταση Έντασης Εφαρμογών"</string>
-    <string name="set_jam_session_info">"Σε Συνεδρία: #%1$s • %2$s ακούγοντας μαζί"</string>
     <string name="player_pitch_sub" formatted="false">"Ανεξάρτητος ρυθμός και τέντωμα βήματος"</string>
     <string name="set_india" formatted="false">"Ινδία"</string>
     <string name="player_intensity" formatted="false">"Ένταση"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Φράση κύριων φωνητικών · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • πιθανό ταίριασμα"</string>
     <string name="player_linked" formatted="false">"Συνδεδεμένο"</string>
-    <string name="jam_listen_together" formatted="false">"ΑΚΟΥΣΤΕ ΤΟΥΓΑΛΟ"</string>
     <string name="common_listening_stats" formatted="false">"Στατιστικά ακρόασης"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Συνδεθείτε στο YouTube Music, ή δημιουργήστε έναν δωρεάν λογαριασμό, για να αποκτήσετε εξατομικευμένα τραγούδια και ουρές."</string>
     <string name="set_data_saver_sub" formatted="false">"Χαμηλός ρυθμός ήχου για μείωση χρήσης δεδομένων κινητής τηλεφωνίας"</string>

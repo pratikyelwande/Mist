@@ -287,7 +287,11 @@ fun TrackContextMenuSheet(
     val addToPlaylist = LocalAddToPlaylist.current
     var showDetailsSheet by remember { mutableStateOf(false) }
     var showSaveForTripSheet by remember { mutableStateOf(false) }
-    var showJamSheet by remember { mutableStateOf(false) }
+    val openSpeakerMode = com.lastwave.app.ui.jam.rememberOpenSpeakerMode()
+    val showSpeakerMode = {
+        dismissMenu()
+        openSpeakerMode()
+    }
     var showSyncedVideoDialog by remember { mutableStateOf(false) }
     val openSyncedVideo = {
         if (onWatchVideo != null) {
@@ -385,16 +389,6 @@ fun TrackContextMenuSheet(
             },
             onSaved = {
                 showSaveForTripSheet = false
-                onDismiss()
-            },
-        )
-        return
-    }
-
-    if (showJamSheet) {
-        com.lastwave.app.ui.jam.LastWaveJamSheet(
-            onDismiss = {
-                showJamSheet = false
                 onDismiss()
             },
         )
@@ -537,7 +531,7 @@ fun TrackContextMenuSheet(
                 exclusionViewModel = exclusionViewModel,
                 openDetails = { showDetailsSheet = true },
                 openSaveForTrip = { showSaveForTripSheet = true },
-                openJam = { showJamSheet = true },
+                openSpeakerMode = showSpeakerMode,
                 openSyncedVideo = openSyncedVideo,
                 openTimer = { showTimerDialog = true },
             )
@@ -569,7 +563,7 @@ fun TrackContextMenuSheet(
                 exclusionViewModel = exclusionViewModel,
                 openDetails = { showDetailsSheet = true },
                 openSaveForTrip = { showSaveForTripSheet = true },
-                openJam = { showJamSheet = true },
+                openSpeakerMode = showSpeakerMode,
                 openSyncedVideo = openSyncedVideo,
                 openTimer = { showTimerDialog = true },
             )

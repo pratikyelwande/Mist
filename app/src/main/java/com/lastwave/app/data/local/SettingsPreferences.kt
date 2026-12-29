@@ -388,12 +388,7 @@ data class MiscSettings(
     val pauseOnZeroVolume: Boolean = false,
     val persistentShuffle: Boolean = false,
     val suppressYouTubeLoginPrompt: Boolean = false,
-    /** Display name used in Jam sessions. */
-    val jamDisplayName: String = "",
-    /** Custom Jam WebSocket server URL. */
-    val jamServerUrl: String = "wss://jam.clashgram.org/ws",
-    /** Jam Room Mode default: "collaborative" or "host_only". */
-    val jamRoomMode: String = "collaborative",
+    val speakerDisplayName: String = "",
     /** Apple Music-style tactile rhythm synchronization. */
     val musicHapticsEnabled: Boolean = false,
     val musicHapticsMode: MusicHapticsMode = MusicHapticsMode.WHOLE_SONG,
@@ -635,9 +630,7 @@ class SettingsPreferences @Inject constructor(
         val PAUSE_ON_ZERO_VOLUME = booleanPreferencesKey("lw_pause_on_zero_volume")
         val PERSISTENT_SHUFFLE = booleanPreferencesKey("persistent_shuffle")
         val SUPPRESS_YOUTUBE_LOGIN_PROMPT = booleanPreferencesKey("lw_suppress_youtube_login_prompt")
-        val JAM_DISPLAY_NAME = stringPreferencesKey("lw_jam_display_name")
-        val JAM_SERVER_URL = stringPreferencesKey("lw_jam_server_url")
-        val JAM_ROOM_MODE = stringPreferencesKey("lw_jam_room_mode")
+        val SPEAKER_DISPLAY_NAME = stringPreferencesKey("lw_jam_display_name")
         val MUSIC_HAPTICS_ENABLED = booleanPreferencesKey("lw_music_haptics_enabled")
         val MUSIC_HAPTICS_MODE = stringPreferencesKey("lw_music_haptics_mode")
         val MUSIC_HAPTICS_INTENSITY = stringPreferencesKey("lw_music_haptics_intensity")
@@ -777,14 +770,7 @@ class SettingsPreferences @Inject constructor(
                 pauseOnZeroVolume = p.readSafely(Keys.PAUSE_ON_ZERO_VOLUME) ?: false,
                 persistentShuffle = p.readSafely(Keys.PERSISTENT_SHUFFLE) ?: false,
                 suppressYouTubeLoginPrompt = p.readSafely(Keys.SUPPRESS_YOUTUBE_LOGIN_PROMPT) ?: false,
-                jamDisplayName = p.readSafely(Keys.JAM_DISPLAY_NAME)?.trim().orEmpty(),
-                jamServerUrl = p.readSafely(Keys.JAM_SERVER_URL)?.trim().let { raw ->
-                    when {
-                        raw.isNullOrBlank() || raw == "wss://jam.clashprojects.qd.je/ws" -> "wss://jam.clashgram.org/ws"
-                        else -> raw
-                    }
-                },
-                jamRoomMode = p.readSafely(Keys.JAM_ROOM_MODE)?.trim().takeIf { it == "host_only" || it == "collaborative" } ?: "collaborative",
+                speakerDisplayName = p.readSafely(Keys.SPEAKER_DISPLAY_NAME)?.trim().orEmpty(),
                 musicHapticsEnabled = p.readSafely(Keys.MUSIC_HAPTICS_ENABLED) ?: false,
                 musicHapticsMode = MusicHapticsMode.fromName(p.readSafely(Keys.MUSIC_HAPTICS_MODE)),
                 musicHapticsIntensity = MusicHapticsIntensity.fromName(p.readSafely(Keys.MUSIC_HAPTICS_INTENSITY)),
@@ -1522,17 +1508,8 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit { it[Keys.LIKED_SONGS_LOCAL_ONLY] = value }
     }
 
-    suspend fun setJamDisplayName(name: String) {
-        dataStore.edit { it[Keys.JAM_DISPLAY_NAME] = name.trim() }
-    }
-
-    suspend fun setJamServerUrl(url: String) {
-        val trimmed = url.trim().ifEmpty { "wss://jam.clashgram.org/ws" }
-        dataStore.edit { it[Keys.JAM_SERVER_URL] = trimmed }
-    }
-
-    suspend fun setJamRoomMode(mode: String) {
-        dataStore.edit { it[Keys.JAM_ROOM_MODE] = mode }
+    suspend fun setSpeakerDisplayName(name: String) {
+        dataStore.edit { it[Keys.SPEAKER_DISPLAY_NAME] = name.trim() }
     }
 
     suspend fun setLegacyTrackMenu(enabled: Boolean) {

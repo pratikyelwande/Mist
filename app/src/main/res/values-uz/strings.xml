@@ -709,12 +709,9 @@
     <string name="menu_quick_play">O\'ynang</string>
     <string name="menu_quick_play_next">Keyingisini oʻynang</string>
     <string name="menu_quick_add_playlist">Pleylistga qo\'shish</string>
-    <string name="menu_quick_jam">Jam</string>
     <string name="menu_start_mix_short">Aralashmani boshlang</string>
     <string name="menu_audio_details">Audio tafsilotlar</string>
     <string name="menu_cast_short">Cast</string>
-    <string name="settings_jam_title">Jam</string>
-    <string name="settings_jam_sub">Haqiqiy vaqtda birga tinglang \u2022 Xost yoki kod bilan qoʻshiling</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Eng yangi birinchi</string>
     <string name="pl_sort_oldest">Eng qadimgi birinchi</string>

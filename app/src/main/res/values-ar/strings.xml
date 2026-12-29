@@ -713,12 +713,9 @@
     <string name="menu_quick_play">العب</string>
     <string name="menu_quick_play_next">العب بعد ذلك</string>
     <string name="menu_quick_add_playlist">أضف إلى قائمة التشغيل</string>
-    <string name="menu_quick_jam">Jam</string>
     <string name="menu_start_mix_short">بدء مزيج</string>
     <string name="menu_audio_details">تفاصيل الصوت</string>
     <string name="menu_cast_short">بث</string>
-    <string name="settings_jam_title">لاست ويڤ Jam</string>
-    <string name="settings_jam_sub">استمعوا معًا في الوقت الفعلي \u2022 استضف أو انضم باستخدام رمز</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">الأحدث أولاً</string>
     <string name="pl_sort_oldest">الأقدم أولاً</string>

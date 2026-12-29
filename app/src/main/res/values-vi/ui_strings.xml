@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Nhập mã thông báo sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Nhập danh sách phát Spotify và Bài hát đã thích của bạn vào thư viện của ứng dụng này"</string>
     <string name="player_in_app_volume" formatted="false">"Khối lượng trong ứng dụng"</string>
-    <string name="set_jam_session_info">"Trong phiên: #%1$s • Cùng nghe %2$s"</string>
     <string name="player_pitch_sub" formatted="false">"Nhịp độ và độ giãn cao độ độc lập"</string>
     <string name="set_india" formatted="false">"Ấn Độ"</string>
     <string name="player_intensity" formatted="false">"Cường độ"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Phân đoạn giọng hát chính · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • có thể trùng khớp"</string>
     <string name="player_linked" formatted="false">"Đã liên kết"</string>
-    <string name="jam_listen_together" formatted="false">"LẮNG NGHE CÙNG NHAU"</string>
     <string name="common_listening_stats" formatted="false">"Thống kê nghe"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Đăng nhập vào YouTube Music hoặc tạo tài khoản miễn phí để nhận các bài hát và hàng đợi được cá nhân hóa."</string>
     <string name="set_data_saver_sub" formatted="false">"Âm thanh có tốc độ bit thấp để giảm mức sử dụng dữ liệu di động"</string>

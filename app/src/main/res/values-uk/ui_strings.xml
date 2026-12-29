@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Імпортувати токен sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Імпортуйте свої плейлісти Spotify та улюблені пісні до бібліотеки цього додатку"</string>
     <string name="player_in_app_volume" formatted="false">"Гучність в програмі"</string>
-    <string name="set_jam_session_info">"У сеансії: #%1$s • %2$s слухати разом"</string>
     <string name="player_pitch_sub" formatted="false">"Незалежний темп і розтягування тону"</string>
     <string name="set_india" formatted="false">"Індія"</string>
     <string name="player_intensity" formatted="false">"Яскравість"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Ведення голосової фрази · 300–3200 Гц"</string>
     <string name="player_likely_match" formatted="false">" • Ймовірно відповідає"</string>
     <string name="player_linked" formatted="false">"З’єднані"</string>
-    <string name="jam_listen_together" formatted="false">"СЛУХАЙ В ІНШІ"</string>
     <string name="common_listening_stats" formatted="false">"Статистика слухає"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Увійдіть на YouTube Music, або створіть безкоштовний акаунт, щоб отримати персоналізовані пісні і черги."</string>
     <string name="set_data_saver_sub" formatted="false">"Анулювання низькобітрейту для зменшення використання мобільних даних"</string>

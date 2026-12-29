@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Importa el testimoni sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Importa les teves llistes de reproducció Spotify i les teves cançons que t'agraden a la biblioteca d'aquesta aplicació"</string>
     <string name="player_in_app_volume" formatted="false">"Volum a l'aplicació"</string>
-    <string name="set_jam_session_info">"A la sessió: #%1$s • %2$s escoltant junts"</string>
     <string name="player_pitch_sub" formatted="false">"Tempo independent i estirament de to"</string>
     <string name="set_india" formatted="false">"Índia"</string>
     <string name="player_intensity" formatted="false">"Intensitat"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Frase vocal principal · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • coincidència probable"</string>
     <string name="player_linked" formatted="false">"Enllaçat"</string>
-    <string name="jam_listen_together" formatted="false">"ESCOLTAR JUNTS"</string>
     <string name="common_listening_stats" formatted="false">"Estadístiques d'escolta"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Inicieu la sessió a YouTube Music o creeu un compte gratuït per obtenir cançons i cues personalitzades."</string>
     <string name="set_data_saver_sub" formatted="false">"Àudio de baixa taxa de bits per reduir l'ús de dades mòbils"</string>

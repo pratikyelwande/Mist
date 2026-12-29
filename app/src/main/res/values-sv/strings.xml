@@ -709,12 +709,9 @@
     <string name="menu_quick_play">Spela</string>
     <string name="menu_quick_play_next">Spela nästa</string>
     <string name="menu_quick_add_playlist">Lägg till i spellistan</string>
-    <string name="menu_quick_jam">Sylte</string>
     <string name="menu_start_mix_short">Starta en mix</string>
     <string name="menu_audio_details">Ljud detaljer</string>
     <string name="menu_cast_short">Casta</string>
-    <string name="settings_jam_title">Mist sylt</string>
-    <string name="settings_jam_sub">Lyssna tillsammans i realtid \u2022 Värd eller gå med kod</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Nyaste först</string>
     <string name="pl_sort_oldest">Äldsta först</string>

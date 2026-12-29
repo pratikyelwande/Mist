@@ -710,12 +710,9 @@
     <string name="menu_quick_play">Speel</string>
     <string name="menu_quick_play_next">Speel volgende</string>
     <string name="menu_quick_add_playlist">Voeg by speellys</string>
-    <string name="menu_quick_jam">Jam</string>
     <string name="menu_start_mix_short">Begin \'n mengsel</string>
     <string name="menu_audio_details">Oudiobesonderhede</string>
     <string name="menu_cast_short">Saai uit</string>
-    <string name="settings_jam_title">Jam</string>
-    <string name="settings_jam_sub">Luister saam in reële tyd \u2022 Bied aan of sluit aan met kode</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Nuutste eerste</string>
     <string name="pl_sort_oldest">Oudste eerste</string>

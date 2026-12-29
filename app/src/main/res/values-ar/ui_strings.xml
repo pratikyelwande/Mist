@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"استيراد رمز sp_dc"</string>
     <string name="set_import_sub" formatted="false">"استيراد قوائم تشغيل سبوتيفاي والأغاني المعجب بها إلى مكتبة هذا التطبيق"</string>
     <string name="player_in_app_volume" formatted="false">"مستوى الصوت داخل التطبيق"</string>
-    <string name="set_jam_session_info">"في الجلسة: #%1$s • %2$s يستمعون معًا"</string>
     <string name="player_pitch_sub" formatted="false">"تعديل مستقل للإيقاع وطبقة الصوت"</string>
     <string name="set_india" formatted="false">"الهند"</string>
     <string name="player_intensity" formatted="false">"الشدة"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"عبارات الغناء الرئيسي · 300–3,200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • تطابق محتمل"</string>
     <string name="player_linked" formatted="false">"مرتبط"</string>
-    <string name="jam_listen_together" formatted="false">"استمعوا معًا"</string>
     <string name="common_listening_stats" formatted="false">"إحصائيات الاستماع"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"سجّل الدخول إلى يوتيوب ميوزك، أو أنشئ حسابًا مجانيًا، للحصول على أغانٍ وقوائم انتظار مخصصة."</string>
     <string name="set_data_saver_sub" formatted="false">"صوت بمعدل بت منخفض لتقليل استخدام بيانات الجوال"</string>

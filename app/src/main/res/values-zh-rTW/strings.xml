@@ -708,12 +708,9 @@
     <string name="menu_quick_play">玩</string>
     <string name="menu_quick_play_next">播放下一個</string>
     <string name="menu_quick_add_playlist">新增到播放列表</string>
-    <string name="menu_quick_jam">果醬</string>
     <string name="menu_start_mix_short">開始混音</string>
     <string name="menu_audio_details">音頻細節</string>
     <string name="menu_cast_short">演員陣容</string>
-    <string name="settings_jam_title">Mist 果醬</string>
-    <string name="settings_jam_sub">即時一起收聽並主持或透過程式碼加入</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">最新的優先</string>
     <string name="pl_sort_oldest">最老的在前</string>

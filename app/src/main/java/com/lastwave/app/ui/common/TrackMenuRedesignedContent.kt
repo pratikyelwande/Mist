@@ -35,7 +35,7 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.outlined.SpeakerGroup
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Person
@@ -105,7 +105,7 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
     exclusionViewModel: RecommendationExclusionMenuViewModel,
     openDetails: () -> Unit,
     openSaveForTrip: () -> Unit,
-    openJam: () -> Unit,
+    openSpeakerMode: () -> Unit,
     openSyncedVideo: () -> Unit,
     openTimer: () -> Unit,
 ) {
@@ -185,7 +185,7 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
                 }
                 QuickActionsRow(
                     enabled = !dismissing,
-                    onJam = openJam,
+                    onSpeakerMode = openSpeakerMode,
                     onPlayNext = { musicPlayer.playNext(playable); dismissMenu() },
                     onAddToPlaylist = { addToPlaylist(playable); dismissMenu() },
                 )
@@ -409,12 +409,12 @@ private fun StartMixCard(enabled: Boolean, onClick: () -> Unit) {
 @Composable
 private fun QuickActionsRow(
     enabled: Boolean,
-    onJam: () -> Unit,
+    onSpeakerMode: () -> Unit,
     onPlayNext: () -> Unit,
     onAddToPlaylist: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuickActionCard(Icons.Rounded.Group, stringResource(R.string.menu_quick_jam), Modifier.weight(1f), enabled, onJam)
+        QuickActionCard(Icons.Outlined.SpeakerGroup, stringResource(R.string.speaker_mode), Modifier.weight(1f), enabled, onSpeakerMode)
         QuickActionCard(Icons.Rounded.QueuePlayNext, stringResource(R.string.menu_quick_play_next), Modifier.weight(1f), enabled, onPlayNext)
         QuickActionCard(Icons.Rounded.PlaylistAdd, stringResource(R.string.menu_quick_add_playlist), Modifier.weight(1f), enabled, onAddToPlaylist)
     }
@@ -445,7 +445,7 @@ private fun QuickActionCard(icon: ImageVector, label: String, modifier: Modifier
         ) {
             Icon(icon, null, Modifier.size(22.dp))
             Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

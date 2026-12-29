@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"Sp_dc token importálása"</string>
     <string name="set_import_sub" formatted="false">"Importálja Spotify lejátszási listáit és kedvelt dalait az alkalmazás könyvtárába"</string>
     <string name="player_in_app_volume" formatted="false">"Alkalmazáson belüli hangerő"</string>
-    <string name="set_jam_session_info">"Munkamenetben: #%1$s • %2$s együtthallgatás"</string>
     <string name="player_pitch_sub" formatted="false">"Független tempó és hangmagasság nyújtás"</string>
     <string name="set_india" formatted="false">"India"</string>
     <string name="player_intensity" formatted="false">"Intenzitás"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"Vezető vokális fogalmazás · 300–3200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • valószínű egyezés"</string>
     <string name="player_linked" formatted="false">"Összekapcsolva"</string>
-    <string name="jam_listen_together" formatted="false">"HALLGASSUK EGYÜTT"</string>
     <string name="common_listening_stats" formatted="false">"Hallgatási statisztika"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Jelentkezzen be az YouTube Music-be, vagy hozzon létre egy ingyenes fiókot, hogy személyre szabott dalokat és sorokat kaphasson."</string>
     <string name="set_data_saver_sub" formatted="false">"Alacsony bitsebességű hang a mobil adathasználat csökkentése érdekében"</string>

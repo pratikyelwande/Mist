@@ -183,7 +183,6 @@
     <string name="set_token" formatted="false">"sp_dc 토큰 가져오기"</string>
     <string name="set_import_sub" formatted="false">"Spotify 재생 목록과 좋아요 노래를 이 앱의 라이브러리로 가져옵니다."</string>
     <string name="player_in_app_volume" formatted="false">"인앱 볼륨"</string>
-    <string name="set_jam_session_info">"세션 중: #%1$s • %2$s 함께 듣기"</string>
     <string name="player_pitch_sub" formatted="false">"독립적인 템포 및 피치 스트레치"</string>
     <string name="set_india" formatted="false">"인도"</string>
     <string name="player_intensity" formatted="false">"강도"</string>
@@ -194,7 +193,6 @@
     <string name="haptics_vocals_sub" formatted="false">"리드 보컬 프레이징 · 300~3,200Hz"</string>
     <string name="player_likely_match" formatted="false">" • 일치할 가능성이 높음"</string>
     <string name="player_linked" formatted="false">"연결됨"</string>
-    <string name="jam_listen_together" formatted="false">"함께 들어보세요"</string>
     <string name="common_listening_stats" formatted="false">"청취 통계"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"YouTube Music에 로그인하거나 무료 계정을 만들어 개인화된 노래와 대기열을 받으세요."</string>
     <string name="set_data_saver_sub" formatted="false">"모바일 데이터 사용을 줄이기 위한 낮은 비트 전송률 오디오"</string>

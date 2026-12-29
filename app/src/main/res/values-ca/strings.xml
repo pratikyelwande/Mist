@@ -709,12 +709,9 @@
     <string name="menu_quick_play">Reprodueix</string>
     <string name="menu_quick_play_next">Reprodueix a continuació</string>
     <string name="menu_quick_add_playlist">Afegeix a la llista de reproducció</string>
-    <string name="menu_quick_jam">Jam</string>
     <string name="menu_start_mix_short">Inicia un mix</string>
     <string name="menu_audio_details">Detalls de l\'àudio</string>
     <string name="menu_cast_short">Envia</string>
-    <string name="settings_jam_title">Jam</string>
-    <string name="settings_jam_sub">Escolteu junts en temps real \u2022 Crea o uneix-te amb un codi</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Més recents primer</string>
     <string name="pl_sort_oldest">Més antigues primer</string>
