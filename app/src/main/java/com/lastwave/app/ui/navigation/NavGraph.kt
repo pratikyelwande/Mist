@@ -318,6 +318,9 @@ private fun KeptShell(
                 onOpenDownloads = {
                     navController.navigate(Screen.Downloads.route)
                 },
+                onOpenTravelTrips = {
+                    navController.navigate(Screen.TravelTrips.route) { launchSingleTop = true }
+                },
                 onOpenPodcasts = {
                     navController.navigate(Screen.Podcasts.route)
                 },
@@ -343,7 +346,7 @@ private fun KeptShell(
 private val restoredMotionRoutes = setOf(
     Screen.Settings.route, Screen.DesktopRemote.route, Screen.ListeningStats.route,
     Screen.Search.route, Screen.Storage.route,
-    Screen.Downloads.route, Screen.ProviderModules.route, Screen.HomeSections.route,
+    Screen.Downloads.route, Screen.TravelTrips.route, Screen.ProviderModules.route, Screen.HomeSections.route,
     Screen.ExcludedSongs.route, Screen.YouTubeImport.route, Screen.YouTubeLogin.route,
     Screen.SpotifyLogin.route, Screen.SpotifyTokenImport.route, Screen.ExternalPlaylistImport.route,
 )
@@ -595,6 +598,14 @@ private fun RootNavHost(
                 com.lastwave.app.ui.settings.StorageScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
                     onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
+                )
+            }
+        }
+
+        composable(Screen.TravelTrips.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+                com.lastwave.app.ui.travel.TravelTripsScreen(
+                    onBack = { navController.safePopBackStack(backStackEntry) },
                 )
             }
         }

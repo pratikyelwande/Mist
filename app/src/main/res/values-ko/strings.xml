@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">검은색 스트립 라인이 있는 흰색 로고</string>
     <string name="app_icon_black">옵시디언 블랙</string>
     <string name="app_icon_black_sub">흰색 스트립 라인이 있는 검은색 로고</string>
-    <string name="settings_lastwave_theme">LastWave 시그니처 테마</string>
+    <string name="settings_lastwave_theme">Mist 시그니처 테마</string>
     <string name="settings_lastwave_theme_sub">전용 로고 팔레트 • 일렉트릭 라임 &amp; 옵시디언 틸</string>
     <string name="settings_amoled">AMOLED 모드</string>
     <string name="settings_amoled_sub">순수 검은 배경</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">복원</string>
     <string name="settings_restore_sub">백업 또는 플레이리스트 JSON 불러오기</string>
     <string name="settings_section_about">정보</string>
-    <string name="settings_updates_support">업데이트 및 지원</string>
-    <string name="settings_more_from_us">개발자의 다른 앱</string>
     <string name="settings_diagnostics">진단 내보내기</string>
     <string name="settings_diagnostics_sub">문제 해결을 위해 로그 공유</string>
     <string name="settings_check_updates">업데이트 확인</string>
     <string name="settings_source_code">소스 코드</string>
-    <string name="about_made_by">LastWave 팀 제작</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">취소</string>
     <string name="common_done">완료</string>
@@ -715,7 +712,7 @@
     <string name="menu_start_mix_short">믹스 시작</string>
     <string name="menu_audio_details">오디오 세부 정보</string>
     <string name="menu_cast_short">전송</string>
-    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="settings_jam_title">Jam</string>
     <string name="settings_jam_sub">실시간으로 함께 듣기 \u2022 코드로 호스트하거나 참여하기</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">최신순</string>
@@ -1041,11 +1038,6 @@
     <string name="set_discord_paused_title">일시정지 시 표시</string>
     <string name="set_discord_paused_on">켜짐 • 일시정지 카드가 최대 10분간 유지됩니다</string>
     <string name="set_discord_paused_off">꺼짐 • 일시정지하는 즉시 카드가 사라집니다</string>
-    <string name="set_tg_sub">텔레그램에서 @clashprojects에 가입하세요</string>
-    <string name="set_discord_support">불일치 지원</string>
-    <string name="set_discord_support_sub">Discord 커뮤니티에 참여하세요</string>
-    <string name="set_more_apps_sub">텔레그램에서 @MaterialYouApp에 가입하세요</string>
-    <string name="toast_no_browser_tg">호환되는 브라우저나 Telegram 앱을 사용할 수 없습니다.</string>
     <string name="toast_no_browser">호환되는 브라우저가 없습니다.</string>
     <string name="toast_no_browser_plain">사용할 수 있는 브라우저가 없습니다.</string>
     <string name="toast_no_browser_lfm">Last.fm에 연결할 수 있는 브라우저가 없습니다.</string>

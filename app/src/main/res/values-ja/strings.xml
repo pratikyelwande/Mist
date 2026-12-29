@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">黒いストリップラインのある白いロゴ</string>
     <string name="app_icon_black">黒曜石</string>
     <string name="app_icon_black_sub">白いストリップラインの黒のロゴ</string>
-    <string name="settings_lastwave_theme">LastWave 署名のテーマ</string>
+    <string name="settings_lastwave_theme">Mist 署名のテーマ</string>
     <string name="settings_lastwave_theme_sub">オーダーメイドのロゴパレット • エレクトリックライム &amp; 黒曜石</string>
     <string name="settings_amoled">AMOLED モード</string>
     <string name="settings_amoled_sub">純黒の背景</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">復元</string>
     <string name="settings_restore_sub">バックアップまたはプレイリスト JSON を読み込む</string>
     <string name="settings_section_about">このアプリについて</string>
-    <string name="settings_updates_support">アップデートとサポート</string>
-    <string name="settings_more_from_us">開発者の他のアプリ</string>
     <string name="settings_diagnostics">診断情報をエクスポート</string>
     <string name="settings_diagnostics_sub">トラブルシューティング用にログを共有</string>
     <string name="settings_check_updates">アップデートを確認</string>
     <string name="settings_source_code">ソースコード</string>
-    <string name="about_made_by">Made by LastWave Team</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">キャンセル</string>
     <string name="common_done">完了</string>
@@ -715,7 +712,7 @@
     <string name="menu_start_mix_short">ミックスを開始</string>
     <string name="menu_audio_details">音声の詳細</string>
     <string name="menu_cast_short">キャスト</string>
-    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="settings_jam_title">Jam</string>
     <string name="settings_jam_sub">リアルタイムで \u2022 ホストまたはコードで参加する</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">新しい順</string>
@@ -1041,11 +1038,6 @@
     <string name="set_discord_paused_title">一時停止時に表示</string>
     <string name="set_discord_paused_on">• 一時停止されたカードは 10 分まで残ります</string>
     <string name="set_discord_paused_off">• 一時停止後すぐにカードがクリアされます</string>
-    <string name="set_tg_sub">Telegram で @clashprojects に参加してください</string>
-    <string name="set_discord_support">Discordのサポート</string>
-    <string name="set_discord_support_sub">Discord コミュニティに参加してください</string>
-    <string name="set_more_apps_sub">Telegram で @MaterialYouApp に参加してください</string>
-    <string name="toast_no_browser_tg">互換性のあるブラウザまたは Telegram アプリが利用できません</string>
     <string name="toast_no_browser">対応するブラウザがありません</string>
     <string name="toast_no_browser_plain">使用できるブラウザがありません</string>
     <string name="toast_no_browser_lfm">Last.fm に接続できるブラウザがありません</string>
@@ -1312,7 +1304,7 @@
     <string name="lyshare_color_white">ホワイト</string>
     <string name="lyshare_color_black">ブラック</string>
     <string name="lyshare_color_accent">アクセント</string>
-    <string name="lyshare_color_brand">LastWave ライム</string>
+    <string name="lyshare_color_brand">Mist ライム</string>
     <string name="lyshare_accessibility_line_selected">選択中、%1$d / %2$d 行目</string>
     <string name="lyshare_accessibility_line_unselected">%1$d / %2$d 行目</string>
     <!-- Remaining screen strings -->

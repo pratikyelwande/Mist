@@ -57,6 +57,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -634,17 +635,76 @@ class TrackDownloadManager internal constructor(
                     return
                 }
             }
+            try {
+                transferTrack(key, title, artist, album, artworkUrl, year, videoId, durationMs, qualityOverride)
+            } finally {
+                downloadSlots.release()
+                activeKeys.remove(key)
+                activeJobs.remove(key)
+                activeUris.remove(key)
+                activeFiles.remove(key)
+                reconnectGenerations.remove(key)
+            }
+    }
+
+    private class TemporaryOutput(val file: File, val progress: (Long, Long) -> Unit)
+
+    /** Uses the same quality cascade and remuxers as Download, without publishing to the library. */
+    internal suspend fun downloadTemporaryTrack(
+        title: String,
+        artist: String,
+        album: String?,
+        videoId: String?,
+        durationMs: Long?,
+        quality: Int,
+        target: File,
+        onProgress: suspend (Long, Long?) -> Unit,
+    ): String = withContext(Dispatchers.IO) {
+        downloadSlots.withPermit {
+            val key = "temporary:${java.util.UUID.randomUUID()}"
+            reconnectGenerations[key] = AtomicLong()
+            // OkHttp range callbacks run concurrently. Serialize policy checks off its threads.
+            val updates = Channel<Pair<Long, Long>>(Channel.CONFLATED)
+            val observer = launch {
+                for ((written, total) in updates) onProgress(written, total.takeIf { it > 0 })
+            }
+            try {
+                val output = TemporaryOutput(target) { written, total -> updates.trySend(written to total) }
+                transferTrack(key, title, artist, album, null, null, videoId, durationMs, quality, output)
+                updates.close()
+                observer.join()
+                validateDownloadedAudio(target)
+            } finally {
+                updates.cancel()
+                reconnectGenerations.remove(key)
+            }
+        }
+    }
+
+    private suspend fun CoroutineScope.transferTrack(
+        key: String,
+        title: String,
+        artist: String,
+        album: String?,
+        artworkUrl: String?,
+        year: String?,
+        videoId: String?,
+        durationMs: Long?,
+        qualityOverride: Int?,
+        temporary: TemporaryOutput? = null,
+    ) {
             val notifId = key.hashCode()
-            updateProgress(DownloadProgress(key = key, title = title, artist = artist, progressPercent = 0))
-            // Notifications are best-effort: a PendingIntent/Notification
-            // failure must never escape the coroutine and kill the app.
-            runCatching {
-                showDownloadNotification(notifId, key, title, artist, 0, false, "Preparing high-res stream...")
+            if (temporary == null) {
+                updateProgress(DownloadProgress(key = key, title = title, artist = artist))
+                runCatching {
+                    showDownloadNotification(notifId, key, title, artist, 0, false, "Preparing high-res stream...")
+                }
             }
             // Live stage text: tier failures used to be invisible until the
             // terminal skip. Stage updates are progress-only except on major
             // transitions, so notifications don't spam per tier.
             fun updateStage(stage: String, notify: Boolean = false) {
+                if (temporary != null) return
                 updateProgress(
                     DownloadProgress(
                         key = key, title = title, artist = artist,
@@ -679,7 +739,7 @@ class TrackDownloadManager internal constructor(
                 var resolvedArtworkUrl = meta.artworkUrl
                 var resolvedAlbum = meta.album
 
-                val artworkFallback = if (resolvedArtworkUrl == null) {
+                val artworkFallback = if (temporary == null && resolvedArtworkUrl == null) {
                     async(Dispatchers.IO) {
                         try {
                             artworkRepository.resolve(finalTitle, finalArtist)
@@ -706,7 +766,7 @@ class TrackDownloadManager internal constructor(
                 // A stale grant (revoked permission / removed card) fails fast
                 // with an actionable message instead of silently filling
                 // internal storage the user explicitly moved away from.
-                val customTreeUri = SafTreeFiles.parseTreeUri(misc.downloadTreeUri)
+                val customTreeUri = if (temporary == null) SafTreeFiles.parseTreeUri(misc.downloadTreeUri) else null
                 if (customTreeUri != null && !SafTreeFiles.hasPersistedAccess(context, misc.downloadTreeUri)) {
                     val staleMsg = "Download folder unavailable — reselect it in Downloads → Download location"
                     updateProgress(
@@ -805,7 +865,7 @@ class TrackDownloadManager internal constructor(
                             tempDownloadFile = cacheRawFile
                             bytesReadTotal = cachedMatch.cachedPrefixBytes
                             totalBytesRecorded = cachedMatch.expectedTotalBytes ?: cachedMatch.cachedPrefixBytes
-                            updateProgress(
+                            temporary?.progress?.invoke(bytesReadTotal, totalBytesRecorded) ?: updateProgress(
                                 DownloadProgress(
                                     key = key, title = title, artist = artist,
                                     progressPercent = 100,
@@ -828,7 +888,7 @@ class TrackDownloadManager internal constructor(
                                 ) { downloadedBytes, totalBytes ->
                                     val total = totalBytes.takeIf { it > 0L } ?: -1L
                                     val progress = if (total > 0L) ((downloadedBytes * 100) / total).toInt().coerceIn(0, 100) else 0
-                                    updateProgress(
+                                    temporary?.progress?.invoke(downloadedBytes, total) ?: updateProgress(
                                         DownloadProgress(
                                             key = key, title = title, artist = artist,
                                             progressPercent = progress,
@@ -1037,6 +1097,8 @@ class TrackDownloadManager internal constructor(
                         val desc = if (resolvedUrl != null) null else runCatching {
                             moduleResolver.resolve(finalTitle, finalArtist, downloadQuality)
                         }.getOrNull()
+                        // Temporary files have no persistent offline-license sidecar.
+                        if (temporary != null && desc?.drm != null) continue
                         if (desc != null && desc.stream.baseUrl.isNotBlank()) {
                             val s = desc.stream
                             val isAtmos = s.codec.equals("atmos", ignoreCase = true)
@@ -1155,6 +1217,7 @@ class TrackDownloadManager internal constructor(
                                         segmentUrls = dashSegmentUrls,
                                         headers = downloadHeaders,
                                         target = rawFile,
+                                        privateProgress = temporary?.progress,
                                     )
                                     bytesReadTotal = dashResult.bytesWritten
                                     totalBytesRecorded = bytesReadTotal
@@ -1193,6 +1256,7 @@ class TrackDownloadManager internal constructor(
                                         requestHeaders = downloadHeaders,
                                         expectedContentLength = expectedContentLength,
                                         useParallelRanges = useParallelDownload,
+                                        privateProgress = temporary?.progress,
                                     )
                                     val contentType = transfer.contentType.lowercase()
                                     if (contentType.contains("webm")) {
@@ -1429,6 +1493,7 @@ class TrackDownloadManager internal constructor(
                             requestHeaders = downloadHeaders,
                             expectedContentLength = expectedContentLength,
                             useParallelRanges = useParallelDownload,
+                            privateProgress = temporary?.progress,
                         )
                         val contentType = transfer.contentType.lowercase()
                         if (contentType.contains("webm")) {
@@ -1481,6 +1546,7 @@ class TrackDownloadManager internal constructor(
                             }
                             continue
                         }
+                        if (temporary != null) throw ytError
                         // Surface the real reason (no match vs no stream vs
                         // network) so a playable song never shows a generic skip.
                         val reason = ytError.localizedMessage?.takeIf { it.isNotBlank() }
@@ -1506,7 +1572,7 @@ class TrackDownloadManager internal constructor(
                 }
 
                 // 3. Proactively start lyrics lookup concurrently with the download
-                val shouldDownloadLyrics = runCatching {
+                val shouldDownloadLyrics = temporary == null && runCatching {
                     settingsPreferences.settings.first().downloadLyrics
                 }.getOrDefault(true)
 
@@ -1587,6 +1653,20 @@ class TrackDownloadManager internal constructor(
                                 "FLAC unwrap failed for $title by $artist (codec=$dashManifestCodec); keeping .m4a",
                             )
                         }
+                    }
+
+                    if (temporary != null) {
+                        currentCoroutineContext().ensureActive()
+                        if (extension == "m4a") {
+                            if (Mp4EncryptionScanner.isEncrypted(currentAudioFile)) {
+                                throw IOException("This track requires an offline license")
+                            }
+                            Fmp4IndexBuilder.finalizeFmp4(currentAudioFile, durationMs)
+                        }
+                        if (!currentAudioFile.renameTo(temporary.file)) {
+                            currentAudioFile.copyTo(temporary.file, overwrite = true)
+                        }
+                        return
                     }
 
                     // 3a. Served clear? The box-walk proves no sample-encryption
@@ -1773,12 +1853,14 @@ class TrackDownloadManager internal constructor(
                     notifId = notifId,
                 )
             } catch (cancelled: CancellationException) {
+                if (temporary != null) throw cancelled
                 // Cancelled by user — clean up partial file
                 destinationUri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
                 destinationFile?.let { runCatching { if (it.exists()) it.delete() } }
                 notificationManager?.cancel(notifId)
                 _downloads.update { it - key }
             } catch (oom: OutOfMemoryError) {
+                if (temporary != null) throw IOException("Not enough memory to download track", oom)
                 // Memory pressure (parallel ranges + decoded cover art) used
                 // to escape as an uncaught Error and kill the whole process.
                 // Fail just this download instead so the app survives.
@@ -1797,7 +1879,7 @@ class TrackDownloadManager internal constructor(
                     showErrorNotification(notifId, key, title, artist, "Not enough memory — retry one song at a time")
                 }
             } catch (error: Throwable) {
-                if (error is VirtualMachineError) throw error
+                if (temporary != null || error is VirtualMachineError) throw error
                 destinationUri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
                 destinationFile?.let { runCatching { if (it.exists()) it.delete() } }
                 updateProgress(
@@ -1812,12 +1894,6 @@ class TrackDownloadManager internal constructor(
                     showErrorNotification(notifId, key, title, artist, error.localizedMessage ?: "Failed")
                 }
             } finally {
-                runCatching { downloadSlots.release() }
-                activeKeys.remove(key)
-                activeJobs.remove(key)
-                activeUris.remove(key)
-                activeFiles.remove(key)
-                reconnectGenerations.remove(key)
                 tempDownloadFile?.let { runCatching { if (it.exists()) it.delete() } }
             }
     }
@@ -2187,6 +2263,7 @@ class TrackDownloadManager internal constructor(
         requestHeaders: Map<String, String>,
         expectedContentLength: Long?,
         useParallelRanges: Boolean,
+        privateProgress: ((Long, Long) -> Unit)?,
     ): DownloadTransfer {
         var lastProgress = 0
         var lastNotifTime = 0L
@@ -2218,6 +2295,10 @@ class TrackDownloadManager internal constructor(
                 }
             },
         ) { downloadedBytes, totalBytes ->
+            if (privateProgress != null) {
+                privateProgress(downloadedBytes, totalBytes)
+                return@downloadToTempFile
+            }
             synchronized(progressLock) {
                 val now = android.os.SystemClock.uptimeMillis()
                 if (totalBytes > 0) {

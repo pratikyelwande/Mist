@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">Logo trắng với các vạch đen</string>
     <string name="app_icon_black">Đen Obsidian</string>
     <string name="app_icon_black_sub">Logo đen với các vạch trắng</string>
-    <string name="settings_lastwave_theme">Chủ đề đặc trưng LastWave</string>
+    <string name="settings_lastwave_theme">Chủ đề đặc trưng Mist</string>
     <string name="settings_lastwave_theme_sub">Bảng màu logo riêng • Electric Lime &amp; Obsidian Teal</string>
     <string name="settings_amoled">Chế độ AMOLED</string>
     <string name="settings_amoled_sub">Nền đen tuyền (chỉ ở chế độ tối)</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">Khôi phục</string>
     <string name="settings_restore_sub">Tải bản sao lưu hoặc JSON danh sách phát</string>
     <string name="settings_section_about">Giới thiệu</string>
-    <string name="settings_updates_support">Cập nhật &amp; Hỗ trợ</string>
-    <string name="settings_more_from_us">Thêm từ chúng tôi</string>
     <string name="settings_diagnostics">Xuất dữ liệu chẩn đoán</string>
     <string name="settings_diagnostics_sub">Chia sẻ nhật ký để khắc phục sự cố</string>
     <string name="settings_check_updates">Kiểm tra cập nhật</string>
     <string name="settings_source_code">Mã nguồn</string>
-    <string name="about_made_by">Được tạo bởi LastWave Team</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">Hủy</string>
     <string name="common_done">Xong</string>
@@ -715,7 +712,7 @@
     <string name="menu_start_mix_short">Bắt đầu mix</string>
     <string name="menu_audio_details">Chi tiết âm thanh</string>
     <string name="menu_cast_short">Truyền</string>
-    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="settings_jam_title">Jam</string>
     <string name="settings_jam_sub">Cùng nghe theo thời gian thực \u2022 Tạo phòng hoặc tham gia bằng mã</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Mới nhất trước</string>
@@ -1041,11 +1038,6 @@
     <string name="set_discord_paused_title">Hiển thị khi tạm dừng</string>
     <string name="set_discord_paused_on">Bật • thẻ Tạm dừng hiển thị tối đa 10 phút</string>
     <string name="set_discord_paused_off">Tắt • thẻ biến mất ngay khi bạn tạm dừng</string>
-    <string name="set_tg_sub">Tham gia @clashprojects trên Telegram</string>
-    <string name="set_discord_support">Hỗ trợ Discord</string>
-    <string name="set_discord_support_sub">Tham gia cộng đồng Discord của chúng tôi</string>
-    <string name="set_more_apps_sub">Tham gia @MaterialYouApp trên Telegram</string>
-    <string name="toast_no_browser_tg">Không có trình duyệt hoặc ứng dụng Telegram tương thích</string>
     <string name="toast_no_browser">Không có trình duyệt tương thích</string>
     <string name="toast_no_browser_plain">Không có trình duyệt nào</string>
     <string name="toast_no_browser_lfm">Không có trình duyệt để kết nối Last.fm</string>
@@ -1312,7 +1304,7 @@
     <string name="lyshare_color_white">Trắng</string>
     <string name="lyshare_color_black">Đen</string>
     <string name="lyshare_color_accent">Màu nhấn</string>
-    <string name="lyshare_color_brand">Xanh chanh LastWave</string>
+    <string name="lyshare_color_brand">Xanh chanh Mist</string>
     <string name="lyshare_accessibility_line_selected">Đã chọn, dòng %1$d trên %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Dòng %1$d trên %2$d</string>
     <!-- Remaining screen strings -->

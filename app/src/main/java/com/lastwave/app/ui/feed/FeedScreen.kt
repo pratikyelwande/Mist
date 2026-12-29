@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Luggage
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Mic
 import com.lastwave.app.data.music.toYouTubeMusicTrack
@@ -199,6 +200,7 @@ fun FeedScreen(
     onOpenFeedPlaylist: (String) -> Unit,
     onOpenPlaylist: (Long) -> Unit = {},
     onOpenDownloads: () -> Unit = {},
+    onOpenTravelTrips: () -> Unit = {},
     onOpenNewReleases: () -> Unit = {},
     onOpenPodcasts: () -> Unit = {},
     onOpenPodcastShow: (String) -> Unit = {},
@@ -251,12 +253,33 @@ fun FeedScreen(
     val hasFeedContent = state.isChipActive || state.feedData.hasContent
     val showSynthetic = !state.isChipActive
     val listState = rememberLazyListState()
+    val quickPicksListState = rememberLazyListState()
+    var quickPicksResetVersion by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var lastFeedTapMillis by remember { mutableLongStateOf(0L) }
     var isFeedTapRefreshing by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.isRefreshing) {
-        if (!state.isRefreshing) {
+        if (state.isRefreshing) {
+            quickPicksResetVersion++
+        } else {
             isFeedTapRefreshing = false
+            // Re-align once refresh settles too in case data updated or the start animation was interrupted.
+            if (quickPicksResetVersion > 0) {
+                quickPicksResetVersion++
+            }
+        }
+    }
+
+    // Track reset separately so refresh completion re-aligns to start if needed without leaving it stuck mid-scroll.
+    LaunchedEffect(quickPicksResetVersion) {
+        if (quickPicksResetVersion > 0 &&
+            (quickPicksListState.firstVisibleItemIndex != 0 || quickPicksListState.firstVisibleItemScrollOffset != 0)
+        ) {
+            if (quickPicksListState.layoutInfo.visibleItemsInfo.isNotEmpty()) {
+                quickPicksListState.animateScrollToItem(0)
+            } else {
+                quickPicksListState.scrollToItem(0)
+            }
         }
     }
 
@@ -735,29 +758,49 @@ fun FeedScreen(
                     (orderedFeedSections + visiblePagedShelfKeys).distinct()
                 }
 
+                val renderQuickPicksAtTop = orderedFeedSections.firstOrNull() == "quick_picks"
+                val bodyContainerKeys = remember(allContainerKeys, renderQuickPicksAtTop) {
+                    if (renderQuickPicksAtTop) allContainerKeys.filterNot { it == "quick_picks" }
+                    else allContainerKeys
+                }
+
                 val showInitialPlaceholders = showSynthetic && state.isFeedUpdating && state.feedData.lastUpdatedMillis == 0L
                 val isHeroGreetingVisible = showSynthetic && !allSectionsHidden
                 val isInfiniteRadioVisible = showSynthetic && !allSectionsHidden &&
                     (combinedQuickPicks.isNotEmpty() || showInitialPlaceholders)
                 val isQuickTilesVisible = showSynthetic && isSectionVisible(HomeSection.QUICK_TILES) &&
                     (quickTiles.isNotEmpty() || showInitialPlaceholders)
-                val hasSectionsBelowQuickTiles = allContainerKeys.isNotEmpty()
+                val hasSectionsBelowQuickPicks = isInfiniteRadioVisible || isQuickTilesVisible || bodyContainerKeys.isNotEmpty()
+                val hasSectionsBelowInfiniteRadio = isQuickTilesVisible || bodyContainerKeys.isNotEmpty()
+                val hasSectionsBelowQuickTiles = bodyContainerKeys.isNotEmpty()
+                val topQuickPicksShape = RoundedCornerShape(
+                    topStart = 28.dp,
+                    topEnd = 28.dp,
+                    bottomStart = if (hasSectionsBelowQuickPicks) 0.dp else 28.dp,
+                    bottomEnd = if (hasSectionsBelowQuickPicks) 0.dp else 28.dp,
+                )
+                val infiniteRadioShape = RoundedCornerShape(
+                    topStart = if (renderQuickPicksAtTop) 0.dp else 28.dp,
+                    topEnd = if (renderQuickPicksAtTop) 0.dp else 28.dp,
+                    bottomStart = if (hasSectionsBelowInfiniteRadio) 0.dp else 28.dp,
+                    bottomEnd = if (hasSectionsBelowInfiniteRadio) 0.dp else 28.dp,
+                )
                 val quickTilesShape = RoundedCornerShape(
-                    topStart = if (isInfiniteRadioVisible) 0.dp else 28.dp,
-                    topEnd = if (isInfiniteRadioVisible) 0.dp else 28.dp,
+                    topStart = if (isInfiniteRadioVisible || renderQuickPicksAtTop) 0.dp else 28.dp,
+                    topEnd = if (isInfiniteRadioVisible || renderQuickPicksAtTop) 0.dp else 28.dp,
                     bottomStart = if (hasSectionsBelowQuickTiles) 0.dp else 28.dp,
                     bottomEnd = if (hasSectionsBelowQuickTiles) 0.dp else 28.dp,
                 )
 
-                val spotlightIndex = allContainerKeys.indexOf("spotlight_hero")
-                val hasPermanentContainerAbove = isQuickTilesVisible || isInfiniteRadioVisible
+                val spotlightIndex = bodyContainerKeys.indexOf("spotlight_hero")
+                val hasPermanentContainerAbove = isQuickTilesVisible || isInfiniteRadioVisible || renderQuickPicksAtTop
                 val getContainerShape: (String) -> RoundedCornerShape = { key ->
-                    val index = allContainerKeys.indexOf(key)
+                    val index = bodyContainerKeys.indexOf(key)
                     if (index == -1) {
                         RoundedCornerShape(0.dp)
                     } else {
                         val isFirst = index == 0
-                        val isLast = index == allContainerKeys.size - 1
+                        val isLast = index == bodyContainerKeys.size - 1
                         val isBeforeSpotlight = spotlightIndex != -1 && index == spotlightIndex - 1
                         val isAfterSpotlight = spotlightIndex != -1 && index == spotlightIndex + 1
 
@@ -943,6 +986,52 @@ fun FeedScreen(
                             }
                         }
                     } else {
+                        val renderQuickPicks: (RoundedCornerShape) -> Unit = { shape ->
+                            feedSectionItem(key = "quick_picks", contentType = "quick_picks") {
+                                val sectionTracks = currentQuickPicks
+                                val likelyTracks = sectionTracks.take(2)
+                                LaunchedEffect(likelyTracks) {
+                                    viewModel.warmQuickPicks(likelyTracks)
+                                }
+                                HomeContainerSection(
+                                    shape = shape,
+                                ) {
+                                    FeedSectionHeader(
+                                        title = stringResource(R.string.feed_quick_picks),
+                                        subtitle = stringResource(R.string.feed_trending_worth),
+                                        onAddToQueueClick = { viewModel.enqueueTracks(sectionTracks, "Quick Picks") },
+                                        onLongClick = { sectionMenuTarget = "quick_picks" to "Quick Picks" },
+                                    )
+                                    QuickPicksRows(
+                                        tracks = sectionTracks,
+                                        currentPlayingVideoId = playbackState.current?.videoId,
+                                        isPlaying = playbackState.isPlaying,
+                                        onTrackClick = { index ->
+                                            val track = sectionTracks.getOrNull(index)
+                                            if (track != null) {
+                                                viewModel.playTrack(track, "Quick Picks")
+                                            } else {
+                                                viewModel.playTracksQueue(sectionTracks, index, "Quick Picks")
+                                            }
+                                        },
+                                        onMenuClick = { menuTrack = it },
+                                        onLongClick = { track, _ ->
+                                            miniTrayTrack = TrackMiniTrayData(
+                                                title = track.title,
+                                                artist = track.artist,
+                                                album = track.album,
+                                                artworkUrl = track.artworkUrl,
+                                                videoId = track.videoId.takeIf(String::isNotBlank),
+                                                sourceLabel = "Home",
+                                                onPlay = { viewModel.playTrack(track, "Quick Picks") },
+                                            )
+                                        },
+                                        listState = quickPicksListState,
+                                    )
+                                }
+                            }
+                        }
+
                         if (isHeroGreetingVisible) {
                             item(key = "hero_greeting", contentType = "hero_greeting") {
                                 ExpressiveGreetingHeader(
@@ -952,14 +1041,20 @@ fun FeedScreen(
                             }
                         }
 
+                        // Hoist Quick Picks above Infinite Radio and Quick Access whenever it is the first ordered section.
+                        if (renderQuickPicksAtTop) {
+                            renderQuickPicks(topQuickPicksShape)
+                        }
+
                         if (isInfiniteRadioVisible) {
                             feedSectionItem(key = "infinite_radio", contentType = "infinite_radio") {
                                 if (combinedQuickPicks.isEmpty()) {
-                                    InfiniteRadioLoadingSkeleton()
+                                    InfiniteRadioLoadingSkeleton(shape = infiniteRadioShape)
                                 } else {
                                     InfiniteRadioHero(
                                         quickPicks = currentQuickPicks,
                                         onPlay = viewModel::playInfiniteRadio,
+                                        shape = infiniteRadioShape,
                                     )
                                 }
                             }
@@ -1059,7 +1154,7 @@ fun FeedScreen(
                             }
                         }
 
-                        for (sectionKey in allContainerKeys) {
+                        for (sectionKey in bodyContainerKeys) {
                             when {
                                 sectionKey.startsWith("paged_shelf_") -> {
                                     val shelf = pagedShelvesByKey[sectionKey] ?: continue
@@ -1188,48 +1283,7 @@ fun FeedScreen(
                                     }
                                 }
                                 sectionKey == "quick_picks" -> {
-                                    feedSectionItem(key = "quick_picks", contentType = "quick_picks") {
-                                        val sectionTracks = currentQuickPicks
-                                        val likelyTracks = sectionTracks.take(2)
-                                        LaunchedEffect(likelyTracks) {
-                                            viewModel.warmQuickPicks(likelyTracks)
-                                        }
-                                        HomeContainerSection(
-                                            shape = getContainerShape("quick_picks"),
-                                        ) {
-                                            FeedSectionHeader(
-                                                title = stringResource(R.string.feed_quick_picks),
-                                                subtitle = stringResource(R.string.feed_trending_worth),
-                                                onAddToQueueClick = { viewModel.enqueueTracks(sectionTracks, "Quick Picks") },
-                                                onLongClick = { sectionMenuTarget = "quick_picks" to "Quick Picks" },
-                                            )
-                                            QuickPicksRows(
-                                                tracks = sectionTracks,
-                                                currentPlayingVideoId = playbackState.current?.videoId,
-                                                isPlaying = playbackState.isPlaying,
-                                                onTrackClick = { index ->
-                                                    val track = sectionTracks.getOrNull(index)
-                                                    if (track != null) {
-                                                        viewModel.playTrack(track, "Quick Picks")
-                                                    } else {
-                                                        viewModel.playTracksQueue(sectionTracks, index, "Quick Picks")
-                                                    }
-                                                },
-                                                onMenuClick = { menuTrack = it },
-                                                onLongClick = { track, index ->
-                                                    miniTrayTrack = TrackMiniTrayData(
-                                                        title = track.title,
-                                                        artist = track.artist,
-                                                        album = track.album,
-                                                        artworkUrl = track.artworkUrl,
-                                                        videoId = track.videoId.takeIf(String::isNotBlank),
-                                                        sourceLabel = "Home",
-                                                        onPlay = { viewModel.playTrack(track, "Quick Picks") },
-                                                    )
-                                                },
-                                            )
-                                        }
-                                    }
+                                    renderQuickPicks(getContainerShape("quick_picks"))
                                 }
                                 sectionKey == "because_you_listen_to" -> {
                                     state.feedData.becauseYouListenTo?.takeIf { it.items.isNotEmpty() }?.let { section ->
@@ -1744,6 +1798,7 @@ fun FeedScreen(
                 containerColor = if (isPodcastsActive) Color.Transparent else Color.Unspecified,
                 backdrop = if (useFeedGlass) feedBackdrop else null,
                 actions = {
+                    HeaderActionIcon(Icons.Rounded.Luggage, stringResource(R.string.travel_mode_title), onOpenTravelTrips)
                     HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
                     IconButton(onClick = onOpenSettings) {
                         com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(38.dp))

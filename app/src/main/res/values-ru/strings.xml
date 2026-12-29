@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">Белый логотип с черной полосой</string>
     <string name="app_icon_black">Обсидиановый черный</string>
     <string name="app_icon_black_sub">Черный логотип с белыми полосами</string>
-    <string name="settings_lastwave_theme">Тема подписи LastWave</string>
+    <string name="settings_lastwave_theme">Тема подписи Mist</string>
     <string name="settings_lastwave_theme_sub">Bespoke logo Палитра • Electric Lime &amp; Обсидиан Teal</string>
     <string name="settings_amoled">Режим AMOLED</string>
     <string name="settings_amoled_sub">Чисто чёрный фон</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">Восстановить</string>
     <string name="settings_restore_sub">Загрузить копию или JSON плейлиста</string>
     <string name="settings_section_about">О приложении</string>
-    <string name="settings_updates_support">Обновления и поддержка</string>
-    <string name="settings_more_from_us">Больше от нас</string>
     <string name="settings_diagnostics">Экспорт диагностики</string>
     <string name="settings_diagnostics_sub">Поделиться журналами для решения проблем</string>
     <string name="settings_check_updates">Проверить обновления</string>
     <string name="settings_source_code">Исходный код</string>
-    <string name="about_made_by">Сделано LastWave командой</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">Отмена</string>
     <string name="common_done">Готово</string>
@@ -718,7 +715,7 @@
     <string name="menu_start_mix_short">Начать микс</string>
     <string name="menu_audio_details">Детали аудио</string>
     <string name="menu_cast_short">Сдача</string>
-    <string name="settings_jam_title">Jam LastWave</string>
+    <string name="settings_jam_title">Jam Mist</string>
     <string name="settings_jam_sub">Слушайте вместе в реальном времени \u2022 хост или присоединяйтесь к коду</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Сначала самые новые</string>
@@ -1044,11 +1041,6 @@
     <string name="set_discord_paused_title">Показать при паузе</string>
     <string name="set_discord_paused_on">На • Пауза карта остается до 10 минут</string>
     <string name="set_discord_paused_off">Выкл • карта очищается, как только вы приостановите</string>
-    <string name="set_tg_sub">Присоединяйтесь к @clashprojects в Telegram</string>
-    <string name="set_discord_support">Поддержка Дискорда</string>
-    <string name="set_discord_support_sub">Присоединяйтесь к нашему сообществу Discord</string>
-    <string name="set_more_apps_sub">Присоединяйтесь к @MaterialYouApp в Telegram</string>
-    <string name="toast_no_browser_tg">Совместимый браузер или приложение Telegram недоступны.</string>
     <string name="toast_no_browser">Совместимый браузер не доступен</string>
     <string name="toast_no_browser_plain">Браузер недоступен</string>
     <string name="toast_no_browser_lfm">Нет браузера для подключения Last.fm</string>
@@ -1315,7 +1307,7 @@
     <string name="lyshare_color_white">Белый</string>
     <string name="lyshare_color_black">Чёрный</string>
     <string name="lyshare_color_accent">Акцент</string>
-    <string name="lyshare_color_brand">Лайм LastWave</string>
+    <string name="lyshare_color_brand">Лайм Mist</string>
     <string name="lyshare_accessibility_line_selected">Выбрана, строка %1$d из %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Строка %1$d из %2$d</string>
     <!-- Remaining screen strings -->

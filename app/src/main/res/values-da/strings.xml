@@ -104,7 +104,7 @@
     <string name="app_icon_white_sub">Hvid logo med sorte strimler linjer</string>
     <string name="app_icon_black">Obsidisk Sort</string>
     <string name="app_icon_black_sub">Sort logo med hvide strimler linjer</string>
-    <string name="settings_lastwave_theme">LastWave Signaturtema</string>
+    <string name="settings_lastwave_theme">Mist Signaturtema</string>
     <string name="settings_lastwave_theme_sub">Bespoke logo palet • Electric Lime &amp; Obsidian Teal</string>
     <string name="settings_amoled">AMOLED Tilstand</string>
     <string name="settings_amoled_sub">Ren sort baggrund (kun ark tilstand)</string>
@@ -271,13 +271,10 @@
     <string name="settings_restore">Gendan</string>
     <string name="settings_restore_sub">Indlæs en sikkerhedskopi eller afspilningsliste JSON</string>
     <string name="settings_section_about">Om</string>
-    <string name="settings_updates_support">Opdaterer &amp; Understøttelse</string>
-    <string name="settings_more_from_us">Mere Fra Os</string>
     <string name="settings_diagnostics">Eksporter diagnostik</string>
     <string name="settings_diagnostics_sub">Del logs til fejlfinding</string>
     <string name="settings_check_updates">Søg efter opdateringer</string>
     <string name="settings_source_code">Kilde Kode</string>
-    <string name="about_made_by">Lavet af LastWave Team</string>
     <!-- Common dialog buttons -->
     <string name="common_cancel">Annuller</string>
     <string name="common_done">Udført</string>
@@ -716,7 +713,7 @@
     <string name="menu_start_mix_short">Start et mix</string>
     <string name="menu_audio_details">Lyd detaljer</string>
     <string name="menu_cast_short">Cast</string>
-    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="settings_jam_title">Jam</string>
     <string name="settings_jam_sub">Lyt sammen i realtid \u2022 Host eller deltag med kode</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Nyeste først</string>
@@ -1042,11 +1039,6 @@
     <string name="set_discord_paused_title">Vis Når Pause</string>
     <string name="set_discord_paused_on">På • et Pauset kort forbliver op i op til 10 minutter</string>
     <string name="set_discord_paused_off">Slukket • kortet ryddes, så snart du holder pause</string>
-    <string name="set_tg_sub">Tilmeld dig @clashprojects på Telegram</string>
-    <string name="set_discord_support">Discord Support</string>
-    <string name="set_discord_support_sub">Tilmeld dig vores Discord fællesskab</string>
-    <string name="set_more_apps_sub">Tilmeld dig @MaterialeYouApp på Telegram</string>
-    <string name="toast_no_browser_tg">Ingen kompatibel browser eller Telegram app er tilgængelig</string>
     <string name="toast_no_browser">Ingen kompatibel browser er tilgængelig</string>
     <string name="toast_no_browser_plain">Ingen browser er tilgængelig</string>
     <string name="toast_no_browser_lfm">Ingen browser tilgængelig til at forbinde til Last.fm</string>
@@ -1313,7 +1305,7 @@
     <string name="lyshare_color_white">Hvid</string>
     <string name="lyshare_color_black">Sort</string>
     <string name="lyshare_color_accent">Accent</string>
-    <string name="lyshare_color_brand">Lime Af LastWave</string>
+    <string name="lyshare_color_brand">Lime Af Mist</string>
     <string name="lyshare_accessibility_line_selected">Valgt, linje %1$d af %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Linje %1$d af %2$d</string>
     <!-- Remaining screen strings -->
