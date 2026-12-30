@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33], manifest = Config.NONE, application = Application::class)
 class ProfileStoreTest {
     @Test fun legacyStoresMigrateOnceAndConsecutiveEditsSurviveReload() = runBlocking {
-        val context = RuntimeEnvironment.getApplication<Application>()
+        val context = RuntimeEnvironment.getApplication()
         val prefs = DataStoreModule.providePreferencesDataStore(context)
         prefs.edit {
             it[booleanPreferencesKey("lw_eq_enabled")] = true

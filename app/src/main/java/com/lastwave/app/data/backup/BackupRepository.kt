@@ -269,17 +269,18 @@ class BackupRepository @Inject constructor(
     }
 
     private fun extraStores(): Map<String, DataStore<Preferences>> = mapOf(
-        "autoeq_prefs" to context.autoEqDataStore,
+        // Restoring a legacy AutoEQ map triggers migration, which reads the restored loudness.
         "loudness_prefs" to context.loudnessDataStore,
+        "autoeq_prefs" to context.autoEqDataStore,
         "automix_prefs" to context.autoMixDataStore,
         "internal_direct_prefs" to context.internalDirectDataStore,
         "usb_exclusive_prefs" to context.usbExclusiveDataStore,
     )
 
     private suspend fun restoreExtraStores(snapshots: Map<String, BackupPrefsSnapshot>) {
-        val stores = extraStores()
-        snapshots.forEach { (name, snapshot) ->
-            stores[name]?.edit { it.clear(); it.applySnapshot(snapshot) }
+        extraStores().forEach { (name, store) ->
+            val snapshot = snapshots[name] ?: return@forEach
+            store.edit { it.clear(); it.applySnapshot(snapshot) }
         }
     }
 
