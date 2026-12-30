@@ -1,6 +1,6 @@
 # Themes and Player Motion
 
-This guide documents Mist’s five-preset theme system and player motion design, shipped in Mist **5.6.0**.
+This guide documents Mist’s five-preset theme system and player motion design, shipped in Mist **5.6.0** and updated in **5.8.0** for layered **Song Thumbnail** theming.
 
 ## Mist Themes
 
@@ -8,8 +8,8 @@ Mist stores the selected preset under the `lw_mist_theme` DataStore key in `Them
 
 | Preset | Storage value | Polarity | Visual palette |
 | --- | --- | --- | --- |
-| **Midnight Mist** (default) | `midnight_mist` | Dark | Deep slate/indigo surfaces (`#0B0F1A` / `#0F1524`), soft lavender-purple accents (`#B8A5FF`) |
-| **Dynamic Album Palette** | `dynamic_album` | Dark | Derived from the active track’s artwork; falls back to Midnight Mist when art is missing or unusable |
+| **Midnight Mist** | `midnight_mist` | Dark | Deep slate/indigo surfaces (`#0B0F1A` / `#0F1524`), soft lavender-purple accents (`#B8A5FF`) |
+| **Song Thumbnail** (default) | `dynamic_album` | Dark | Derived from the active track’s major cover color via `buildThumbnailDarkScheme`; falls back to Midnight Mist when idle or art is missing |
 | **Frost / Nordic Mist** | `frost_nordic` | Light | Ice-blue surfaces (`#ECF3F8`), dark slate text (`#1B303E`), muted teal-blue accents (`#2B6F85`) |
 | **Cyber Vapor** | `cyber_vapor` | Dark | OLED black (`#000000`), neon cyan (`#00E5FF`), electric purple (`#B77CFF`), restrained magenta (`#E56EF5`) |
 | **Light Mist** | `light_mist` | Light | Off-white surfaces (`#F5F6FA`), charcoal text (`#1E222E`), soft lavender accents (`#6D5BD0`) |
@@ -21,6 +21,7 @@ In **Settings → Appearance**, the **System / Light / Dark** mode selector and 
 - Selecting **Light** or **Dark** switches Mist to `Light Mist` or `Midnight Mist` when the current preset has the opposite polarity (keeping `Frost / Nordic Mist` on Light or `Cyber Vapor` / `Dynamic Album` on Dark).
 - Selecting **System** matches the current system dark/light polarity (`Midnight Mist` or `Light Mist`).
 - Selecting any preset keeps the mode selector synchronized and transitions colors live without recreating the player or restarting playback.
+- In Mist **5.8.0**, **Dynamic Now Playing** defaults to `true` and operates as a temporary layer over any selected base preset (e.g., `Cyber Vapor`, `Frost / Nordic Mist`, `Light Mist`, or `Midnight Mist`). Choosing a different base preset keeps cover-art tinting active while playing and restores your chosen base preset when playback stops or when **Dynamic Now Playing** is toggled off.
 
 ### Theme architecture & contrast
 

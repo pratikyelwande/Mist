@@ -9,7 +9,7 @@
 
 Mist is an independent Android project maintained by [Pratik Yelwande](https://github.com/pratikyelwande). It’s designed around fast online listening, an easy-to-control queue, and clear feedback when a track can’t play. Local playback is optional. Mist doesn’t run its own music-hosting backend or require a Mist account.
 
-**[Download Mist 5.7.0 for Android 10 or newer](https://github.com/pratikyelwande/Mist/releases/latest)** · [Changelog](CHANGELOG.md) · [All releases](https://github.com/pratikyelwande/Mist/releases)
+**[Download Mist 5.8.0 for Android 10 or newer](https://github.com/pratikyelwande/Mist/releases/latest)** · [Changelog](CHANGELOG.md) · [All releases](https://github.com/pratikyelwande/Mist/releases)
 
 ## Screenshots
 
@@ -42,7 +42,7 @@ Choose **Save for trip** on a song, playlist, or Liked Songs. Set an expiry time
 
 ## Themes and Motion
 
-Choose from five persisted Mist themes (**Midnight Mist**, **Dynamic Album Palette**, **Frost / Nordic Mist**, **Cyber Vapor**, and **Light Mist**) alongside **System / Light / Dark** in a single **Theme** card under **Settings → Appearance**. Switching themes crossfades player colors without restarting playback. Player transitions use shared-element morphing between the mini-player and Now Playing, velocity-sensitive sheet and queue drag settling, tap-only Like burst feedback, and geometric Play/Pause morphing with reduced-motion support. See [Themes and Player Motion](docs/themes-and-motion.md).
+Choose from five persisted Mist themes (**Midnight Mist**, **Song Thumbnail**, **Frost / Nordic Mist**, **Cyber Vapor**, and **Light Mist**) alongside **System / Light / Dark** in a single **Theme** card under **Settings → Appearance**. **Dynamic Now Playing** is on by default so each song's major cover color temporarily tints the app on top of your selected base theme (returning to your base theme when idle or toggled off), while keeping Now Playing's zoomed full-bleed cover artwork. Switching themes crossfades player colors without restarting playback. Player transitions use shared-element morphing between the mini-player and Now Playing, velocity-sensitive sheet and queue drag settling, tap-only Like burst feedback, and geometric Play/Pause morphing with reduced-motion support. Home now opens with a 3×3 **Speed dial** pager with a 5-dot die random-play tile. See [Themes and Player Motion](docs/themes-and-motion.md).
 
 ## Speaker Mode (Experimental)
 
