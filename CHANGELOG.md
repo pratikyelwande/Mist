@@ -2,6 +2,23 @@
 
 All notable Mist releases follow [Semantic Versioning](https://semver.org/) and the spirit of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 5.8.0 · 2026-12-30
+
+Mist 5.8.0 switches the default Mist Fog Badge icon and splash screen to pure black, replaces Home's Quick Picks rows with a **Speed dial** 3×3 pager, and enables temporary **Song Thumbnail** color tinting layered on top of any chosen Appearance theme while keeping Now Playing's zoomed full-bleed cover artwork.
+
+### Added
+- **Speed dial 3×3 pager on Home** (`SpeedDialPager` replacing `QuickPicksRows`): swipe across up to 4 pages (32 tracks) of rounded-square artwork cards with a bottom gradient scrim, single-line white title, active-track highlight and wave bars, an accent `>` header button to play the queue, and a bottom-right **5-dot die** tile to play a random track. Pull-to-refresh resets Speed dial to page 0, and the internal `"quick_picks"` section key is preserved for existing layout preferences (PR #28).
+- **Rich Song Thumbnail palette (`buildThumbnailDarkScheme`):** boosts neutral, neutral-variant, and primary chroma so backgrounds, cards, nav bar, and player controls carry the playing cover's major hue while maintaining ≥ 4.5:1 text contrast (verified in `MistThemeTest`).
+
+### Changed
+- **Black default Mist Fog Badge & splash:** updated default launcher, adaptive, round, legacy, splash, in-app, and Wrapped logo resources to white strokes on `#FF000000` (`splash_background`, `ic_launcher_background`, `splash_logo_foreground`) while keeping the existing `AppIcon.DEFAULT` launcher alias intact (PR #28).
+- **Layered temporary Song Thumbnail theme:** unconfigured installs now default to `DYNAMIC_ALBUM` (**Song Thumbnail**) and `dynamicNowPlayingEnabled = true`. Changing your base preset in **Settings → Appearance** (such as `Cyber Vapor`, `Frost / Nordic Mist`, `Light Mist`, or `Midnight Mist`) no longer turns off `Dynamic Now Playing`; track covers temporarily tint the app while playing and return to your selected base theme when idle or disabled (PR #28).
+- **Now Playing artwork:** preserved Mist's original zoomed full-bleed artwork and animated canvas (`canvasFullBleedEnabled`) alongside the tinted theme palette (PR #28).
+
+### Fixed
+- Fixed `ThemeRepository` ignoring `dynamicNowPlayingEnabled` whenever `mistThemeActive` was enabled.
+- Synced `LastWaveTheme` status bar polarity and `LocalMistThemeTokens` with the active overlaid preset (`isNowPlayingThemed`) so light base themes (`Frost`, `Light Mist`) switch cleanly to dark status bar styling when a track cover tints the app.
+
 ## 5.7.0 · 2026-12-29
 
 Mist 5.7.0 ships experimental **Speaker Mode** (replacing the legacy Listen Together WebSocket client) and adds the Mist screenshot gallery and concept previews to the README.
