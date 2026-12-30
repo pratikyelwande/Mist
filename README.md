@@ -11,6 +11,10 @@ Mist is an independent Android project maintained by [Pratik Yelwande](https://g
 
 **Status:** In development. Android source is available. See [Mist Releases](https://github.com/pratikyelwande/Mist/releases) for any published builds. Roadmap items aren’t release promises.
 
+## Sound Profiles
+
+Open **Settings → Audio → Sound Profiles** to save different tunings for each output. Choose an exact AutoEQ measurement or tune by ear, set a default for each device and adjust normalization and an app volume limit. [Sound Profiles](docs/sound-profiles.md) explains automatic switching, offline use, sharing and processing limits.
+
 ## Roadmap
 
 - Reduce the time from tapping a track to hearing audio.
