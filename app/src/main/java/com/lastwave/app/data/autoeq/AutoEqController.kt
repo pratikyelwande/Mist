@@ -60,9 +60,6 @@ data class AutoEqState(
     val isCustom: Boolean = false,
 )
 
-/** Current audio output, as the per-device association sees it. */
-data class OutputDevice(val key: String, val label: String)
-
 internal val Context.autoEqDataStore: DataStore<Preferences> by preferencesDataStore(name = "autoeq_prefs")
 
 @Singleton

@@ -45,6 +45,10 @@ data class PeqSettings(
     val preampDb: Double = 0.0,
     val filters: List<PeqFilter> = emptyList(),
 ) {
+    fun valid(rate: Double): Boolean = preampDb in -40.0..20.0 && filters.size <= MAX_FILTERS &&
+        filters.all { it.frequencyHz in 10.0..40000.0 && it.frequencyHz < rate * 0.49 &&
+            it.gainDb in -30.0..30.0 && it.q in 0.05..30.0 }
+
     val isFlat: Boolean
         get() = kotlin.math.abs(preampDb) < 0.001 && filters.none {
             it.enabled && (!it.type.hasGain || kotlin.math.abs(it.gainDb) >= 0.001)
@@ -89,6 +93,23 @@ object PeqMath {
         val maxBoost = grid.maxOf { filtersDb(filters, it) }
         if (maxBoost <= 0.0) return 0.0
         return -(kotlin.math.ceil(maxBoost * 10.0) / 10.0)
+    }
+
+    /** Include band centres and the ends of the spectrum missed by the display grid. */
+    fun safePreamp(filters: List<PeqFilter>, rate: Double): Double {
+        if (filters.isEmpty()) return 0.0
+        var peak = 0.0
+        fun sample(hz: Double) {
+            peak = max(peak, filtersDb(filters, hz, rate))
+        }
+        filters.forEach { sample(it.frequencyHz) }
+        val ratio = (rate * 0.49).pow(1.0 / 2048)
+        var f = 1.0
+        repeat(2049) {
+            sample(f)
+            f *= ratio
+        }
+        return -kotlin.math.ceil(peak * 10.0) / 10.0
     }
 
     /** b0, b1, b2, a1, a2 normalised by a0. */
@@ -174,13 +195,25 @@ object ParametricEqText {
         RegexOption.IGNORE_CASE,
     )
 
-    fun parse(text: String): PeqSettings? {
-        var preamp = 0.0
+    fun parse(text: String, strict: Boolean = false): PeqSettings? {
+        var preamp: Double? = null
         val filters = mutableListOf<PeqFilter>()
         for (line in text.lineSequence()) {
-            PREAMP.find(line)?.let { preamp = it.groupValues[1].toDouble() }
-            val match = FILTER.find(line) ?: continue
-            val type = PeqFilterType.fromCode(match.groupValues[2]) ?: continue
+            val content = line.substringBefore('#').trim()
+            if (content.isEmpty()) continue
+            val gainLine = PREAMP.matchEntire(content)
+            if (gainLine != null) {
+                if (strict && preamp != null) return null
+                preamp = gainLine.groupValues[1].toDouble()
+                continue
+            }
+            val match = FILTER.matchEntire(content)
+            val type = match?.let { PeqFilterType.fromCode(it.groupValues[2]) }
+            if (match == null || type == null) {
+                if (strict) return null
+                continue
+            }
+            if (strict && (type.hasGain != match.groupValues[4].isNotEmpty() || filters.size >= PeqSettings.MAX_FILTERS)) return null
             val fc = match.groupValues[3].toDoubleOrNull() ?: continue
             val gain = match.groupValues[4].toDoubleOrNull() ?: 0.0
             val q = match.groupValues[5].toDoubleOrNull() ?: 0.7071
@@ -191,10 +224,10 @@ object ParametricEqText {
                 q = q,
                 enabled = match.groupValues[1].equals("ON", ignoreCase = true),
             )
-            if (filters.size >= PeqSettings.MAX_FILTERS) break
+            if (!strict && filters.size >= PeqSettings.MAX_FILTERS) break
         }
         if (filters.isEmpty()) return null
-        return PeqSettings(preampDb = preamp, filters = filters)
+        return PeqSettings(preampDb = preamp ?: 0.0, filters = filters)
     }
 
     fun format(settings: PeqSettings): String = buildString {

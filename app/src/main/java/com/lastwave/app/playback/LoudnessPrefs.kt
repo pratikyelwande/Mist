@@ -30,6 +30,7 @@ internal val Context.loudnessDataStore: DataStore<Preferences> by preferencesDat
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
 )
 
+@kotlinx.serialization.Serializable
 data class LoudnessSettings(
     val mode: LoudnessMode = LoudnessMode.OFF,
     val preampDb: Float = 0f,

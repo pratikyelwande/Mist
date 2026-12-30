@@ -24,6 +24,7 @@ fun eqBandLabel(hz: Int): String = when {
     else -> "${hz / 1000}.${hz % 1000 / 100}K"
 }
 
+@kotlinx.serialization.Serializable
 data class EqPreset(
     val name: String,
     /** Gain in dB per band, same order as [EQ_BAND_FREQS_HZ]. */
