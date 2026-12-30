@@ -75,7 +75,6 @@ import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.CacheStoragePolicy
 import com.lastwave.app.data.local.AdaptiveCacheEvictor
-import com.lastwave.app.data.local.EqualizerPreferences
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.local.db.DownloadedTrackEntity
 import com.lastwave.app.data.music.InnerTubeMusicApi
@@ -197,8 +196,8 @@ internal fun MusicPlayer.currentStandby(): ExoPlayer? =
     /** Builds the standby on first crossfade; afterwards it is reused and swapped. */
     @MainThread
 internal fun MusicPlayer.standbyOrCreate(): ExoPlayer = currentStandby() ?: run {
-        val engine = NativeAudioEngine(settingsPreferences, equalizerPreferences, applicationScope)
-        val effects = AudioEffectsEngine(equalizerPreferences, settingsPreferences, applicationScope)
+        val engine = NativeAudioEngine(settingsPreferences, applicationScope)
+        val effects = AudioEffectsEngine(autoEqController, settingsPreferences, applicationScope)
         secondaryNativeEngine = engine
         secondaryEffects = effects
         createPlayer({ engine }, effects, false).also { secondaryPlayer = it }
@@ -542,23 +541,15 @@ internal fun MusicPlayer.updateSystemEffectsState() {
             secondaryNativeEngine,
         )
         if (effective) {
-            val zeros = FloatArray(NativeAudioEngine.EQUALIZER_BAND_COUNT)
             engines.forEach { engine ->
-                runCatching { engine.setEqualizer(false, zeros) }
                 runCatching { engine.setStudioMasterClarity(false) }
                 engine.systemFlattened = true
             }
         } else {
             engines.forEach { it.systemFlattened = false }
             applicationScope.launch(Dispatchers.IO) {
-                val eq = runCatching { equalizerPreferences.settings.first() }.getOrNull()
                 val misc = runCatching { settingsPreferences.settings.first() }.getOrNull()
-                val gains = eq?.gainsDb?.toFloatArray()
-                    ?.takeIf { it.size == NativeAudioEngine.EQUALIZER_BAND_COUNT }
                 engines.forEach { engine ->
-                    if (gains != null) {
-                        runCatching { engine.setEqualizer(eq?.enabled == true, gains) }
-                    }
                     if (misc != null) {
                         runCatching { engine.setStudioMasterClarity(misc.isStudioMasterClarityEnabled) }
                         runCatching { engine.setClarityPreset(ClarityPresets.fromIndex(misc.clarityPreset)) }

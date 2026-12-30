@@ -87,9 +87,8 @@ object ParametricEqNative {
 }
 
 /**
- * In-place parametric EQ for the direct routes (USB exclusive, internal
- * direct output, Bit-Perfect AudioTrack), where PCM never enters the native
- * Float32 DSP chain. Works in the source packing so the route keeps its format.
+ * Internal direct PCM keeps its original packing. Exclusive USB and
+ * bit-perfect routes skip this processor entirely.
  * Renderer thread only.
  */
 class DirectPcmEq {

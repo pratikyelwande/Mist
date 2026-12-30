@@ -81,7 +81,6 @@ import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.HiResStart
 import com.lastwave.app.data.local.CacheStoragePolicy
 import com.lastwave.app.data.local.AdaptiveCacheEvictor
-import com.lastwave.app.data.local.EqualizerPreferences
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.local.db.DownloadedTrackEntity
 import com.lastwave.app.data.music.DeferredStreamProbe
@@ -127,7 +126,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.isActive
@@ -180,7 +178,6 @@ class MusicPlayer @Inject constructor(
     internal val offlineLicense: com.lastwave.app.data.plugin.ModuleOfflineLicense,
     private val segBridge: SegmentedDashBridge,
     internal val settingsPreferences: SettingsPreferences,
-    internal val equalizerPreferences: EqualizerPreferences,
     private val discoverRepository: DiscoverRepository,
     private val playlistRepository: PlaylistRepository,
     internal val nativeAudioEngine: dagger.Lazy<NativeAudioEngine>,
@@ -193,14 +190,13 @@ class MusicPlayer @Inject constructor(
     internal val internalDirectOutput: InternalDirectOutput,
     private val podcastProgressStore: com.lastwave.app.data.podcast.PodcastProgressStore,
     /** AutoEQ: started with the player so the saved correction is published before playback. */
-    private val autoEqController: com.lastwave.app.data.autoeq.AutoEqController,
+    internal val autoEqController: com.lastwave.app.data.autoeq.AutoEqController,
     internal val lyricsRepository: dagger.Lazy<com.lastwave.app.data.lyrics.LyricsRepository>,
     private val jamRepository: dagger.Lazy<com.lastwave.app.data.jam.JamRepository>,
     internal val autoMixCoordinator: dagger.Lazy<com.lastwave.app.playback.automix.engine.DualDeckTransportCoordinator>,
     internal val musicHapticsController: com.lastwave.app.playback.haptics.MusicHapticsController,
     private val networkMonitor: NetworkMonitor,
     private val ytMusicAuthManager: YtMusicAuthManager,
-    private val loudnessPrefs: LoudnessPrefs,
     internal val previewQueueRepository: dagger.Lazy<com.lastwave.app.data.queue.PreviewQueueRepository>,
 ) {
 
@@ -213,12 +209,6 @@ class MusicPlayer @Inject constructor(
 
     val hapticsController: com.lastwave.app.playback.haptics.MusicHapticsController
         get() = musicHapticsController
-
-    val isEqualizerEnabled: Flow<Boolean>
-        get() = equalizerPreferences.settings.map { it.enabled }.distinctUntilChanged()
-
-    val isAutoEqEnabled: StateFlow<Boolean>
-        get() = autoEqController.enabled
 
     internal val appContext = context.applicationContext
     private val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
@@ -540,6 +530,7 @@ class MusicPlayer @Inject constructor(
     internal var activePlayer: ExoPlayer? = null
         set(value) {
             field = value
+            autoEqController.routes.follow(value?.let { playerToSink[it]?.profileDeck })
             com.lastwave.app.playback.rhythm.FluidRhythmEngine.liveSink = value?.let { playerToSink[it] }
             // External EQ apps attach to one session: follow the deck that actually plays
             // (AutoMix and crossfade swap decks, each with its own session).
@@ -1302,6 +1293,7 @@ class MusicPlayer @Inject constructor(
             }
         }
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            autoEqController.routes.refresh()
             musicHapticsController.onIsPlayingChanged(isPlaying)
             outgoingPlayer?.playWhenReady = isPlaying
             if (isPlaying) {
@@ -1950,11 +1942,16 @@ class MusicPlayer @Inject constructor(
                 enableAudioTrackPlaybackParams: Boolean,
             ): androidx.media3.exoplayer.audio.AudioSink? {
                 val bufferSizing = OutputBufferSizing { userPlaybackSpeed }
+                val deck = autoEqController.routes.Deck()
                 fun pcmSink(floatOutput: Boolean) = DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(floatOutput)
                     .setEnableAudioTrackPlaybackParams(true)
                     .setAudioCapabilities(AudioCapabilities.getCapabilities(context))
                     .setAudioTrackBufferSizeProvider(bufferSizing)
+                    .setAudioTrackProvider { config, attributes, session, trackContext ->
+                        DefaultAudioSink.AudioTrackProvider.DEFAULT.getAudioTrack(config, attributes, session, trackContext)
+                            .also(deck::attach)
+                    }
                     .build()
                 val fallbackSink = pcmSink(floatOutput = false)
                 val engine = runCatching(engineProvider).getOrNull()
@@ -1988,7 +1985,8 @@ class MusicPlayer @Inject constructor(
                     // Both decks: after an overlap swap the standby is the one
                     // playing. applyDacRoutingFor lets only the live deck claim it.
                     internalDirect = internalDirectOutput,
-                    loudness = LoudnessStage(loudnessPrefs.settings, loudnessAlbumKey),
+                    loudness = LoudnessStage(autoEqController.applied, loudnessAlbumKey),
+                    profileDeck = deck,
                 ).also { createdSink ->
                     createdSink.setUsbVolumeMode(
                         forceSoftware = exclusiveUsbOutput.isForceSoftwareVolume(),
@@ -2051,7 +2049,9 @@ class MusicPlayer @Inject constructor(
                     }
                 }
                 builtSink = sink
-                return FocusAudioSink(sink) { focusGain }
+                return FocusAudioSink(sink, ceiling = {
+                    if (sink.bypassProfiles()) 1f else autoEqController.applied.value.ceiling
+                }) { focusGain }
             }
 
             override fun buildAudioRenderers(
@@ -2872,6 +2872,12 @@ class MusicPlayer @Inject constructor(
                 // Bandwidth estimates flap; only a settled estimate moves the target.
                 if (routeChanged) resetAdaptiveQuality() else delay(2_500L)
                 considerAdaptiveNetworkQuality(route, routeChanged)
+            }
+        }
+
+        applicationScope.launch(Dispatchers.Main.immediate) {
+            _state.map { it.isJamActive to it.isCasting }.distinctUntilChanged().collect {
+                updateSignalPath()
             }
         }
 

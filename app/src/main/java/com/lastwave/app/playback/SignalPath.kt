@@ -96,7 +96,7 @@ data class SignalPathInput(
     val bypassRequested: Boolean = false,
     /** USB wire bit depth negotiated (e.g. 16, 24, 32). */
     val wireBits: Int = 0,
-    /** AutoEQ / manual parametric EQ is changing the signal (any route). */
+    /** Mist EQ changes samples even on a direct route. */
     val parametricEqActive: Boolean = false,
 )
 
@@ -137,7 +137,7 @@ data class SignalPathReport(
     val directToHal: Boolean = false,
     val internalSession: InternalDirectSession? = null,
     val bypassRequested: Boolean = false,
-    /** AutoEQ is applied by LastWave: never bit-perfect, but still "Direct + EQ". */
+    /** Direct EQ bypasses the mixer but still changes samples. */
     val parametricEqActive: Boolean = false,
     // Poweramp pipeline fields:
     val outputEngineName: String = "Android AudioTrack",
@@ -286,9 +286,6 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
         )
     }
 
-    // 3b — AutoEQ / parametric EQ: a correction the user asked for. It runs
-    // in LastWave before any direct output, so the mixer is still bypassed,
-    // but the samples are no longer the source's.
     if (i.parametricEqActive) {
         checks += PathCheck(
             R.string.signal_label_autoeq,
