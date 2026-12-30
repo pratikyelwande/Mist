@@ -11,6 +11,10 @@ Mist is an independent Android project maintained by [Pratik Yelwande](https://g
 
 **Status:** In development. Android source is available. See [Mist Releases](https://github.com/pratikyelwande/Mist/releases) for any published builds. Roadmap items aren’t release promises.
 
+## Rediscover
+
+The reorderable **Rediscover** Home shelf brings back songs you previously liked or played across multiple days but haven’t listened to in 30+ days (with 30d, 60d, 90d, 6m, and 1y windows). Scoring, account isolation, exclusions, and 30-day snoozes run entirely on-device with no backend or LLM. See [Rediscover](docs/rediscover.md) for ranking weights, privacy details, and offline behaviour.
+
 ## Roadmap
 
 - Reduce the time from tapping a track to hearing audio.
