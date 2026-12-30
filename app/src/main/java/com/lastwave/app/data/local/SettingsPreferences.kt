@@ -215,7 +215,7 @@ data class MiscSettings(
      *  updating live as that track changes. Falls back to the user's
      *  regular selected accent whenever nothing is playing or artwork
      *  colors can't be extracted — see ThemeRepository.updateNowPlayingArtwork. */
-    val dynamicNowPlayingEnabled: Boolean = false,
+    val dynamicNowPlayingEnabled: Boolean = true,
     /** "Use Application Font" — on: the bundled Google Sans Flex variable
      *  font (see ui/theme/Type.kt); off: the device's own system font.
      *  Defaults on so the app ships with its own identity out of the box. */
@@ -672,7 +672,7 @@ class SettingsPreferences @Inject constructor(
             val resolvedAppFont = AppFont.fromId(p.readSafely(Keys.APP_FONT), resolvedUseCustomFont)
 
             MiscSettings(
-                dynamicNowPlayingEnabled = p.readSafely(Keys.DYNAMIC_NOW_PLAYING) ?: false,
+                dynamicNowPlayingEnabled = p.readSafely(Keys.DYNAMIC_NOW_PLAYING) ?: true,
                 useCustomFont = resolvedAppFont != AppFont.SYSTEM,
                 appFont = resolvedAppFont,
                 useBoldFont = p.readSafely(Keys.USE_BOLD_FONT) ?: false,

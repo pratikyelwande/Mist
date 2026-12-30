@@ -31,6 +31,7 @@ import com.lastwave.app.data.repository.ThemeUiState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.lastwave.app.data.local.AppFont
+import com.lastwave.app.data.local.MistThemePreset
 import com.lastwave.app.data.local.ThemeMode
 
 /** Shared composition local indicating whether the active theme is dark mode. */
@@ -59,8 +60,9 @@ fun LastWaveTheme(
     content: @Composable () -> Unit,
 ) {
     val isSystemDark = isSystemInDarkTheme()
+    val activeMistPreset = if (themeState.isNowPlayingThemed) MistThemePreset.DYNAMIC_ALBUM else themeState.mistTheme
     val isDark = if (themeState.mistThemeActive) {
-        themeState.mistTheme.isDark
+        activeMistPreset.isDark
     } else {
         when (themeState.themeMode) {
             ThemeMode.SYSTEM -> isSystemDark
@@ -73,12 +75,12 @@ fun LastWaveTheme(
     // updates directly to avoid full-app per-frame recomposition stalls, while
     // LocalMistThemeTokens below crossfades gradients, frosted surfaces, and player colors.
     val activeColorScheme = if (isDark) themeState.darkColorScheme else themeState.lightColorScheme
-    val targetMistTokens = remember(themeState.mistTheme, themeState.dynamicArtworkSeed, activeColorScheme, isDark) {
+    val targetMistTokens = remember(activeMistPreset, themeState.dynamicArtworkSeed, activeColorScheme, isDark, themeState.mistThemeActive) {
         if (themeState.mistThemeActive) {
-            mistThemeTokensFor(themeState.mistTheme, artworkSeedHex = themeState.dynamicArtworkSeed, scheme = activeColorScheme)
+            mistThemeTokensFor(activeMistPreset, artworkSeedHex = themeState.dynamicArtworkSeed, scheme = activeColorScheme)
         } else {
             MistThemeTokens(
-                preset = themeState.mistTheme,
+                preset = activeMistPreset,
                 isDark = isDark,
                 gradientTop = activeColorScheme.surfaceContainerHigh,
                 gradientBottom = activeColorScheme.surfaceContainerLowest,

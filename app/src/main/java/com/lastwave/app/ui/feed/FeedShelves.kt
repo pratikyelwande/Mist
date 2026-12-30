@@ -789,6 +789,7 @@ internal fun FeedSectionHeader(
     onShuffleClick: (() -> Unit)? = null,
     onAddToQueueClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    actionAccent: Boolean = false,
 ) {
     val haptics = LocalHapticFeedback.current
     Row(
@@ -854,7 +855,8 @@ internal fun FeedSectionHeader(
                     onActionClick()
                 },
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                color = if (actionAccent) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
                 // 38 dp glyph pill inside a 48 dp touch target.
                 modifier = Modifier.minimumInteractiveComponentSize().size(38.dp),
             ) {
@@ -862,7 +864,8 @@ internal fun FeedSectionHeader(
                     Icon(
                         Icons.AutoMirrored.Rounded.ArrowForwardIos,
                         contentDescription = stringResource(R.string.feed_see_all),
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = if (actionAccent) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(15.dp),
                     )
                 }

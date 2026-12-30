@@ -76,7 +76,7 @@ data class ThemeUiState(
     val isLastWaveTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
-    val mistTheme: MistThemePreset = MistThemePreset.MIDNIGHT_MIST,
+    val mistTheme: MistThemePreset = MistThemePreset.DYNAMIC_ALBUM,
     val mistThemeActive: Boolean = true,
     val dynamicArtworkSeed: String? = null,
 )
@@ -275,13 +275,16 @@ class ThemeRepository @Inject constructor(
         val mistTheme = prefs.mistTheme
         // Preserve explicit legacy themes (signature theme / manual / mono) until the user picks a Mist theme.
         val mistThemeActive = prefs.mistThemeConfigured || (!isLastWave && prefs.accentMode == AccentMode.DYNAMIC)
-        val nowPlayingActive = if (mistThemeActive) {
-            mistTheme == MistThemePreset.DYNAMIC_ALBUM && nowPlaying != null
+        val useDynamicCover = if (mistThemeActive) {
+            mistTheme == MistThemePreset.DYNAMIC_ALBUM || misc.dynamicNowPlayingEnabled
         } else {
-            misc.dynamicNowPlayingEnabled && nowPlaying != null && !isLastWave
+            misc.dynamicNowPlayingEnabled && !isLastWave
         }
+        val nowPlayingActive = useDynamicCover && nowPlaying != null
         val (darkScheme, lightScheme) = if (mistThemeActive) {
-            val scheme = mistThemeScheme(mistTheme, artworkSeedHex = nowPlaying?.seed, amoled = isAmoled)
+            // Keep the chosen base preset when idle; temporarily overlay DYNAMIC_ALBUM while a track has art.
+            val effectiveMistTheme = if (nowPlayingActive) MistThemePreset.DYNAMIC_ALBUM else mistTheme
+            val scheme = mistThemeScheme(effectiveMistTheme, artworkSeedHex = nowPlaying?.seed, amoled = isAmoled)
             scheme to scheme
         } else {
             // Real wallpaper Monet on S+. Built here (not only in LastWaveTheme)
@@ -344,7 +347,7 @@ class ThemeRepository @Inject constructor(
     }.stateIn(
         applicationScope,
         SharingStarted.Eagerly,
-        mistThemeScheme(MistThemePreset.MIDNIGHT_MIST).let { defaultMist ->
+        mistThemeScheme(MistThemePreset.DYNAMIC_ALBUM).let { defaultMist ->
             ThemeUiState(
                 darkColorScheme = defaultMist,
                 lightColorScheme = defaultMist,
@@ -361,7 +364,7 @@ class ThemeRepository @Inject constructor(
                 isLastWaveTheme = false,
                 useLegacyColors = true,
                 appIcon = AppIcon.DEFAULT,
-                mistTheme = MistThemePreset.MIDNIGHT_MIST,
+                mistTheme = MistThemePreset.DYNAMIC_ALBUM,
                 mistThemeActive = true,
             )
         },
@@ -378,7 +381,14 @@ class ThemeRepository @Inject constructor(
 
     suspend fun setLastWaveTheme(enabled: Boolean) = themePreferences.setLastWaveTheme(enabled)
 
-    suspend fun setMistTheme(preset: MistThemePreset) = themePreferences.setMistTheme(preset)
+    suspend fun setMistTheme(preset: MistThemePreset) {
+        themePreferences.setMistTheme(preset)
+        // Picking a base preset leaves Dynamic Now Playing alone so track covers still tint on top;
+        // explicitly choosing Song Thumbnail turns it back on if the user had disabled it.
+        if (preset == MistThemePreset.DYNAMIC_ALBUM) {
+            settingsPreferences.setDynamicNowPlaying(true)
+        }
+    }
 
     suspend fun setLegacyColors(enabled: Boolean) = themePreferences.setLegacyColors(enabled)
 
@@ -422,7 +432,14 @@ class ThemeRepository @Inject constructor(
     suspend fun setHideNavTabs(enabled: Boolean) = themePreferences.setHideNavTabs(enabled)
     suspend fun setUiHaptics(enabled: Boolean) = themePreferences.setUiHaptics(enabled)
 
-    suspend fun setDynamicNowPlaying(enabled: Boolean) = settingsPreferences.setDynamicNowPlaying(enabled)
+    suspend fun setDynamicNowPlaying(enabled: Boolean) {
+        settingsPreferences.setDynamicNowPlaying(enabled)
+        if (enabled) {
+            themePreferences.setMistTheme(MistThemePreset.DYNAMIC_ALBUM)
+        } else if (themePreferences.prefs.first().mistTheme == MistThemePreset.DYNAMIC_ALBUM) {
+            themePreferences.setMistTheme(MistThemePreset.MIDNIGHT_MIST)
+        }
+    }
 
     fun refreshWallpaperAccent() {
         dynamicHex.value = getSystemWallpaperColorHex()
