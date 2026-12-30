@@ -43,6 +43,18 @@ data class ListeningAlbumSummary(
     val playCount: Long,
 )
 
+data class RediscoverHistoryRow(
+    val trackKey: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val playCount: Long,
+    val distinctDays: Long,
+    val totalPlayTimeMs: Long,
+    val firstPlayedAtMillis: Long,
+    val lastPlayedAtMillis: Long,
+)
+
 fun listeningTrackKey(title: String, artist: String): String {
     val (cleanTitle, cleanArtist) = com.lastwave.app.util.cleanScrobbleMetadata(title, artist)
     return "${cleanTitle.trim()}|${cleanArtist.trim()}".lowercase(Locale.ROOT)
@@ -115,6 +127,137 @@ interface ListeningHistoryDao {
 
     @Query("SELECT * FROM listening_history WHERE source = :source ORDER BY listenedAtMillis DESC LIMIT :limit")
     suspend fun getRecentForSource(source: String, limit: Int): List<ListeningHistoryEntity>
+
+    /** Account-scoped Rediscover aggregation bounded inside SQLite; excludes ambiguous remote rows. */
+    @Query("""
+        SELECT trackKey,
+               MAX(title) AS title,
+               MAX(artist) AS artist,
+               MAX(album) AS album,
+               COUNT(*) AS playCount,
+               COUNT(DISTINCT listenedDay) AS distinctDays,
+               SUM(durationMs) AS totalPlayTimeMs,
+               MIN(listenedAtMillis) AS firstPlayedAtMillis,
+               MAX(listenedAtMillis) AS lastPlayedAtMillis
+        FROM (
+            SELECT trackKey,
+                   listenedAtMillis / 1000 AS listenedSecond,
+                   listenedAtMillis / 86400000 AS listenedDay,
+                   MAX(title) AS title,
+                   MAX(artist) AS artist,
+                   MAX(album) AS album,
+                   MAX(durationMs) AS durationMs,
+                   MAX(listenedAtMillis) AS listenedAtMillis
+            FROM listening_history
+            WHERE listenedAtMillis > 0
+              AND (
+                (:includeLocal = 1 AND source = 'local' AND sourceAccount = '')
+                OR (:lastfmAccount != '' AND source = 'lastfm' AND lower(sourceAccount) = :lastfmAccount)
+                OR (:listenBrainzAccount != '' AND source = 'listenbrainz'
+                    AND (lower(sourceAccount) = :listenBrainzAccount
+                         OR (:listenBrainzDefaultServer = 1 AND lower(sourceAccount) = :listenBrainzUser)))
+                OR (:libreFmAccount != '' AND source = 'librefm'
+                    AND (lower(sourceAccount) = :libreFmAccount
+                         OR (:libreFmDefaultServer = 1 AND lower(sourceAccount) = :libreFmUser)))
+              )
+            GROUP BY trackKey, listenedSecond
+        )
+        GROUP BY trackKey
+        HAVING MAX(listenedAtMillis) <= :maxLastPlayedMs
+        ORDER BY MAX(listenedAtMillis) ASC
+        LIMIT :limit
+    """)
+    suspend fun getRediscoverCandidates(
+        includeLocal: Int,
+        lastfmAccount: String,
+        listenBrainzAccount: String,
+        listenBrainzUser: String,
+        listenBrainzDefaultServer: Int,
+        libreFmAccount: String,
+        libreFmUser: String,
+        libreFmDefaultServer: Int,
+        maxLastPlayedMs: Long,
+        limit: Int,
+    ): List<RediscoverHistoryRow>
+
+    @Query("""
+        SELECT trackKey,
+               MAX(title) AS title,
+               MAX(artist) AS artist,
+               MAX(album) AS album,
+               COUNT(*) AS playCount,
+               COUNT(DISTINCT listenedDay) AS distinctDays,
+               SUM(durationMs) AS totalPlayTimeMs,
+               MIN(listenedAtMillis) AS firstPlayedAtMillis,
+               MAX(listenedAtMillis) AS lastPlayedAtMillis
+        FROM (
+            SELECT trackKey,
+                   listenedAtMillis / 1000 AS listenedSecond,
+                   listenedAtMillis / 86400000 AS listenedDay,
+                   MAX(title) AS title,
+                   MAX(artist) AS artist,
+                   MAX(album) AS album,
+                   MAX(durationMs) AS durationMs,
+                   MAX(listenedAtMillis) AS listenedAtMillis
+            FROM listening_history
+            WHERE listenedAtMillis > 0
+              AND listenedAtMillis < :beforeYearStartMs
+              AND strftime('%m-%d', listenedAtMillis / 1000, 'unixepoch', 'localtime') = :monthDay
+              AND (
+                (:includeLocal = 1 AND source = 'local' AND sourceAccount = '')
+                OR (:lastfmAccount != '' AND source = 'lastfm' AND lower(sourceAccount) = :lastfmAccount)
+                OR (:listenBrainzAccount != '' AND source = 'listenbrainz'
+                    AND (lower(sourceAccount) = :listenBrainzAccount
+                         OR (:listenBrainzDefaultServer = 1 AND lower(sourceAccount) = :listenBrainzUser)))
+                OR (:libreFmAccount != '' AND source = 'librefm'
+                    AND (lower(sourceAccount) = :libreFmAccount
+                         OR (:libreFmDefaultServer = 1 AND lower(sourceAccount) = :libreFmUser)))
+              )
+            GROUP BY trackKey, listenedSecond
+        )
+        GROUP BY trackKey
+        ORDER BY MAX(listenedAtMillis) DESC
+        LIMIT :limit
+    """)
+    suspend fun getOnThisDayCandidates(
+        includeLocal: Int,
+        lastfmAccount: String,
+        listenBrainzAccount: String,
+        listenBrainzUser: String,
+        listenBrainzDefaultServer: Int,
+        libreFmAccount: String,
+        libreFmUser: String,
+        libreFmDefaultServer: Int,
+        monthDay: String,
+        beforeYearStartMs: Long,
+        limit: Int,
+    ): List<RediscoverHistoryRow>
+
+    @Query("""
+        SELECT DISTINCT trackKey FROM listening_history
+        WHERE listenedAtMillis >= :sinceMs
+          AND (
+            (:includeLocal = 1 AND source = 'local' AND sourceAccount = '')
+            OR (:lastfmAccount != '' AND source = 'lastfm' AND lower(sourceAccount) = :lastfmAccount)
+            OR (:listenBrainzAccount != '' AND source = 'listenbrainz'
+                AND (lower(sourceAccount) = :listenBrainzAccount
+                     OR (:listenBrainzDefaultServer = 1 AND lower(sourceAccount) = :listenBrainzUser)))
+            OR (:libreFmAccount != '' AND source = 'librefm'
+                AND (lower(sourceAccount) = :libreFmAccount
+                     OR (:libreFmDefaultServer = 1 AND lower(sourceAccount) = :libreFmUser)))
+          )
+    """)
+    suspend fun getTrackKeysPlayedSince(
+        includeLocal: Int,
+        lastfmAccount: String,
+        listenBrainzAccount: String,
+        listenBrainzUser: String,
+        listenBrainzDefaultServer: Int,
+        libreFmAccount: String,
+        libreFmUser: String,
+        libreFmDefaultServer: Int,
+        sinceMs: Long,
+    ): List<String>
 
     @Query("SELECT COUNT(*) FROM listening_history")
     fun observeCount(): Flow<Int>
