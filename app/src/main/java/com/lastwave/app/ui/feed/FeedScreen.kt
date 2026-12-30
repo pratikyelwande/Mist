@@ -253,7 +253,6 @@ fun FeedScreen(
     val hasFeedContent = state.isChipActive || state.feedData.hasContent
     val showSynthetic = !state.isChipActive
     val listState = rememberLazyListState()
-    val quickPicksListState = rememberLazyListState()
     var quickPicksResetVersion by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var lastFeedTapMillis by remember { mutableLongStateOf(0L) }
     var isFeedTapRefreshing by remember { mutableStateOf(false) }
@@ -266,19 +265,6 @@ fun FeedScreen(
             // Re-align once refresh settles too in case data updated or the start animation was interrupted.
             if (quickPicksResetVersion > 0) {
                 quickPicksResetVersion++
-            }
-        }
-    }
-
-    // Track reset separately so refresh completion re-aligns to start if needed without leaving it stuck mid-scroll.
-    LaunchedEffect(quickPicksResetVersion) {
-        if (quickPicksResetVersion > 0 &&
-            (quickPicksListState.firstVisibleItemIndex != 0 || quickPicksListState.firstVisibleItemScrollOffset != 0)
-        ) {
-            if (quickPicksListState.layoutInfo.visibleItemsInfo.isNotEmpty()) {
-                quickPicksListState.animateScrollToItem(0)
-            } else {
-                quickPicksListState.scrollToItem(0)
             }
         }
     }
@@ -997,24 +983,37 @@ fun FeedScreen(
                                     shape = shape,
                                 ) {
                                     FeedSectionHeader(
-                                        title = stringResource(R.string.feed_quick_picks),
-                                        subtitle = stringResource(R.string.feed_trending_worth),
-                                        onAddToQueueClick = { viewModel.enqueueTracks(sectionTracks, "Quick Picks") },
-                                        onLongClick = { sectionMenuTarget = "quick_picks" to "Quick Picks" },
+                                        title = stringResource(R.string.feed_speed_dial),
+                                        onActionClick = {
+                                            if (sectionTracks.isNotEmpty()) {
+                                                viewModel.playTracksQueue(sectionTracks, 0, "Speed dial")
+                                            }
+                                        },
+                                        actionAccent = true,
+                                        onLongClick = { sectionMenuTarget = "quick_picks" to "Speed dial" },
                                     )
-                                    QuickPicksRows(
+                                    SpeedDialPager(
                                         tracks = sectionTracks,
                                         currentPlayingVideoId = playbackState.current?.videoId,
                                         isPlaying = playbackState.isPlaying,
+                                        resetVersion = quickPicksResetVersion,
                                         onTrackClick = { index ->
                                             val track = sectionTracks.getOrNull(index)
                                             if (track != null) {
-                                                viewModel.playTrack(track, "Quick Picks")
+                                                viewModel.playTrack(track, "Speed dial")
                                             } else {
-                                                viewModel.playTracksQueue(sectionTracks, index, "Quick Picks")
+                                                viewModel.playTracksQueue(sectionTracks, index, "Speed dial")
                                             }
                                         },
-                                        onMenuClick = { menuTrack = it },
+                                        onRandomClick = { pageTracks ->
+                                            val currentId = playbackState.current?.videoId
+                                            val pool = pageTracks.filterNot { currentId != null && it.videoId == currentId }
+                                                .ifEmpty { pageTracks }
+                                                .ifEmpty { sectionTracks }
+                                            pool.randomOrNull()?.let { picked ->
+                                                viewModel.playTrack(picked, "Speed dial")
+                                            }
+                                        },
                                         onLongClick = { track, _ ->
                                             miniTrayTrack = TrackMiniTrayData(
                                                 title = track.title,
@@ -1023,10 +1022,9 @@ fun FeedScreen(
                                                 artworkUrl = track.artworkUrl,
                                                 videoId = track.videoId.takeIf(String::isNotBlank),
                                                 sourceLabel = "Home",
-                                                onPlay = { viewModel.playTrack(track, "Quick Picks") },
+                                                onPlay = { viewModel.playTrack(track, "Speed dial") },
                                             )
                                         },
-                                        listState = quickPicksListState,
                                     )
                                 }
                             }

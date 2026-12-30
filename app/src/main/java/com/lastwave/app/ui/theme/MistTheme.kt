@@ -208,7 +208,7 @@ fun mistThemeScheme(
     MistThemePreset.DYNAMIC_ALBUM -> {
         val base = if (isUsablePaletteHex(artworkSeedHex)) {
             val normalized = artworkSeedHex!!.trim().let { if (it.startsWith("#")) it else "#$it" }
-            Md3SchemeBuilder.buildDarkScheme(normalized, amoled = amoled, useLegacyColors = true)
+            Md3SchemeBuilder.buildThumbnailDarkScheme(normalized, amoled = amoled)
         } else {
             MidnightMistScheme
         }
@@ -247,17 +247,17 @@ fun mistThemeTokensFor(
             MistThemeTokens(
                 preset = preset,
                 isDark = true,
-                gradientTop = lerp(scheme.surfaceContainerLowest, scheme.primaryContainer, 0.72f),
-                gradientBottom = scheme.surfaceContainerLowest,
-                frostedSurface = scheme.surfaceContainerHigh.copy(alpha = 0.84f),
-                frostedBorder = scheme.primary.copy(alpha = 0.28f),
-                playerSurface = lerp(scheme.surfaceContainerLowest, scheme.primaryContainer, 0.24f),
+                gradientTop = lerp(scheme.background, scheme.primaryContainer, 0.36f),
+                gradientBottom = scheme.background,
+                frostedSurface = scheme.surfaceContainerHigh.copy(alpha = 0.88f),
+                frostedBorder = scheme.primary.copy(alpha = 0.24f),
+                playerSurface = lerp(scheme.background, scheme.primaryContainer, 0.22f),
                 playerForeground = scheme.onSurface,
-                controlContainer = scheme.primaryContainer.copy(alpha = 0.78f),
+                controlContainer = lerp(scheme.surfaceContainerHigh, scheme.primaryContainer, 0.48f),
                 controlContent = scheme.onPrimaryContainer,
                 progressActive = scheme.primary,
                 progressTrack = scheme.onSurface.copy(alpha = 0.22f),
-                accentGlow = scheme.primary.copy(alpha = 0.42f),
+                accentGlow = scheme.primary.copy(alpha = 0.30f),
             )
         }
     }

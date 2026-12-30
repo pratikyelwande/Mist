@@ -104,8 +104,8 @@
     <string name="settings_mist_theme_sub">Pick a palette or mode without restarting playback</string>
     <string name="mist_theme_midnight">Midnight Mist</string>
     <string name="mist_theme_midnight_sub">Deep slate &amp; soft lavender</string>
-    <string name="mist_theme_dynamic">Dynamic Album</string>
-    <string name="mist_theme_dynamic_sub">Adapts to current album art</string>
+    <string name="mist_theme_dynamic">Song Thumbnail</string>
+    <string name="mist_theme_dynamic_sub">Tints app &amp; player from the current song thumbnail</string>
     <string name="mist_theme_frost">Frost / Nordic Mist</string>
     <string name="mist_theme_frost_sub">Ice-blue &amp; muted teal</string>
     <string name="mist_theme_cyber">Cyber Vapor</string>
@@ -120,7 +120,7 @@
     <string name="settings_section_app_icon">App Icon</string>
     <string name="settings_app_icon_sub">Choose your home screen &amp; in-app logo</string>
     <string name="app_icon_default">Default</string>
-    <string name="app_icon_default_sub">Mist · Fog Badge</string>
+    <string name="app_icon_default_sub">Mist · Black Fog Badge</string>
     <string name="app_icon_desktop">Electric Lime</string>
     <string name="app_icon_desktop_sub">Lime &amp; Obsidian Teal</string>
     <string name="app_icon_white">Pure White</string>
@@ -140,7 +140,7 @@
     <string name="settings_dynamic_color">Dynamic Color</string>
     <string name="settings_dynamic_color_sub">Use your wallpaper\'s colors</string>
     <string name="settings_dynamic_now_playing">Dynamic Now Playing</string>
-    <string name="settings_dynamic_now_playing_sub">Match player artwork</string>
+    <string name="settings_dynamic_now_playing_sub">Tint app &amp; player from current song thumbnail</string>
     <string name="settings_app_font">App Font</string>
     <string name="settings_app_font_sub">A custom look across the whole app</string>
     <string name="settings_bold_font">Use Bold Font</string>
@@ -864,6 +864,8 @@
     <string name="feed_your_sound_sub">Tap a vibe to start instant radio</string>
     <string name="feed_picked_you">Picked for you</string>
     <string name="feed_quick_picks">Quick picks</string>
+    <string name="feed_speed_dial">Speed dial</string>
+    <string name="feed_speed_dial_random">Play random song from Speed dial</string>
     <string name="feed_from_listening">From your listening - refreshed for you</string>
     <string name="feed_matched_taste">Matched to your taste profile</string>
     <string name="feed_trending_worth">Trending songs worth playing now</string>

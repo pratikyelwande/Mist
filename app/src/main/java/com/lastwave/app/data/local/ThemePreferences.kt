@@ -73,7 +73,7 @@ data class ThemePrefs(
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
     val savedAccentPresets: List<SavedAccentPreset> = emptyList(),
-    val mistTheme: MistThemePreset = MistThemePreset.MIDNIGHT_MIST,
+    val mistTheme: MistThemePreset = MistThemePreset.DYNAMIC_ALBUM,
     /** True once the user explicitly chooses a Mist theme preset in Settings. */
     val mistThemeConfigured: Boolean = false,
 )
@@ -122,7 +122,8 @@ class ThemePreferences @Inject constructor(
                         p.readSafely(Keys.SAVED_ACCENT_PRESETS).orEmpty(),
                     )
                 }.getOrDefault(emptyList()),
-                mistTheme = MistThemePreset.fromStorage(p.readSafely(Keys.MIST_THEME)),
+                mistTheme = p.readSafely(Keys.MIST_THEME)?.let(MistThemePreset::fromStorage)
+                    ?: MistThemePreset.DYNAMIC_ALBUM,
                 mistThemeConfigured = p.readSafely(Keys.MIST_THEME) != null,
             )
         }

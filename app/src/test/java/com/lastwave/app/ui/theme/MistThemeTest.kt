@@ -53,7 +53,7 @@ class MistThemeTest {
         prefs.setManualAccent("#2196C6", "#2196C6")
 
         assertThat(prefs.prefs.first().mistThemeConfigured).isFalse()
-        assertThat(prefs.prefs.first().mistTheme).isEqualTo(MistThemePreset.MIDNIGHT_MIST)
+        assertThat(prefs.prefs.first().mistTheme).isEqualTo(MistThemePreset.DYNAMIC_ALBUM)
 
         MistThemePreset.entries.forEach { preset ->
             prefs.setMistTheme(preset)
@@ -79,6 +79,20 @@ class MistThemeTest {
         )
         seeds.forEach { (preset, seed) ->
             val scheme = mistThemeScheme(preset, artworkSeedHex = seed)
+            assertThat(Md3SchemeBuilder.contrast(scheme.primary, scheme.onPrimary)).isAtLeast(4.5)
+            assertThat(Md3SchemeBuilder.contrast(scheme.primaryContainer, scheme.onPrimaryContainer)).isAtLeast(4.5)
+            assertThat(Md3SchemeBuilder.contrast(scheme.background, scheme.onBackground)).isAtLeast(4.5)
+            assertThat(Md3SchemeBuilder.contrast(scheme.surface, scheme.onSurface)).isAtLeast(4.5)
+        }
+    }
+
+    @Test
+    fun dynamicAlbum_tintsSurfacesFromSongThumbnailSeed_andKeepsContrast() {
+        val gold = mistThemeScheme(MistThemePreset.DYNAMIC_ALBUM, artworkSeedHex = "#C99A2E")
+        val blue = mistThemeScheme(MistThemePreset.DYNAMIC_ALBUM, artworkSeedHex = "#2962FF")
+        assertThat(gold.background).isNotEqualTo(blue.background)
+        assertThat(gold.surfaceContainerHigh).isNotEqualTo(blue.surfaceContainerHigh)
+        listOf(gold, blue).forEach { scheme ->
             assertThat(Md3SchemeBuilder.contrast(scheme.primary, scheme.onPrimary)).isAtLeast(4.5)
             assertThat(Md3SchemeBuilder.contrast(scheme.primaryContainer, scheme.onPrimaryContainer)).isAtLeast(4.5)
             assertThat(Md3SchemeBuilder.contrast(scheme.background, scheme.onBackground)).isAtLeast(4.5)

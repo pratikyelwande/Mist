@@ -4,7 +4,10 @@ import androidx.activity.compose.BackHandler
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -109,6 +112,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -121,7 +125,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import com.lastwave.app.R
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.Font
@@ -761,112 +768,185 @@ internal fun QuickTileCard(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun QuickPicksRows(
+internal fun SpeedDialPager(
     tracks: List<YouTubeMusicTrack>,
     currentPlayingVideoId: String?,
     isPlaying: Boolean,
+    resetVersion: Int,
     onTrackClick: (Int) -> Unit,
-    onMenuClick: (YouTubeMusicTrack) -> Unit,
+    onRandomClick: (List<YouTubeMusicTrack>) -> Unit,
     onLongClick: (YouTubeMusicTrack, Int) -> Unit = { _, _ -> },
-    listState: LazyListState = rememberLazyListState(),
 ) {
-    val sizeClass = rememberWindowSizeClass()
+    if (tracks.isEmpty()) return
     val haptics = LocalHapticFeedback.current
-    val widthFraction = when (sizeClass) {
-        WindowSizeClass.COMPACT -> 0.92f
-        WindowSizeClass.MEDIUM -> 0.48f
-        WindowSizeClass.EXPANDED -> 0.32f
+    val pages = remember(tracks) { tracks.take(SPEED_DIAL_MAX_TRACKS).chunked(SPEED_DIAL_TRACKS_PER_PAGE) }
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { pages.size })
+
+    LaunchedEffect(resetVersion) {
+        if (resetVersion > 0 && pagerState.currentPage != 0) {
+            pagerState.animateScrollToPage(0)
+        }
     }
-    val columns = remember(tracks) { tracks.chunked(3) }
-    LazyRow(
-        state = listState,
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(top = 8.dp),
+
+    val tileShape = RoundedCornerShape(14.dp)
+    val dieTileContainer = lerp(
+        MaterialTheme.colorScheme.surfaceContainerHighest,
+        MaterialTheme.colorScheme.primaryContainer,
+        0.45f,
+    )
+    val dieDotColor = MaterialTheme.colorScheme.primary
+    val randomCd = stringResource(R.string.feed_speed_dial_random)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
     ) {
-        itemsIndexed(columns) { columnIndex, column ->
+        HorizontalPager(
+            state = pagerState,
+            beyondViewportPageCount = 1,
+            modifier = Modifier.fillMaxWidth(),
+        ) { pageIndex ->
+            val pageTracks = pages[pageIndex]
             Column(
-                modifier = Modifier.fillParentMaxWidth(widthFraction),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                column.forEachIndexed { rowIndex, track ->
-                    val overallIndex = columnIndex * 3 + rowIndex
-                    val isCurrent = track.videoId.isNotBlank() && track.videoId == currentPlayingVideoId
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                        else Color.Transparent,
-                        border = null,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .combinedClickable(
-                                onClick = { onTrackClick(overallIndex) },
-                                onLongClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onLongClick(track, overallIndex)
-                                },
-                            ),
+                repeat(3) { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Box(modifier = Modifier.size(64.dp)) {
-                                ArtworkImage(
-                                    name = track.title,
-                                    artist = ArtistHelper.primaryArtist(track.artist),
-                                    embeddedUrl = track.artworkUrl,
-                                    fallbackIcon = Icons.Rounded.MusicNote,
-                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(4.dp)),
-                                )
-                                if (isCurrent && isPlaying) {
-                                    PlayingWaveBars(
-                                        modifier = Modifier
-                                            .align(Alignment.BottomEnd)
-                                            .padding(2.dp)
-                                            .size(24.dp, 18.dp),
-                                    )
+                        repeat(3) { col ->
+                            val slotIndex = row * 3 + col
+                            if (slotIndex == SPEED_DIAL_DIE_SLOT) {
+                                Surface(
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                        onRandomClick(pageTracks)
+                                    },
+                                    shape = tileShape,
+                                    color = dieTileContainer,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .aspectRatio(1f)
+                                        .semantics {
+                                            contentDescription = randomCd
+                                            role = Role.Button
+                                        },
+                                ) {
+                                    Canvas(modifier = Modifier.fillMaxSize()) {
+                                        val r = size.minDimension * 0.085f
+                                        val w = size.width
+                                        val h = size.height
+                                        val pips = listOf(
+                                            Offset(w * 0.28f, h * 0.28f),
+                                            Offset(w * 0.72f, h * 0.28f),
+                                            Offset(w * 0.50f, h * 0.50f),
+                                            Offset(w * 0.28f, h * 0.72f),
+                                            Offset(w * 0.72f, h * 0.72f),
+                                        )
+                                        pips.forEach { center ->
+                                            drawCircle(color = dieDotColor, radius = r, center = center)
+                                        }
+                                    }
                                 }
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(
-                                    track.title,
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
-                                    fontWeight = FontWeight.SemiBold,
-                                    // One line keeps every row the same height; a long
-                                    // title wrapping to two made its row taller than the rest.
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(start = 2.dp),
-                                )
-                                Text(
-                                    ArtistHelper.primaryArtist(track.artist),
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(start = 2.dp),
-                                )
-                            }
-                            IconButton(
-                                onClick = { onMenuClick(track) },
-                                modifier = Modifier.size(36.dp),
-                            ) {
-                                Icon(
-                                    Icons.Rounded.MoreVert,
-                                    contentDescription = stringResource(R.string.feed_more_cd, track.title),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                    modifier = Modifier.size(20.dp),
-                                )
+                            } else {
+                                val track = pageTracks.getOrNull(slotIndex)
+                                if (track == null) {
+                                    Spacer(modifier = Modifier.weight(1f).aspectRatio(1f))
+                                } else {
+                                    val overallIndex = pageIndex * SPEED_DIAL_TRACKS_PER_PAGE + slotIndex
+                                    val isCurrent = track.videoId.isNotBlank() && track.videoId == currentPlayingVideoId
+                                    Surface(
+                                        shape = tileShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        border = if (isCurrent) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .aspectRatio(1f)
+                                            .combinedClickable(
+                                                onClick = { onTrackClick(overallIndex) },
+                                                onLongClick = {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    onLongClick(track, overallIndex)
+                                                },
+                                            ),
+                                    ) {
+                                        Box(modifier = Modifier.fillMaxSize()) {
+                                            ArtworkImage(
+                                                name = track.title,
+                                                artist = ArtistHelper.primaryArtist(track.artist),
+                                                embeddedUrl = track.artworkUrl,
+                                                fallbackIcon = Icons.Rounded.MusicNote,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .background(
+                                                        Brush.verticalGradient(
+                                                            0.45f to Color.Transparent,
+                                                            1f to Color.Black.copy(alpha = 0.78f),
+                                                        ),
+                                                    ),
+                                            )
+                                            if (isCurrent && isPlaying) {
+                                                PlayingWaveBars(
+                                                    modifier = Modifier
+                                                        .align(Alignment.TopEnd)
+                                                        .padding(6.dp)
+                                                        .size(22.dp, 16.dp),
+                                                )
+                                            }
+                                            Text(
+                                                text = track.title,
+                                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color.White,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomStart)
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
         }
+        if (pages.size > 1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(pages.size) { idx ->
+                    val active = idx == pagerState.currentPage
+                    Box(
+                        modifier = Modifier
+                            .size(if (active) 7.dp else 6.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (active) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                            ),
+                    )
+                }
+            }
+        }
     }
 }
+
+private const val SPEED_DIAL_TRACKS_PER_PAGE = 8
+private const val SPEED_DIAL_DIE_SLOT = 8
+private const val SPEED_DIAL_MAX_TRACKS = 32

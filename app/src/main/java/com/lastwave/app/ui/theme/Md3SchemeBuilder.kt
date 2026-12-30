@@ -266,6 +266,33 @@ object Md3SchemeBuilder {
         return if (amoled) applyAmoledTheme(darkScheme) else darkScheme
     }
 
+    /**
+     * Rich thumbnail-tinted dark scheme for Mist's Song Thumbnail theme.
+     * Boosts neutral and neutral-variant chroma above SchemeTonalSpot's muted greys
+     * so backgrounds, cards, and player pills carry the artwork's hue while keeping
+     * Material tonal contrast deltas intact.
+     */
+    fun buildThumbnailDarkScheme(hex: String, amoled: Boolean = false): ColorScheme {
+        val scheme = if (isAchromatic(hex)) {
+            generateDynamicScheme(hex, isDark = true)
+        } else {
+            val hct = Hct.fromInt(parseColor(hex))
+            val baseScheme = SchemeTonalSpot(hct, true, 0.0)
+            DynamicScheme(
+                baseScheme.sourceColorHct,
+                baseScheme.variant,
+                true,
+                baseScheme.contrastLevel,
+                TonalPalette.fromHueAndChroma(hct.hue, hct.chroma.coerceIn(32.0, 56.0)),
+                TonalPalette.fromHueAndChroma(hct.hue, hct.chroma.coerceIn(20.0, 36.0)),
+                TonalPalette.fromHueAndChroma((hct.hue + 28.0) % 360.0, hct.chroma.coerceIn(20.0, 36.0)),
+                TonalPalette.fromHueAndChroma(hct.hue, 18.0),
+                TonalPalette.fromHueAndChroma(hct.hue, 26.0),
+            )
+        }.toComposeColorScheme(useLegacyColors = true)
+        return if (amoled) applyAmoledTheme(scheme) else scheme
+    }
+
     /** Full dynamic light scheme, seeded from [hex]. */
     @Suppress("UNUSED_PARAMETER")
     fun buildLightScheme(hex: String, liquidGlass: Boolean = false): ColorScheme =

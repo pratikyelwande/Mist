@@ -1510,7 +1510,7 @@ fun SettingsScreen(
                     SettingsTab.APPEARANCE -> {
                         item {
                             val isSystemDark = androidx.compose.foundation.isSystemInDarkTheme()
-                            val currentPreset = theme?.mistTheme ?: com.lastwave.app.data.local.MistThemePreset.MIDNIGHT_MIST
+                            val currentPreset = theme?.mistTheme ?: com.lastwave.app.data.local.MistThemePreset.DYNAMIC_ALBUM
                             val currentThemeMode = theme?.themeMode ?: ThemeMode.SYSTEM
                             val mistThemeActive = theme?.mistThemeActive ?: true
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1995,7 +1995,7 @@ fun SettingsScreen(
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 title = stringResource(R.string.settings_dynamic_now_playing),
                                 subtitle = stringResource(R.string.settings_dynamic_now_playing_sub),
-                                checked = misc.dynamicNowPlayingEnabled,
+                                checked = misc.dynamicNowPlayingEnabled || theme?.mistTheme == com.lastwave.app.data.local.MistThemePreset.DYNAMIC_ALBUM,
                                 onCheckedChange = viewModel::setDynamicNowPlaying,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.dynamic_now_playing"),

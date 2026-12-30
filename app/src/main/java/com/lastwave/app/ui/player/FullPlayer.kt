@@ -730,12 +730,14 @@ internal fun FullPlayer(
     val isMonetBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.MONET_DYNAMIC
 
     val solidSeed = ambientPrimary ?: MaterialTheme.colorScheme.primary
-    val solidScheme = remember(solidSeed) {
-        Md3SchemeBuilder.buildDarkScheme(
-            hex = String.format("#%06X", 0xFFFFFF and solidSeed.toArgb()),
-            amoled = false,
-            useLegacyColors = true,
-        )
+    val useThumbnailPalette = mistTokens.preset == MistThemePreset.DYNAMIC_ALBUM
+    val solidScheme = remember(solidSeed, useThumbnailPalette) {
+        val seedHex = String.format("#%06X", 0xFFFFFF and solidSeed.toArgb())
+        if (useThumbnailPalette) {
+            Md3SchemeBuilder.buildThumbnailDarkScheme(seedHex, amoled = false)
+        } else {
+            Md3SchemeBuilder.buildDarkScheme(hex = seedHex, amoled = false, useLegacyColors = true)
+        }
     }
     // The target colour, not the 700 ms animated one: keyed on that, the whole Material scheme
     // was rebuilt on the main thread every frame after a song change (stutter opening the player).
@@ -965,7 +967,8 @@ internal fun FullPlayer(
         }
         return
     }
-    val isControlsTranslucent = fullGlass || !hasTonalControls || mediaBackgroundVisible
+    val hasMistTonalControls = mistSurfaceVisible && mistTokens.preset == MistThemePreset.DYNAMIC_ALBUM
+    val isControlsTranslucent = fullGlass || (!hasTonalControls && !hasMistTonalControls) || mediaBackgroundVisible
     val controlSurface = if (isMonetColorsBg) monetColorsSurface else solidSurface
     val solidButtonTargetContainer = when {
         hasTonalControls -> if (controlSurface.luminance() > 0.35f) {
@@ -994,19 +997,17 @@ internal fun FullPlayer(
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalIsDarkTheme provides !isThemeLight,
         LocalPlayerForeground provides playerForeground,
-        LocalPlayerButtonContainer provides if (!isControlsTranslucent) {
-            solidButtonContainerColor
-        } else if (mistSurfaceVisible) {
-            mistTokens.controlContainer
-        } else {
-            null
+        LocalPlayerButtonContainer provides when {
+            hasMistTonalControls -> mistTokens.controlContainer
+            !isControlsTranslucent -> solidButtonContainerColor
+            mistSurfaceVisible -> mistTokens.controlContainer
+            else -> null
         },
-        LocalPlayerButtonContent provides if (!isControlsTranslucent) {
-            solidButtonContentColor
-        } else if (mistSurfaceVisible) {
-            mistTokens.controlContent
-        } else {
-            null
+        LocalPlayerButtonContent provides when {
+            hasMistTonalControls -> mistTokens.controlContent
+            !isControlsTranslucent -> solidButtonContentColor
+            mistSurfaceVisible -> mistTokens.controlContent
+            else -> null
         },
         LocalCanvasMotionSource provides if (canvasMotionVisible || isFullBleedVideo) canvasMotionSource else null,
         LocalPlayerLikeMotion provides likeMotion,
@@ -1109,7 +1110,7 @@ internal fun FullPlayer(
             // Glass needs the artwork beneath the scrims to retain its colours.
             // Capture only backgrounds; controls and live video remain siblings.
             Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
-            if (mistSurfaceVisible && mistTokens.preset != MistThemePreset.DYNAMIC_ALBUM) {
+            if (mistSurfaceVisible) {
                 Box(
                     Modifier
                         .fillMaxSize()
