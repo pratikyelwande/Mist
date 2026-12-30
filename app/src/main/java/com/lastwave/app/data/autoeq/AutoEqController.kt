@@ -1,45 +1,45 @@
 package com.lastwave.app.data.autoeq
 
 import android.content.Context
-import android.media.AudioDeviceCallback
-import android.media.AudioDeviceInfo
-import android.media.AudioManager
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.lastwave.app.data.local.EqPreset
+import com.lastwave.app.data.local.legacyEqualizer
+import com.lastwave.app.playback.InternalDirectOutput
+import com.lastwave.app.playback.LoudnessSettings
 import com.lastwave.app.playback.eq.ParametricEqNative
+import com.lastwave.app.playback.legacyLoudness
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicLong
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Everything that defines the active correction.
@@ -62,189 +62,186 @@ data class AutoEqState(
 
 internal val Context.autoEqDataStore: DataStore<Preferences> by preferencesDataStore(name = "autoeq_prefs")
 
+data class OutputStatus(
+    val direct: OutputDevice? = null,
+    val directRate: Int? = null,
+    val source: String? = null,
+    val bypass: String? = null,
+    val sharedVolume: Boolean = false,
+    val platformFallback: Boolean = false,
+    val directPcm: Boolean = false,
+)
+
+data class Comparison(val original: SoundProfile, val playOriginal: Boolean)
+
+internal data class Session(
+    val route: PlaybackRoute = PlaybackRoute(),
+    val status: OutputStatus = OutputStatus(),
+    val manual: String? = null,
+    val comparison: Comparison? = null,
+    val graphicPreview: EqPreset? = null,
+) {
+    fun routed(next: PlaybackRoute): Session =
+        if (status.direct != null || route.identity == next.identity) copy(route = next)
+        else copy(route = next, manual = null, comparison = null, graphicPreview = null)
+}
+
+data class Studio(
+    val library: ProfileLibrary,
+    val profile: SoundProfile,
+    val route: PlaybackRoute,
+    val status: OutputStatus,
+    val manual: Boolean,
+    val comparison: Comparison?,
+)
+
+data class AppliedSound(
+    val profile: SoundProfile? = null,
+    val eq: PeqSettings = PeqSettings(),
+    val loudness: LoudnessSettings = LoudnessSettings(),
+    val ceiling: Float = 1f,
+    val warning: String? = null,
+) {
+    val activeName get() = profile?.takeIf {
+        it.id != "default" || !eq.isFlat || ceiling < 1f || loudness.mode != com.lastwave.app.playback.LoudnessMode.OFF
+    }?.name
+}
+
 @Singleton
 class AutoEqController @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val catalog: AutoEqCatalog,
+    private val preferences: DataStore<Preferences>,
     private val targets: AutoEqTargets,
+    internalOutput: InternalDirectOutput,
+    private val scope: CoroutineScope,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
-    private val store get() = context.applicationContext.autoEqDataStore
-    private val deviceMapSerializer = MapSerializer(String.serializer(), AutoEqState.serializer())
+    private val store = context.autoEqDataStore
+    private val session = MutableStateFlow(Session())
+    val routes = PlaybackRoutes(context, CoroutineScope(scope.coroutineContext + Dispatchers.IO), internalOutput) { route ->
+        session.update { it.routed(route) }
+    }
 
-    private val data = store.data.catch { emit(emptyPreferences()) }
+    val error = MutableStateFlow(false)
 
-    val enabled: StateFlow<Boolean> = data.map { it[KEY_ENABLED] == true }
-        .stateIn(scope, SharingStarted.Eagerly, false)
+    // Backups may restore an old map while the player is still running.
+    private val library = store.data.map { prefs ->
+        if (prefs[VERSION] == true) decode(prefs) else migrate()
+    }.catch { failure ->
+        currentCoroutineContext().ensureActive()
+        Log.e("SoundProfiles", "Cannot load saved profiles", failure)
+        error.value = true
+    }.distinctUntilChanged()
 
-    val state: StateFlow<AutoEqState> = data.map { prefs ->
-        prefs[KEY_STATE]?.let { raw -> runCatching { json.decodeFromString(AutoEqState.serializer(), raw) }.getOrNull() }
-            ?: AutoEqState()
-    }.stateIn(scope, SharingStarted.Eagerly, AutoEqState())
+    val studio = combine(library, session) { saved, live ->
+        val route = live.status.direct?.let { PlaybackRoute(it, rate = live.status.directRate) } ?: live.route
+        val device = route.output
+        val key = if (device?.key !in saved.deviceDefaults && route.legacyKey in saved.deviceDefaults) {
+            device?.copy(key = requireNotNull(route.legacyKey))
+        } else device
+        val profile = saved.resolve(key, live.manual)
+        Studio(saved, profile, route, live.status, profile.id == live.manual,
+            live.comparison?.takeIf { it.original.id == profile.id })
+    }.stateIn(scope, SharingStarted.Eagerly, null)
 
-    val autoPerDevice: StateFlow<Boolean> = data.map { it[KEY_AUTO_DEVICE] != false }
-        .stateIn(scope, SharingStarted.Eagerly, true)
-
-    val deviceProfiles: StateFlow<Map<String, AutoEqState>> = data.map { prefs ->
-        prefs[KEY_DEVICES]?.let { raw -> runCatching { json.decodeFromString(deviceMapSerializer, raw) }.getOrNull() }
-            ?: emptyMap()
-    }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
-
-    private val deviceLabels = MutableStateFlow<Map<String, String>>(emptyMap())
-    val knownDeviceLabels: StateFlow<Map<String, String>> = deviceLabels.asStateFlow()
-
-    private val _currentDevice = MutableStateFlow<OutputDevice?>(null)
-    val currentDevice: StateFlow<OutputDevice?> = _currentDevice.asStateFlow()
-
-    private val _busy = MutableStateFlow(false)
-    val busy: StateFlow<Boolean> = _busy.asStateFlow()
-
-    private val audioManager = context.getSystemService(AudioManager::class.java)
-    private val deviceRefreshMutex = Mutex()
-    private val deviceRefreshGen = AtomicLong(0L)
-    @Volatile private var appliedProfileDeviceKey: String? = null
-
+    private val _applied = MutableStateFlow(AppliedSound())
+    val applied: kotlinx.coroutines.flow.StateFlow<AppliedSound> = _applied
     init {
-        scope.launch {
-            combine(enabled, state) { on, current -> on to current.settings }
-                .distinctUntilChanged()
-                .collect { (on, settings) -> publish(on, settings) }
-        }
-        scope.launch {
-            deviceLabels.value = data.first()[KEY_DEVICE_LABELS]
-                ?.let { raw -> runCatching { json.decodeFromString(MapSerializer(String.serializer(), String.serializer()), raw) }.getOrNull() }
-                ?: emptyMap()
-        }
-        scope.launch(Dispatchers.IO) {
-            runCatching {
-                audioManager?.registerAudioDeviceCallback(
-                    object : AudioDeviceCallback() {
-                        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) = refreshDevice()
-                        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) = refreshDevice()
-                    },
-                    Handler(Looper.getMainLooper()),
-                )
+        scope.launch(Dispatchers.Default) {
+            combine(studio.filterNotNull(), session.map { it.graphicPreview }.distinctUntilChanged()) { current, preview ->
+                current to preview
+            }.collect { (current, preview) ->
+                val next = prepare(current, preview)
+                if (current != studio.value || preview != session.value.graphicPreview) return@collect
+                if (_applied.value.eq != next.eq) publish(next.eq)
+                _applied.value = next
             }
         }
-        refreshDevice()
     }
 
-    private fun publish(on: Boolean, settings: PeqSettings) {
-        ParametricEqNative.publish(
-            enabled = on && !settings.isFlat,
-            preampDb = settings.preampDb.toFloat(),
-            filters = settings.filters.take(PeqSettings.MAX_FILTERS).map {
-                ParametricEqNative.NativeFilter(
-                    type = it.type.nativeId,
-                    frequencyHz = it.frequencyHz.toFloat(),
-                    gainDb = it.gainDb.toFloat(),
-                    q = it.q.toFloat(),
-                    enabled = it.enabled,
-                )
-            },
+    private fun prepare(current: Studio, preview: EqPreset?): AppliedSound {
+        val status = current.status
+        if (status.bypass != null) return AppliedSound(warning = status.bypass)
+        val rate = current.route.dspRate
+        val profile = current.profile.let { if (preview != null) it.copy(graphic = preview) else it }
+        val comparison = current.comparison
+        var eq = profile.render(rate)
+        var limit = profile.volumeLimit ?: 1f
+        if (comparison != null) {
+            val original = comparison.original
+            val (a, b) = matchLevels(original.render(rate), eq, rate)
+            eq = if (comparison.playOriginal) a else b
+            limit = minOf(limit, original.volumeLimit ?: 1f)
+        }
+        val unsafe = eq.preampDb < -40 || !eq.preampDb.isFinite()
+        val warning = when {
+            unsafe -> "EQ bypassed · more than 40 dB of headroom required"
+            !ParametricEqNative.isAvailable || status.platformFallback -> "Platform audio · only graphic EQ and available ReplayGain tags"
+            status.directPcm && profile.loudness.mode != com.lastwave.app.playback.LoudnessMode.OFF ->
+                "Direct PCM · normalization unavailable"
+            profile.filters().any { it.enabled && it.frequencyHz >= rate * 0.49 } -> "Bands above the output frequency limit are skipped"
+            else -> null
+        }
+        return AppliedSound(
+            profile, if (unsafe) PeqSettings() else eq,
+            if (comparison != null || status.sharedVolume || status.directPcm) LoudnessSettings() else profile.loudness,
+            if (status.sharedVolume) 1f else limit, warning,
         )
     }
 
-    fun setEnabled(on: Boolean) = scope.launch { store.edit { it[KEY_ENABLED] = on } }
-
-    fun setAutoPerDevice(on: Boolean) = scope.launch { store.edit { it[KEY_AUTO_DEVICE] = on } }
-
-    /** Downloads (or reuses) the lab profile and makes it current, keeping target/bass/tilt choices. */
-    suspend fun selectProfile(entry: AutoEqEntry): Result<Unit> = runBusy<Unit> {
-        val base = catalog.profile(entry)
-        val previous = state.value
-        val next = previous.copy(entry = entry, base = base, isCustom = false)
-        writeState(next.copy(settings = computeSettings(next)))
-        store.edit { it[KEY_ENABLED] = true }
+    private fun publish(settings: PeqSettings) {
+        ParametricEqNative.publish(!settings.isFlat, settings.preampDb.toFloat(), settings.filters.map {
+            ParametricEqNative.NativeFilter(it.type.nativeId, it.frequencyHz.toFloat(), it.gainDb.toFloat(), it.q.toFloat(), it.enabled)
+        })
     }
 
-    suspend fun setTarget(targetId: String) = updateComputed { it.copy(targetId = targetId) }
-    suspend fun setBass(db: Double) = updateComputed { it.copy(bassDb = db.coerceIn(-12.0, 12.0)) }
-    suspend fun setTilt(dbPerOctave: Double) = updateComputed { it.copy(tiltDbPerOctave = dbPerOctave.coerceIn(-1.5, 1.5)) }
-
-    /** Back to the AutoEQ profile (with the chosen target/bass/tilt), dropping manual edits. */
-    suspend fun resetToProfile() = updateComputed { it }
-
-    /** Manual edit: whatever the user sets runs as-is and the state becomes "Custom". */
-    suspend fun setCustomSettings(settings: PeqSettings) {
-        val clean = settings.copy(filters = settings.filters.take(PeqSettings.MAX_FILTERS))
-        writeState(state.value.copy(settings = clean, isCustom = true))
+    fun output(status: OutputStatus) = session.update {
+        if (status.direct == it.status.direct) it.copy(status = status)
+        else it.copy(status = status, manual = null, comparison = null, graphicPreview = null)
     }
 
-    /** Manual EQ without any headphone profile. */
-    suspend fun startManual() {
-        val current = state.value
-        val seed = if (current.settings.filters.isNotEmpty()) current.settings else PeqSettings(
-            filters = listOf(
-                PeqFilter(PeqFilterType.LOW_SHELF, 105.0, 0.0, 0.7),
-                PeqFilter(PeqFilterType.PEAKING, 1000.0, 0.0, 1.0),
-                PeqFilter(PeqFilterType.HIGH_SHELF, 10000.0, 0.0, 0.7),
-            ),
-        )
-        writeState(current.copy(settings = seed, isCustom = true))
-        store.edit { it[KEY_ENABLED] = true }
+    fun use(id: String?) = session.update { it.copy(manual = id, comparison = null, graphicPreview = null) }
+    fun compare(value: Comparison?) = session.update { it.copy(comparison = value) }
+    fun previewGraphic(value: EqPreset?) = session.update { it.copy(graphicPreview = value) }
+
+    // Enqueue in gesture order even if the screen closes before DataStore finishes.
+    private val writes = Mutex()
+
+    fun save(change: (ProfileLibrary) -> ProfileLibrary) = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        editLibrary(change)
     }
 
-    /** Clears the active correction and its current-device association. */
-    suspend fun clearProfile() {
-        val deviceKey = currentDevice.value?.key
-        val prefs = store.edit {
-            it[KEY_STATE] = json.encodeToString(AutoEqState.serializer(), AutoEqState())
-            it[KEY_ENABLED] = false
-            if (deviceKey != null) {
-                val profiles = it[KEY_DEVICES]?.let { raw ->
-                    runCatching { json.decodeFromString(deviceMapSerializer, raw) }.getOrNull()
-                }.orEmpty()
-                it[KEY_DEVICES] = json.encodeToString(deviceMapSerializer, profiles - deviceKey)
-                val labelSerializer = MapSerializer(String.serializer(), String.serializer())
-                val labels = it[KEY_DEVICE_LABELS]?.let { raw ->
-                    runCatching { json.decodeFromString(labelSerializer, raw) }.getOrNull()
-                }.orEmpty()
-                it[KEY_DEVICE_LABELS] = json.encodeToString(labelSerializer, labels - deviceKey)
+    suspend fun editLibrary(change: (ProfileLibrary) -> ProfileLibrary) = withContext(NonCancellable) {
+        writes.withLock {
+            withContext(Dispatchers.Default) { persist(change) }
+        }
+    }
+
+    private suspend fun persist(change: (ProfileLibrary) -> ProfileLibrary) {
+        try {
+            if (studio.value == null && error.value) return
+            store.edit { prefs ->
+                if (prefs[VERSION] != true) return@edit
+                val current = decode(prefs)
+                val next = change(current)
+                if (next != current) prefs[DEVICES] = profileJson.encodeToString(next)
             }
-        }
-        if (deviceKey != null) {
-            deviceLabels.value = prefs[KEY_DEVICE_LABELS]?.let { raw ->
-                runCatching { json.decodeFromString(MapSerializer(String.serializer(), String.serializer()), raw) }.getOrNull()
-            }.orEmpty()
-        }
-    }
-
-    suspend fun measurement(entry: AutoEqEntry): AutoEqMeasurement? = runCatching { catalog.measurement(entry) }.getOrNull()
-
-    /** Associates the current state with the current output device. */
-    suspend fun saveForCurrentDevice() {
-        val device = currentDevice.value ?: return
-        val map = deviceProfiles.value.toMutableMap()
-        map[device.key] = state.value
-        val labels = deviceLabels.value.toMutableMap().apply { put(device.key, device.label) }
-        deviceLabels.value = labels
-        store.edit {
-            it[KEY_DEVICES] = json.encodeToString(deviceMapSerializer, map)
-            it[KEY_DEVICE_LABELS] = json.encodeToString(MapSerializer(String.serializer(), String.serializer()), labels)
+            error.value = false
+        } catch (failure: Exception) {
+            currentCoroutineContext().ensureActive()
+            Log.e("SoundProfiles", "Could not save sound profiles", failure)
+            error.value = true
         }
     }
 
-    suspend fun forgetDevice(key: String) {
-        val map = deviceProfiles.value - key
-        store.edit { it[KEY_DEVICES] = json.encodeToString(deviceMapSerializer, map) }
+    fun edit(id: String, change: (SoundProfile) -> SoundProfile) = save { saved ->
+        saved.copy(profiles = saved.profiles.map { profile ->
+            if (profile.id != id) profile else change(profile).copy(updatedAt = System.currentTimeMillis())
+        })
     }
 
-    /** Target curve on the bundled grid, for the chart. */
-    fun targetDelta(state: AutoEqState): List<Double>? {
-        val entry = state.entry ?: return null
-        return targets.byId(state.targetId)?.delta(entry.formFactor)
-    }
+    suspend fun computed(s: AutoEqState): AutoEqState = s.copy(isCustom = false, settings = computeSettings(s))
 
-    fun availableTargets(): List<AutoEqTarget> = targets.file.targets
-
-    private suspend fun updateComputed(change: (AutoEqState) -> AutoEqState) {
-        runBusy {
-            val next = change(state.value).copy(isCustom = false)
-            writeState(next.copy(settings = computeSettings(next)))
-        }
-    }
+    fun availableTargets() = targets.file.targets
 
     /** Lab profile when nothing is adjusted, else a refit of profile + target delta + bass + tilt. */
     private suspend fun computeSettings(s: AutoEqState): PeqSettings = withContext(Dispatchers.Default) {
@@ -268,96 +265,41 @@ class AutoEqController @Inject constructor(
         PeqFitter.fit(desired, grid)
     }
 
-    private suspend fun writeState(next: AutoEqState) {
-        store.edit { it[KEY_STATE] = json.encodeToString(AutoEqState.serializer(), next) }
+    private fun decode(prefs: Preferences): ProfileLibrary {
+        val library = profileJson.decodeFromString<ProfileLibrary>(requireNotNull(prefs[DEVICES]))
+        require(library.version == 1 && library.profiles.any { it.id == library.defaultId })
+        require(library.profiles.all { it.graphic.gainsDb.size == 15 && it.correction.settings.filters.size <= PeqSettings.MAX_FILTERS })
+        return library
     }
 
-    private suspend fun <T> runBusy(block: suspend () -> T): Result<T> {
-        _busy.value = true
-        return try {
-            Result.success(block())
-        } catch (error: kotlinx.coroutines.CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            Log.w(TAG, "AutoEQ action failed", error)
-            Result.failure(error)
-        } finally {
-            _busy.value = false
-        }
+    private suspend fun migrate(): ProfileLibrary {
+        val eq = legacyEqualizer(preferences.data.first())
+        val loudness = context.legacyLoudness()
+        val legacy = Json { ignoreUnknownKeys = true }
+        return decode(store.edit { p ->
+            if (p[VERSION] == true) return@edit
+            val saved = ProfileLibrary.migrate(
+                p[STATE]?.let { legacy.decodeFromString<AutoEqState>(it) } ?: AutoEqState(),
+                p[ENABLED] == true, p[AUTO] != false,
+                p[DEVICES]?.let { legacy.decodeFromString<Map<String, AutoEqState>>(it) }.orEmpty(),
+                p[LABELS]?.let { legacy.decodeFromString<Map<String, String>>(it) }.orEmpty(),
+                eq, loudness,
+            )
+            p[DEVICES] = profileJson.encodeToString(saved)
+            p[VERSION] = true
+            p.remove(STATE)
+            p.remove(ENABLED)
+            p.remove(AUTO)
+            p.remove(LABELS)
+        })
     }
 
-    private fun refreshDevice() {
-        val generation = deviceRefreshGen.incrementAndGet()
-        scope.launch(Dispatchers.IO) {
-            deviceRefreshMutex.withLock {
-                if (generation != deviceRefreshGen.get()) return@withLock
-                val device = runCatching { pickOutput() }.getOrNull()
-                if (generation != deviceRefreshGen.get()) return@withLock
-                val previous = _currentDevice.value
-                _currentDevice.value = device
-                if (device == null) {
-                    appliedProfileDeviceKey = null
-                    return@withLock
-                }
-                if (device.key == previous?.key && device.key == appliedProfileDeviceKey) return@withLock
-                store.edit { prefs ->
-                    if (generation != deviceRefreshGen.get()) return@edit
-                    if (prefs[KEY_AUTO_DEVICE] == false || currentDevice.value?.key != device.key) {
-                        appliedProfileDeviceKey = device.key
-                        return@edit
-                    }
-                    val profiles = prefs[KEY_DEVICES]?.let { raw ->
-                        runCatching { json.decodeFromString(deviceMapSerializer, raw) }.getOrNull()
-                    }.orEmpty()
-                    val saved = profiles[device.key]
-                    if (saved != null) {
-                        Log.i(TAG, "Output ${device.label}: applying its AutoEQ profile")
-                        prefs[KEY_STATE] = json.encodeToString(AutoEqState.serializer(), saved)
-                    }
-                    appliedProfileDeviceKey = device.key
-                }
-            }
-        }
-    }
-
-    /** Same priority Android uses for media: Bluetooth > USB > wired > speaker. */
-    private fun pickOutput(): OutputDevice? {
-        val devices = audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS) ?: return null
-        fun rank(type: Int): Int = when (type) {
-            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER -> 0
-            AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_ACCESSORY -> 1
-            AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> 2
-            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> 3
-            else -> 9
-        }
-        val best = devices.filter { rank(it.type) < 9 }.minByOrNull { rank(it.type) } ?: return null
-        val name = best.productName?.toString()?.trim().orEmpty()
-        val kind = when (rank(best.type)) {
-            0 -> "bt"
-            1 -> "usb"
-            2 -> "wired"
-            else -> "speaker"
-        }
-        val label = when (kind) {
-            "wired" -> name.ifBlank { "Wired headphones" }
-            "speaker" -> "Phone speaker"
-            else -> name.ifBlank { kind.uppercase() }
-        }
-        // Wired jacks report the phone model as product name: one key for all.
-        val key = when (kind) {
-            "wired" -> "wired"
-            "speaker" -> "speaker"
-            else -> "$kind:${name.lowercase()}"
-        }
-        return OutputDevice(key, label)
-    }
-
-    companion object {
-        private const val TAG = "AutoEqController"
-        private val KEY_ENABLED = booleanPreferencesKey("enabled")
-        private val KEY_STATE = stringPreferencesKey("state")
-        private val KEY_AUTO_DEVICE = booleanPreferencesKey("auto_per_device")
-        private val KEY_DEVICES = stringPreferencesKey("device_profiles")
-        private val KEY_DEVICE_LABELS = stringPreferencesKey("device_labels")
+    private companion object {
+        val ENABLED = booleanPreferencesKey("enabled")
+        val STATE = stringPreferencesKey("state")
+        val AUTO = booleanPreferencesKey("auto_per_device")
+        val DEVICES = stringPreferencesKey("device_profiles")
+        val LABELS = stringPreferencesKey("device_labels")
+        val VERSION = booleanPreferencesKey("profiles_v1")
     }
 }

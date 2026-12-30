@@ -1,9 +1,9 @@
 package com.lastwave.app.data.local
 
-import androidx.datastore.core.DataStore
+import com.lastwave.app.data.autoeq.AutoEqController
+import kotlinx.coroutines.flow.filterNotNull
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -135,153 +135,119 @@ fun nextEqPresetName(settings: EqualizerSettings): String =
         .map { "Custom $it" }
         .first { candidate -> !settings.isUserPreset(candidate) }
 
+private object LegacyEqKeys {
+    val ENABLED = booleanPreferencesKey("lw_eq_enabled")
+    val PRESET_NAME = stringPreferencesKey("lw_eq_preset")
+    val GAINS_DB = stringPreferencesKey("lw_eq_gains")
+    /** "name\tg1,g2,...\n" per user preset, in the order they were created. */
+    val USER_PRESETS = stringPreferencesKey("lw_eq_user_presets")
+}
+
+internal fun legacyEqualizer(p: Preferences): EqualizerSettings {
+    val storedGains = decodeGains(p.readSafely(LegacyEqKeys.GAINS_DB))
+    val userPresets = decodeUserPresets(p.readSafely(LegacyEqKeys.USER_PRESETS))
+    // The stored name is trusted as-is: every writer of GAINS_DB also
+    // updates PRESET_NAME (Custom on manual band edits), so the pair can't
+    // drift apart. Unknown names fall back to Default.
+    val resolvedName = p.readSafely(LegacyEqKeys.PRESET_NAME)
+        ?.let { name ->
+            val known = name == EqualizerPresets.CUSTOM_NAME ||
+                EqualizerPresets.byName(name) != null ||
+                userPresets.any { it.name == name }
+            if (known) name else null
+        }
+        ?: EqualizerPresets.FLAT.name
+    val gains = storedGains
+        ?: EqualizerPresets.byName(resolvedName)?.gainsDb
+        ?: userPresets.firstOrNull { it.name == resolvedName }?.gainsDb
+        ?: EqualizerPresets.FLAT.gainsDb
+    return EqualizerSettings(
+        enabled = p.readSafely(LegacyEqKeys.ENABLED) ?: false,
+        presetName = resolvedName,
+        gainsDb = gains,
+        userPresets = userPresets,
+    )
+}
+
+private fun decodeGains(raw: String?): List<Float>? =
+    raw?.split(',')?.mapNotNull(String::toFloatOrNull)
+        ?.takeIf { it.size == EQ_BAND_FREQS_HZ.size }
+        ?.map { gain -> if (gain.isFinite()) gain.coerceIn(-EQ_MAX_GAIN_DB, EQ_MAX_GAIN_DB) else 0f }
+
+/** Malformed lines are skipped, never allowed to drop the rest. */
+private fun decodeUserPresets(raw: String?): List<EqPreset> =
+    raw.orEmpty().lineSequence()
+        .mapNotNull { line ->
+            val name = line.substringBefore('\t', missingDelimiterValue = "").trim()
+            val gains = decodeGains(line.substringAfter('\t', missingDelimiterValue = ""))
+            if (name.isEmpty() || gains == null) null else EqPreset(name, gains)
+        }
+        .distinctBy { it.name.lowercase() }
+        .take(MAX_USER_EQ_PRESETS)
+        .toList()
+
+/** The graphic sheet edits the same profile as the studio. Named curves are shared templates. */
 @Singleton
-class EqualizerPreferences @Inject constructor(
-    private val dataStore: DataStore<Preferences>,
-) {
-    private object Keys {
-        val ENABLED = booleanPreferencesKey("lw_eq_enabled")
-        val PRESET_NAME = stringPreferencesKey("lw_eq_preset")
-        val GAINS_DB = stringPreferencesKey("lw_eq_gains")
-        /** "name\tg1,g2,...\n" per user preset, in the order they were created. */
-        val USER_PRESETS = stringPreferencesKey("lw_eq_user_presets")
+class EqualizerPreferences @Inject constructor(private val controller: AutoEqController) {
+    val settings: Flow<EqualizerSettings> = controller.studio.filterNotNull().map {
+        it.profile.graphicSettings(it.library.graphicPresets)
     }
 
-    val settings: Flow<EqualizerSettings> = dataStore.data
-        .recoverPreferences("EqualizerPreferences")
-        .map { p ->
-            val storedGains = decodeGains(p.readSafely(Keys.GAINS_DB))
-            val userPresets = decodeUserPresets(p.readSafely(Keys.USER_PRESETS))
-            // The stored name is trusted as-is: every writer of GAINS_DB also
-            // updates PRESET_NAME (Custom on manual band edits), so the pair can't
-            // drift apart. Unknown names fall back to Default.
-            val resolvedName = p.readSafely(Keys.PRESET_NAME)
-                ?.let { name ->
-                    val known = name == EqualizerPresets.CUSTOM_NAME ||
-                        EqualizerPresets.byName(name) != null ||
-                        userPresets.any { it.name == name }
-                    if (known) name else null
-                }
-                ?: EqualizerPresets.FLAT.name
-            val gains = storedGains
-                ?: EqualizerPresets.byName(resolvedName)?.gainsDb
-                ?: userPresets.firstOrNull { it.name == resolvedName }?.gainsDb
-                ?: EqualizerPresets.FLAT.gainsDb
-            EqualizerSettings(
-                enabled = p.readSafely(Keys.ENABLED) ?: false,
-                presetName = resolvedName,
-                gainsDb = gains,
-                userPresets = userPresets,
+    private suspend fun change(transform: (EqualizerSettings) -> EqualizerSettings) {
+        val id = controller.studio.value?.profile?.id ?: return
+        controller.editLibrary { library ->
+            val profile = library.profiles.find { it.id == id } ?: return@editLibrary library
+            val before = profile.graphicSettings(library.graphicPresets)
+            val after = transform(before)
+            if (before == after) return@editLibrary library
+            val next = profile.copy(
+                graphicEnabled = after.enabled,
+                graphic = EqPreset(after.presetName, after.gainsDb),
+                peqEnabled = profile.peqEnabled && (!after.enabled || before.enabled),
+                updatedAt = System.currentTimeMillis(),
             )
+            library.copy(profiles = library.profiles.map { if (it.id == id) next else it }, graphicPresets = after.userPresets)
         }
-
-    suspend fun setEnabled(enabled: Boolean) {
-        dataStore.edit { it[Keys.ENABLED] = enabled }
+        controller.previewGraphic(null)
     }
 
-    suspend fun applyPreset(preset: EqPreset) {
-        dataStore.edit {
-            it[Keys.PRESET_NAME] = preset.name
-            it[Keys.GAINS_DB] = encodeGains(preset.gainsDb)
-            it[Keys.ENABLED] = true
-        }
+    suspend fun setEnabled(enabled: Boolean) = change { it.copy(enabled = enabled) }
+
+    suspend fun applyPreset(preset: EqPreset) = change {
+        it.copy(enabled = true, presetName = preset.name, gainsDb = preset.gainsDb)
     }
 
-    /**
-     * A manual band edit. On one of the listener's own presets it is saved
-     * straight into that preset; on a built-in one the curve becomes Custom.
-     */
-    suspend fun setBandGain(bandIndex: Int, gainDb: Float) {
-        if (bandIndex !in EQ_BAND_FREQS_HZ.indices) return
-        dataStore.edit {
-            val current = decodeGains(it.readSafely(Keys.GAINS_DB)) ?: EqualizerPresets.FLAT.gainsDb
-            val safeGain = if (gainDb.isFinite()) gainDb.coerceIn(-EQ_MAX_GAIN_DB, EQ_MAX_GAIN_DB) else 0f
-            val next = current.toMutableList().also { list -> list[bandIndex] = safeGain }
-            val activeName = it.readSafely(Keys.PRESET_NAME)
-            val userPresets = decodeUserPresets(it.readSafely(Keys.USER_PRESETS))
-            if (activeName != null && userPresets.any { preset -> preset.name == activeName }) {
-                it[Keys.USER_PRESETS] = encodeUserPresets(
-                    userPresets.map { preset -> if (preset.name == activeName) preset.copy(gainsDb = next) else preset },
-                )
-            } else {
-                it[Keys.PRESET_NAME] = EqualizerPresets.CUSTOM_NAME
-            }
-            it[Keys.GAINS_DB] = encodeGains(next)
-        }
+    fun preview(gains: List<Float>?) = controller.previewGraphic(gains?.let { EqPreset(EqualizerPresets.CUSTOM_NAME, it) })
+
+    suspend fun setBandGain(bandIndex: Int, gainDb: Float) = change { current ->
+        if (bandIndex !in EQ_BAND_FREQS_HZ.indices || !gainDb.isFinite()) return@change current
+        val gains = current.gainsDb.toMutableList()
+        gains[bandIndex] = gainDb.coerceIn(-EQ_MAX_GAIN_DB, EQ_MAX_GAIN_DB)
+        val name = current.presetName.takeIf(current::isUserPreset) ?: EqualizerPresets.CUSTOM_NAME
+        current.copy(gainsDb = gains, presetName = name, userPresets = current.userPresets.map {
+            if (it.name == name) it.copy(gainsDb = gains) else it
+        })
     }
 
-    /**
-     * Saves the current curve as a new named preset and makes it active.
-     * Returns false when the name is taken/invalid or the limit is reached.
-     */
-    suspend fun saveUserPreset(name: String): Boolean {
-        var saved = false
-        dataStore.edit {
-            val clean = cleanEqPresetName(name)
-            val userPresets = decodeUserPresets(it.readSafely(Keys.USER_PRESETS))
-            val snapshot = EqualizerSettings(userPresets = userPresets)
-            if (userPresets.size >= MAX_USER_EQ_PRESETS || eqPresetNameProblem(clean, snapshot) != null) return@edit
-            val gains = decodeGains(it.readSafely(Keys.GAINS_DB)) ?: EqualizerPresets.FLAT.gainsDb
-            it[Keys.USER_PRESETS] = encodeUserPresets(userPresets + EqPreset(clean, gains))
-            it[Keys.PRESET_NAME] = clean
-            it[Keys.GAINS_DB] = encodeGains(gains)
-            saved = true
-        }
-        return saved
+    suspend fun saveUserPreset(name: String) = change { current ->
+        val clean = cleanEqPresetName(name)
+        if (current.userPresets.size >= MAX_USER_EQ_PRESETS || eqPresetNameProblem(clean, current) != null) current
+        else current.copy(presetName = clean, userPresets = current.userPresets + EqPreset(clean, current.gainsDb))
     }
 
-    suspend fun renameUserPreset(oldName: String, newName: String): Boolean {
-        var renamed = false
-        dataStore.edit {
-            val clean = cleanEqPresetName(newName)
-            val userPresets = decodeUserPresets(it.readSafely(Keys.USER_PRESETS))
-            if (userPresets.none { preset -> preset.name == oldName }) return@edit
-            val snapshot = EqualizerSettings(userPresets = userPresets)
-            if (eqPresetNameProblem(clean, snapshot, renaming = oldName) != null) return@edit
-            it[Keys.USER_PRESETS] = encodeUserPresets(
-                userPresets.map { preset -> if (preset.name == oldName) preset.copy(name = clean) else preset },
-            )
-            if (it.readSafely(Keys.PRESET_NAME) == oldName) it[Keys.PRESET_NAME] = clean
-            renamed = true
-        }
-        return renamed
+    suspend fun renameUserPreset(oldName: String, newName: String) = change { current ->
+        val clean = cleanEqPresetName(newName)
+        if (eqPresetNameProblem(clean, current, oldName) != null || !current.isUserPreset(oldName)) current
+        else current.copy(
+            presetName = if (current.presetName == oldName) clean else current.presetName,
+            userPresets = current.userPresets.map { if (it.name == oldName) it.copy(name = clean) else it },
+        )
     }
 
-    /** Deleting the active preset keeps its curve playing, as Custom. */
-    suspend fun deleteUserPreset(name: String) {
-        dataStore.edit {
-            val userPresets = decodeUserPresets(it.readSafely(Keys.USER_PRESETS))
-            it[Keys.USER_PRESETS] = encodeUserPresets(userPresets.filterNot { preset -> preset.name == name })
-            if (it.readSafely(Keys.PRESET_NAME) == name) it[Keys.PRESET_NAME] = EqualizerPresets.CUSTOM_NAME
-        }
+    suspend fun deleteUserPreset(name: String) = change { current ->
+        current.copy(
+            presetName = if (current.presetName == name) EqualizerPresets.CUSTOM_NAME else current.presetName,
+            userPresets = current.userPresets.filterNot { it.name == name },
+        )
     }
-
-    suspend fun reset() {
-        applyPreset(EqualizerPresets.FLAT)
-    }
-
-    private fun encodeGains(gains: List<Float>): String =
-        gains.joinToString(",") { gain ->
-            "%.1f".format(java.util.Locale.ROOT, if (gain.isFinite()) gain.coerceIn(-EQ_MAX_GAIN_DB, EQ_MAX_GAIN_DB) else 0f)
-        }
-
-    private fun decodeGains(raw: String?): List<Float>? =
-        raw?.split(',')?.mapNotNull(String::toFloatOrNull)
-            ?.takeIf { it.size == EQ_BAND_FREQS_HZ.size }
-            ?.map { gain -> if (gain.isFinite()) gain.coerceIn(-EQ_MAX_GAIN_DB, EQ_MAX_GAIN_DB) else 0f }
-
-    private fun encodeUserPresets(presets: List<EqPreset>): String =
-        presets.take(MAX_USER_EQ_PRESETS).joinToString("\n") { "${cleanEqPresetName(it.name)}\t${encodeGains(it.gainsDb)}" }
-
-    /** Malformed lines are skipped, never allowed to drop the rest. */
-    private fun decodeUserPresets(raw: String?): List<EqPreset> =
-        raw.orEmpty().lineSequence()
-            .mapNotNull { line ->
-                val name = line.substringBefore('\t', missingDelimiterValue = "").trim()
-                val gains = decodeGains(line.substringAfter('\t', missingDelimiterValue = ""))
-                if (name.isEmpty() || gains == null) null else EqPreset(name, gains)
-            }
-            .distinctBy { it.name.lowercase() }
-            .take(MAX_USER_EQ_PRESETS)
-            .toList()
 }
