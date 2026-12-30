@@ -11,6 +11,8 @@ Mist is an independent Android project maintained by [Pratik Yelwande](https://g
 
 **[Download Mist 5.7.0 for Android 10 or newer](https://github.com/pratikyelwande/Mist/releases/latest)** · [Changelog](CHANGELOG.md) · [All releases](https://github.com/pratikyelwande/Mist/releases)
 
+[![Get it on Orion Store](https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png)](https://rookieenough.github.io/Orion-Data/app/?id=mist)
+
 ## Screenshots
 
 <p align="center">
