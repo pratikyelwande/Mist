@@ -26,12 +26,12 @@ Mist is an independent Android project maintained by [Pratik Yelwande](https://g
 </p>
 
 <details>
-<summary>Experimental feature and design previews</summary>
+<summary>Speaker Mode and design previews</summary>
 
-The Speaker Mode screen is from an experimental build. The artwork study and Stats redesign are mockups, not screenshots of released features.
+The Speaker Mode screen shows its setup interface. The artwork study and Stats redesign are mockups, not screenshots of released features.
 
 <p align="center">
-  <a href="docs/screenshots/mist-speaker-mode.webp"><img src="docs/screenshots/mist-speaker-mode.webp" alt="Experimental Speaker Mode setup on Android" width="210" /></a>
+  <a href="docs/screenshots/mist-speaker-mode.webp"><img src="docs/screenshots/mist-speaker-mode.webp" alt="Speaker Mode setup on Android" width="210" /></a>
   <a href="docs/screenshots/mist-now-playing-artwork-study.webp"><img src="docs/screenshots/mist-now-playing-artwork-study.webp" alt="Now Playing artwork study with a fictional demo track" width="210" /></a>
   <a href="docs/screenshots/mist-stats-concept.webp"><img src="docs/screenshots/mist-stats-concept.webp" alt="Listening Stats redesign concept with sample data" width="210" /></a>
 </p>
@@ -46,7 +46,7 @@ Choose **Save for trip** on a song, playlist, or Liked Songs. Set an expiry time
 
 Choose from five persisted Mist themes (**Midnight Mist**, **Dynamic Album Palette**, **Frost / Nordic Mist**, **Cyber Vapor**, and **Light Mist**) alongside **System / Light / Dark** in a single **Theme** card under **Settings → Appearance**. Switching themes crossfades player colors without restarting playback. Player transitions use shared-element morphing between the mini-player and Now Playing, velocity-sensitive sheet and queue drag settling, tap-only Like burst feedback, and geometric Play/Pause morphing with reduced-motion support. See [Themes and Player Motion](docs/themes-and-motion.md).
 
-## Speaker Mode (Experimental)
+## Speaker Mode
 
 Open **Speaker Mode** from the account menu, Settings, or a track’s three-dot menu to play in sync across **2–5 Android phones** over Wi-Fi/hotspot or Google Nearby with **Offline Party** (matching local files verified by SHA-256) or **Online** mode (matching video IDs). Hosts can choose **Auto (2–5)** or a fixed room size (**2–5**), sync **Room volume** via slider or hardware volume buttons (guests restore their previous media volume on exit), and minimize to browse Home, Search, or Library while keeping the room live. Speaker Mode replaces the legacy Listen Together WebSocket client. See [Speaker Mode](docs/jam-speaker-mode.md).
 
