@@ -59,7 +59,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -344,7 +343,6 @@ class SettingsViewModel @Inject constructor(
         .withSettingsFallback("equalizer preferences", EqualizerSettings())
         .stateIn(viewModelScope, SettingsSharing, EqualizerSettings())
     private var immediateEqGains = EqualizerSettings().gainsDb.toFloatArray()
-    private var immediateEqEnabled = false
 
     val downloadCount: StateFlow<Int> = downloadedTrackDao.count()
         .withSettingsFallback("download count", 0)
@@ -394,30 +392,12 @@ class SettingsViewModel @Inject constructor(
             }
         }
 
-    private val eqPreviews = Channel<Pair<Boolean, FloatArray>>(Channel.CONFLATED)
-
     private suspend fun applyNativeAudio(block: (NativeAudioEngine) -> Unit) =
         withContext(Dispatchers.Default) { block(audioEngine.get()) }
 
     init {
         viewModelScope.launch {
-            for ((enabled, gains) in eqPreviews) {
-                try {
-                    applyNativeAudio { it.setEqualizer(enabled, gains) }
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    android.util.Log.e(SETTINGS_TAG, "Equalizer preview failed", error)
-                    _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_eq_fail)) }
-                } catch (error: LinkageError) {
-                    android.util.Log.e(SETTINGS_TAG, "Equalizer unavailable", error)
-                    _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_eq_missing)) }
-                }
-            }
-        }
-        viewModelScope.launch {
             equalizer.collect {
-                immediateEqEnabled = it.enabled
                 immediateEqGains = it.gainsDb.toFloatArray()
             }
         }
@@ -1086,8 +1066,6 @@ class SettingsViewModel @Inject constructor(
     // ── Experimental: 15-band equalizer ──
 
     fun setEqualizerEnabled(enabled: Boolean) {
-        immediateEqEnabled = enabled
-        eqPreviews.trySend(enabled to immediateEqGains.copyOf())
         launchSettingsAction("update the equalizer") { equalizerPreferences.setEnabled(enabled) }
     }
 
@@ -1098,9 +1076,7 @@ class SettingsViewModel @Inject constructor(
             com.lastwave.app.data.local.EqualizerPresets.byName(name)
                 ?: equalizer.value.userPresets.firstOrNull { it.name == name }
             )?.let { preset ->
-            immediateEqEnabled = true
             immediateEqGains = preset.gainsDb.toFloatArray()
-            eqPreviews.trySend(true to immediateEqGains.copyOf())
             launchSettingsAction("apply the equalizer preset") { equalizerPreferences.applyPreset(preset) }
         }
     }
@@ -1114,8 +1090,10 @@ class SettingsViewModel @Inject constructor(
                 com.lastwave.app.data.local.EQ_MAX_GAIN_DB,
             )
         }
-        eqPreviews.trySend(immediateEqEnabled to immediateEqGains.copyOf())
+        equalizerPreferences.preview(immediateEqGains.toList())
     }
+
+    fun endEqPreview() = equalizerPreferences.preview(null)
 
     /** Saves the current curve as one of the listener's own named presets (max 20). */
     fun saveEqPreset(name: String) {

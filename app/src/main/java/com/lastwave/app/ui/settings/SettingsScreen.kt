@@ -566,6 +566,7 @@ fun SettingsScreen(
         listenBrainzConnected = listenBrainzAccount.connected,
         libreFmConnected = libreFmAccount.connected,
     )
+    var soundProfilesOpen by remember { mutableStateOf(false) }
     var showQualityDialog by remember { mutableStateOf(false) }
     var editingCellularQuality by remember { mutableStateOf(false) }
     var showDownloadQualityDialog by remember { mutableStateOf(false) }
@@ -1026,6 +1027,18 @@ fun SettingsScreen(
 
                     val isIgnored = BatteryOptimizationHelper.isIgnoringBatteryOptimizations(context)
                     val audioRows = buildList<@Composable (GroupPosition) -> Unit> {
+                        add { position ->
+                            SettingsActionCard(
+                                icon = Icons.Rounded.Tune,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = "Sound Profiles",
+                                subtitle = "Device tuning, AutoEQ and volume limits",
+                                onClick = { soundProfilesOpen = true },
+                                position = position,
+                                isHighlighted = highlightedSettingId == "audio.sound_profiles",
+                            )
+                        }
                         add { position ->
                             SettingsActionCard(
                                 icon = Icons.Rounded.Wifi,
@@ -3553,6 +3566,9 @@ fun SettingsScreen(
         )
     }
 
+    if (soundProfilesOpen) {
+        com.lastwave.app.ui.settings.autoeq.AutoEqDialog(onDismiss = { soundProfilesOpen = false })
+    }
     if (showQualityDialog) {
         val tiers = listOfNotNull(
             Triple(

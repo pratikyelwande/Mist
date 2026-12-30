@@ -7,170 +7,209 @@ import com.lastwave.app.data.autoeq.AutoEqCatalog
 import com.lastwave.app.data.autoeq.AutoEqController
 import com.lastwave.app.data.autoeq.AutoEqEntry
 import com.lastwave.app.data.autoeq.AutoEqIndexParser
-import com.lastwave.app.data.autoeq.AutoEqMeasurement
 import com.lastwave.app.data.autoeq.AutoEqState
 import com.lastwave.app.data.autoeq.AutoEqTarget
+import com.lastwave.app.data.autoeq.Comparison
 import com.lastwave.app.data.autoeq.OutputDevice
-import com.lastwave.app.data.autoeq.ParametricEqText
 import com.lastwave.app.data.autoeq.PeqFilter
-import com.lastwave.app.data.autoeq.PeqFilterType
 import com.lastwave.app.data.autoeq.PeqMath
 import com.lastwave.app.data.autoeq.PeqSettings
+import com.lastwave.app.data.autoeq.ProfileExchange
+import com.lastwave.app.data.autoeq.SoundProfile
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import kotlinx.coroutines.withContext
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class AutoEqViewModel @Inject constructor(
     private val controller: AutoEqController,
     private val catalog: AutoEqCatalog,
 ) : ViewModel() {
-    val enabled: StateFlow<Boolean> = controller.enabled
-    val state: StateFlow<AutoEqState> = controller.state
-    val busy: StateFlow<Boolean> = controller.busy
-    val currentDevice: StateFlow<OutputDevice?> = controller.currentDevice
-    val deviceProfiles: StateFlow<Map<String, AutoEqState>> = controller.deviceProfiles
-    val deviceLabels: StateFlow<Map<String, String>> = controller.knownDeviceLabels
-    val autoPerDevice: StateFlow<Boolean> = controller.autoPerDevice
-    val targets: List<AutoEqTarget> = controller.availableTargets()
-
-    private val _measurement = MutableStateFlow<AutoEqMeasurement?>(null)
-    val measurement: StateFlow<AutoEqMeasurement?> = _measurement.asStateFlow()
-
-    private val _query = MutableStateFlow("")
-    val query: StateFlow<String> = _query.asStateFlow()
-    private val _results = MutableStateFlow<List<AutoEqEntry>>(emptyList())
-    val results: StateFlow<List<AutoEqEntry>> = _results.asStateFlow()
-    private val _indexState = MutableStateFlow(IndexState.IDLE)
-    val indexState: StateFlow<IndexState> = _indexState.asStateFlow()
-    private var entries: List<AutoEqEntry> = emptyList()
-    private var searchJob: Job? = null
-
-    private val _messages = MutableSharedFlow<Int>(extraBufferCapacity = 4)
-    val messages: SharedFlow<Int> = _messages.asSharedFlow()
+    val studio = controller.studio
+    val applied = controller.applied
+    val storageError = controller.error
+    val busy = MutableStateFlow(false)
+    val messages = MutableSharedFlow<Int>()
+    val targets = flow { emit(withContext(Dispatchers.IO) { controller.availableTargets() }) }
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList<AutoEqTarget>())
 
     enum class IndexState { IDLE, LOADING, READY, ERROR }
-
-    init {
-        viewModelScope.launch {
-            state.map { it.entry }.distinctUntilChanged().collect { entry ->
-                _measurement.value = null
-                if (entry != null) _measurement.value = controller.measurement(entry)
-            }
-        }
-    }
+    val query = MutableStateFlow("")
+    val indexState = MutableStateFlow(IndexState.IDLE)
+    private val entries = MutableStateFlow<List<AutoEqEntry>>(emptyList())
+    val results = combine(query, entries) { text, list -> text to list }.mapLatest { (text, list) ->
+        delay(150)
+        withContext(Dispatchers.Default) { AutoEqIndexParser.search(list, text) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
 
     fun loadIndex(force: Boolean = false) {
-        if (_indexState.value == IndexState.LOADING) return
-        if (_indexState.value == IndexState.READY && !force) return
-        _indexState.value = IndexState.LOADING
+        if (indexState.value == IndexState.LOADING || (indexState.value == IndexState.READY && !force)) return
+        indexState.value = IndexState.LOADING
         viewModelScope.launch {
             try {
-                entries = catalog.entries(forceRefresh = force)
-                _indexState.value = IndexState.READY
-                runSearch(_query.value)
-            } catch (cancel: CancellationException) {
-                throw cancel
+                entries.value = catalog.entries(forceRefresh = force)
+                indexState.value = IndexState.READY
             } catch (_: Exception) {
-                _indexState.value = IndexState.ERROR
+                currentCoroutineContext().ensureActive()
+                indexState.value = IndexState.ERROR
             }
         }
     }
 
-    fun setQuery(text: String) {
-        _query.value = text
-        searchJob?.cancel()
-        searchJob = viewModelScope.launch {
-            delay(150)
-            runSearch(text)
-        }
+    suspend fun measurement(entry: AutoEqEntry) = catalog.measurement(entry)
+
+    private var original: SoundProfile? = null
+    val previous = MutableStateFlow<SoundProfile?>(null)
+
+    fun begin(profile: SoundProfile) {
+        original = profile
+        previous.value = null
     }
 
-    private fun runSearch(text: String) {
-        _results.value = AutoEqIndexParser.search(entries, text)
+    fun compare(side: Boolean?) {
+        controller.compare(side?.let { playOriginal -> original?.let { Comparison(it, playOriginal) } })
     }
 
-    fun select(entry: AutoEqEntry, onDone: () -> Unit) {
+    fun edit(change: (SoundProfile) -> SoundProfile) {
+        val profile = studio.value?.profile ?: return
+        previous.value = profile
+        controller.edit(profile.id, change)
+    }
+
+    fun restore(undo: Boolean) {
+        val saved = (if (undo) previous.value else original) ?: return
+        if (saved.id != studio.value?.profile?.id) return
+        compare(null)
+        edit { saved.copy(device = it.device, name = it.name) }
+        if (undo) previous.value = null
+    }
+
+    fun use(id: String?) = controller.use(id)
+    fun assign(id: String, device: OutputDevice?) {
+        controller.save { it.assign(id, device) }
+    }
+
+    fun setAutomatic(on: Boolean) {
+        controller.use(null)
+        controller.save { it.copy(automatic = on) }
+    }
+
+    fun setDefault(id: String) {
+        controller.save { saved -> if (saved.profiles.any { it.id == id }) saved.copy(defaultId = id) else saved }
+    }
+
+    fun rename(id: String, name: String) {
+        controller.edit(id) { it.copy(name = name) }
+    }
+
+    fun delete(id: String) {
+        if (studio.value?.profile?.id == id) use(null)
+        controller.save { it.delete(id) }
+    }
+
+    fun create(name: String, source: SoundProfile? = null) {
+        val device = studio.value?.route?.output?.takeUnless { it.type == "cast" }
+        val seed = source ?: SoundProfile("", name, device)
+        insert(seed.copy(id = SoundProfile.newId(), name = name, updatedAt = System.currentTimeMillis()))
+    }
+
+    private fun insert(profile: SoundProfile) {
+        controller.save { it.copy(profiles = it.profiles + profile) }
+        use(profile.id)
+    }
+
+    suspend fun importSettings(text: String): Boolean {
+        val current = studio.value ?: return false
+        val profile = withContext(Dispatchers.Default) { ProfileExchange.parse(text, current.route.dspRate) } ?: return false
+        val target = profile.correction.targetId
+        if (target != com.lastwave.app.data.autoeq.AutoEqTargets.DEFAULT_TARGET_ID &&
+            withContext(Dispatchers.IO) { controller.availableTargets().none { it.id == target } }) return false
+        if (current.route.identity != studio.value?.route?.identity) return false
+        insert(profile)
+        return true
+    }
+
+    fun select(entry: AutoEqEntry, onDone: () -> Unit) = refit(onDone) {
+        val base = catalog.profile(entry)
+        require(base.valid(PeqMath.DEFAULT_SAMPLE_RATE))
+        AutoEqState(entry = entry, base = base)
+    }
+
+    private fun refit(onDone: (() -> Unit)? = null, transform: suspend (AutoEqState) -> AutoEqState) {
+        val start = studio.value ?: return
+        if (busy.value) return
+        busy.value = true
         viewModelScope.launch {
-            val result = controller.selectProfile(entry)
-            if (result.isSuccess) {
-                onDone()
-                _messages.tryEmit(R.string.autoeq_msg_loaded)
-            } else {
-                _messages.tryEmit(R.string.autoeq_msg_download_failed)
+            try {
+                val updated = controller.computed(transform(start.profile.correction))
+                if (studio.value?.profile != start.profile || studio.value?.route?.identity != start.route.identity) return@launch
+                edit { profile ->
+                    if (profile.correction != start.profile.correction) profile else profile.copy(
+                        correction = updated, peqEnabled = true,
+                        graphicEnabled = onDone == null && profile.graphicEnabled && profile.peqEnabled,
+                    )
+                }
+                onDone?.invoke()
+            } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
+                messages.emit(R.string.autoeq_msg_download_failed)
+            } finally {
+                busy.value = false
             }
         }
     }
 
-    fun setEnabled(on: Boolean) {
-        controller.setEnabled(on)
-    }
+    fun setTarget(id: String) = refit { it.copy(targetId = id) }
+    fun setBass(db: Double) = refit { it.copy(bassDb = db) }
+    fun setTilt(value: Double) = refit { it.copy(tiltDbPerOctave = value) }
+    fun resetToProfile() = refit { AutoEqState(entry = it.entry, base = it.base) }
 
-    fun setAutoPerDevice(on: Boolean) {
-        controller.setAutoPerDevice(on)
-    }
-
-    fun setTarget(id: String) = viewModelScope.launch { controller.setTarget(id) }
-    fun setBass(db: Double) = viewModelScope.launch { controller.setBass(db) }
-    fun setTilt(value: Double) = viewModelScope.launch { controller.setTilt(value) }
-    fun resetToProfile() = viewModelScope.launch { controller.resetToProfile() }
-    fun startManual() = viewModelScope.launch { controller.startManual() }
-    fun clearProfile() = viewModelScope.launch { controller.clearProfile() }
-
-    fun updateFilter(index: Int, filter: PeqFilter) = editSettings { settings ->
-        if (index !in settings.filters.indices) return@editSettings settings
-        settings.copy(filters = settings.filters.toMutableList().apply { set(index, filter) })
+    fun updateFilter(index: Int, filter: PeqFilter) {
+        val rate = studio.value?.route?.dspRate ?: return
+        if (filter.frequencyHz >= rate * 0.49) return
+        editSettings { settings ->
+            if (index !in settings.filters.indices) settings
+            else settings.copy(filters = settings.filters.toMutableList().apply { set(index, filter) })
+        }
     }
 
     fun addFilter() = editSettings { settings ->
-        if (settings.filters.size >= PeqSettings.MAX_FILTERS) return@editSettings settings
-        settings.copy(filters = settings.filters + PeqFilter(PeqFilterType.PEAKING, 1000.0, 0.0, 1.0))
+        if (settings.filters.size >= PeqSettings.MAX_FILTERS) settings
+        else settings.copy(filters = settings.filters + PeqFilter())
     }
 
     fun removeFilter(index: Int) = editSettings { settings ->
-        if (index !in settings.filters.indices) return@editSettings settings
-        settings.copy(filters = settings.filters.toMutableList().apply { removeAt(index) })
+        settings.copy(filters = settings.filters.filterIndexed { i, _ -> i != index })
     }
 
     fun setPreamp(db: Double) = editSettings { it.copy(preampDb = PeqMath.roundTo(db, 0.1)) }
 
-    fun autoPreamp() = editSettings { it.copy(preampDb = PeqMath.autoPreampDb(it.filters)) }
-
-    fun saveForCurrentDevice() = viewModelScope.launch {
-        controller.saveForCurrentDevice()
-        _messages.tryEmit(R.string.autoeq_msg_device_saved)
-    }
-
-    fun forgetDevice(key: String) = viewModelScope.launch { controller.forgetDevice(key) }
-
-    fun importSettings(text: String): Boolean {
-        val parsed = ParametricEqText.parse(text) ?: return false
-        viewModelScope.launch {
-            controller.setCustomSettings(parsed)
-            controller.setEnabled(true)
-            _messages.tryEmit(R.string.autoeq_msg_loaded)
+    fun autoPreamp() {
+        val rate = studio.value?.route?.dspRate ?: return
+        edit { p ->
+            val safe = PeqMath.safePreamp(p.copy(peqEnabled = true).filters(), rate).coerceAtLeast(-40.0)
+            p.copy(correction = p.correction.copy(settings = p.correction.settings.copy(preampDb = safe)))
         }
-        return true
     }
 
-    fun exportSettings(): String = ParametricEqText.format(state.value.settings)
-
-    fun targetDelta(state: AutoEqState): List<Double>? = controller.targetDelta(state)
-
-    private fun editSettings(change: (PeqSettings) -> PeqSettings) = viewModelScope.launch {
-        val current = state.value.settings
-        val next = change(current)
-        if (next != current) controller.setCustomSettings(next)
+    private fun editSettings(change: (PeqSettings) -> PeqSettings) = edit {
+        it.copy(
+            correction = it.correction.copy(settings = change(it.correction.settings), isCustom = true),
+            peqEnabled = true,
+            graphicEnabled = it.graphicEnabled && it.peqEnabled,
+        )
     }
 }

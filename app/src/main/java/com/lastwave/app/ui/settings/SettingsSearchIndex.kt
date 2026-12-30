@@ -525,6 +525,20 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "audio.sound_profiles",
+                    title = "Sound Profiles",
+                    subtitle = "Device tuning, AutoEQ and volume limits",
+                    keywords = listOf("equalizer", "auto eq", "headphones", "peq", "IEM", "bass", "treble"),
+                    icon = Icons.Rounded.VolumeUp,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Audio",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "audio.loudness_normalization",
                     title = "Loudness Normalization",
                     subtitle = "ReplayGain volume leveling: Track (-14 LUFS), Album dynamics, or Off",

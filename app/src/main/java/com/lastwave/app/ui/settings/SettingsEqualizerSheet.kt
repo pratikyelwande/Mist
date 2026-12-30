@@ -245,6 +245,7 @@ internal fun EqualizerDialog(
     onOpenAutoEq: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
+    androidx.compose.runtime.DisposableEffect(viewModel) { onDispose { viewModel.endEqPreview() } }
     val equalizer by viewModel.equalizer.collectAsStateWithLifecycle()
     val misc by viewModel.misc.collectAsStateWithLifecycle()
     EqualizerSheet(
@@ -318,7 +319,7 @@ internal fun EqualizerSheet(
             }
             ConnectedButtonGroup(
                 items = listOf(ConnectedButtonItem("Equalizer", Icons.Rounded.GraphicEq),
-                    ConnectedButtonItem("Auto EQ", Icons.Rounded.Headphones)),
+                    ConnectedButtonItem("Sound Profiles", Icons.Rounded.Headphones)),
                 selectedIndex = 0,
                 onSelect = { if (it == 1) onOpenAutoEq() },
             )

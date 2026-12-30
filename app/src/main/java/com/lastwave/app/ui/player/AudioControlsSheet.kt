@@ -269,7 +269,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -295,7 +294,6 @@ import com.lastwave.app.playback.isSpatialAudioCodec
 import com.lastwave.app.playback.qualityBadgeLabel
 import com.lastwave.app.playback.SignalPathReport
 import com.lastwave.app.playback.PlaybackProgressState
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.toGeneratedTrack
@@ -358,10 +356,7 @@ internal fun AudioControlsSheet(
 ) {
     val textContext = LocalContext.current
 
-    val autoEqViewModel: com.lastwave.app.ui.settings.autoeq.AutoEqViewModel = hiltViewModel()
-    val autoEqEnabled by autoEqViewModel.enabled.collectAsStateWithLifecycle()
-    val equalizerEnabled by remember(player) { player.isEqualizerEnabled }
-        .collectAsStateWithLifecycle(initialValue = false)
+    val sound by player.autoEqController.applied.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = LocalHapticFeedback.current
     var isLocked by remember { mutableStateOf(true) }
@@ -691,11 +686,11 @@ internal fun AudioControlsSheet(
             com.lastwave.app.ui.common.ConnectedButtonGroup(
                 items = listOf(
                     com.lastwave.app.ui.common.ConnectedButtonItem(textContext.getString(R.string.settings_equalizer), Icons.Rounded.GraphicEq),
-                    com.lastwave.app.ui.common.ConnectedButtonItem("Auto EQ", Icons.Rounded.Headphones),
+                    com.lastwave.app.ui.common.ConnectedButtonItem("Sound Profiles", Icons.Rounded.Headphones),
                 ),
                 selectedIndices = buildSet {
-                    if (equalizerEnabled) add(0)
-                    if (autoEqEnabled) add(1)
+                    if (sound.profile?.graphicEnabled == true) add(0)
+                    if (sound.activeName != null) add(1)
                 },
                 onSelect = { selected ->
                     onDismiss()
