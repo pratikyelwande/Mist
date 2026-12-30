@@ -68,6 +68,24 @@ class ProfileStoreTest {
             assertThat(renamed.volumeLimit).isEqualTo(.35f)
             assertThat(renamed.correction).isEqualTo(state)
             assertThat(saved.deviceDefaults["wired"]).isEqualTo(wired.id)
+
+            withTimeout(10_000) {
+                val route = OutputStatus(direct = wired.device, directRate = 48000)
+                controller.output(route)
+                controller.use(wired.id)
+                val active = controller.applied.first { it.ceiling == .35f }
+                assertThat(active.loudness.mode).isEqualTo(LoudnessMode.TRACK)
+                controller.output(route.copy(sharedVolume = true))
+                val shared = controller.applied.first { it.ceiling == 1f }
+                assertThat(shared.loudness.mode).isEqualTo(LoudnessMode.OFF)
+                assertThat(shared.eq).isEqualTo(active.eq)
+                controller.output(route.copy(bypass = "Bit-perfect"))
+                val bypassed = controller.applied.first { it.warning == "Bit-perfect" }
+                assertThat(bypassed.eq.isFlat).isTrue()
+                assertThat(bypassed.profile).isNull()
+                controller.output(route)
+                assertThat(controller.applied.first { it.ceiling == .35f }).isEqualTo(active)
+            }
         } finally {
             scope.cancel()
         }
