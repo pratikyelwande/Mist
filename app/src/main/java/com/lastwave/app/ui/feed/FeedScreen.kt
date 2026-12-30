@@ -195,6 +195,7 @@ fun FeedScreen(
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenDiscover: () -> Unit,
+    onOpenRediscover: () -> Unit = {},
     onOpenGenres: () -> Unit = {},
     onOpenFeedPlaylist: (String) -> Unit,
     onOpenPlaylist: (Long) -> Unit = {},
@@ -635,6 +636,7 @@ fun FeedScreen(
                         key == "discover_new_music" -> showSynthetic && (discoveryTracks.isNotEmpty() || hasShownDiscovery)
                         key == "preview_queues" -> showSynthetic && previewQueues.isNotEmpty()
                         key == "quick_picks" -> showSynthetic && combinedQuickPicks.isNotEmpty()
+                        key == "rediscover" -> showSynthetic
                         key == "because_you_listen_to" -> showSynthetic && state.feedData.becauseYouListenTo?.items?.isNotEmpty() == true
                         key == "fresh_finds" -> showSynthetic && state.feedData.freshFinds.isNotEmpty()
                         key == "jump_back_in" -> showSynthetic && state.feedData.jumpBackIn.isNotEmpty()
@@ -1229,6 +1231,15 @@ fun FeedScreen(
                                                 },
                                             )
                                         }
+                                    }
+                                }
+                                sectionKey == "rediscover" -> {
+                                    feedSectionItem(key = "rediscover", contentType = "rediscover") {
+                                        com.lastwave.app.ui.rediscover.RediscoverShelf(
+                                            shape = getContainerShape("rediscover"),
+                                            onSeeAll = onOpenRediscover,
+                                            onLongClickHeader = { sectionMenuTarget = "rediscover" to "Rediscover" },
+                                        )
                                     }
                                 }
                                 sectionKey == "because_you_listen_to" -> {

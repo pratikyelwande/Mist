@@ -17,6 +17,7 @@ sealed class Screen(val route: String) {
 
     // Pushed screens, slide-in from the right (matches PAGE_TRANSITIONS in nav.js)
     data object Discover : Screen("discover")
+    data object Rediscover : Screen("rediscover")
     data object Genres : Screen("genres")
     data object ListeningStats : Screen("listening_stats")
     data object Wrapped : Screen("wrapped")
