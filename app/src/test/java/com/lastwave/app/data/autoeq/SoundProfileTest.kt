@@ -61,6 +61,18 @@ class SoundProfileTest {
         }
     }
 
+    @Test fun importedMeasurementMustReferenceTheNamedFolderInsideResults() {
+        fun parsed(path: String): SoundProfile? {
+            val entry = AutoEqEntry("Buds 2", "Lab", encodedPath = path)
+            return ProfileExchange.parse(ProfileExchange.export(profile.copy(
+                correction = profile.correction.copy(entry = entry),
+            )), 48000.0)
+        }
+        assertThat(parsed("Lab/in-ear/Buds%202")).isNotNull()
+        assertThat(parsed("Lab/in-ear/Buds%203")).isNull()
+        assertThat(parsed("Lab/%2e%2e/Buds%202")).isNull()
+    }
+
     @Test fun combinedHeadroomIncludesGraphicBandsAndHighQPeaks() {
         val combined = profile.copy(graphicEnabled = true, graphic = EqualizerPresets.FLAT.copy(
             gainsDb = List(15) { if (it == 8) 6f else 0f },

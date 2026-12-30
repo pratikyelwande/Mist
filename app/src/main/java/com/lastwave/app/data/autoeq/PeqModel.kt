@@ -67,12 +67,13 @@ object PeqMath {
         if (!filter.enabled) return 0.0
         if (filter.type.hasGain && kotlin.math.abs(filter.gainDb) < 0.001) return 0.0
         if (filter.frequencyHz >= sampleRate * 0.49) return 0.0
-        val c = coefficients(filter, sampleRate)
         val w = 2.0 * PI * frequency.coerceIn(1.0, sampleRate * 0.49) / sampleRate
-        val cos1 = cos(w)
-        val sin1 = sin(w)
-        val cos2 = cos(2 * w)
-        val sin2 = sin(2 * w)
+        return magnitudeDb(coefficients(filter, sampleRate), cos(w), sin(w))
+    }
+
+    private fun magnitudeDb(c: DoubleArray, cos1: Double, sin1: Double): Double {
+        val cos2 = 2 * cos1 * cos1 - 1
+        val sin2 = 2 * sin1 * cos1
         val nr = c[0] + c[1] * cos1 + c[2] * cos2
         val ni = -c[1] * sin1 - c[2] * sin2
         val dr = 1.0 + c[3] * cos1 + c[4] * cos2
@@ -97,13 +98,18 @@ object PeqMath {
 
     /** Include band centres and the ends of the spectrum missed by the display grid. */
     fun safePreamp(filters: List<PeqFilter>, rate: Double): Double {
-        if (filters.isEmpty()) return 0.0
+        val active = filters.filter { it.enabled && it.frequencyHz < rate * 0.49 }
+        if (active.isEmpty()) return 0.0
+        val stages = active.map { coefficients(it, rate) }
         var peak = 0.0
         fun sample(hz: Double) {
-            peak = max(peak, filtersDb(filters, hz, rate))
+            val w = 2 * PI * hz / rate
+            val x = cos(w)
+            val y = sin(w)
+            peak = max(peak, stages.sumOf { magnitudeDb(it, x, y) })
         }
-        filters.forEach { sample(it.frequencyHz) }
-        val ratio = (rate * 0.49).pow(1.0 / 2048)
+        active.forEach { sample(it.frequencyHz) }
+        val ratio = (rate * 0.5).pow(1.0 / 2048)
         var f = 1.0
         repeat(2049) {
             sample(f)

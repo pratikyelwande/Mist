@@ -68,9 +68,7 @@ data class SoundProfile(
             correction.settings.valid(rate) && correction.base?.valid(PeqMath.DEFAULT_SAMPLE_RATE) != false &&
             (entry == null || (entry.name.isNotBlank() && entry.name.length <= 256 &&
                 entry.source.length <= 128 && (entry.rig?.length ?: 0) <= 128 &&
-                entry.encodedPath.length <= 1024 && entry.folderName == entry.name &&
-                entry.encodedPath.split('/').all { it.isNotBlank() && it != ".." } &&
-                entry.encodedPath.none { it in "?#\\" }))
+                entry.validPath()))
     }
 
     companion object {
@@ -99,6 +97,7 @@ data class ProfileLibrary(
     }
 
     fun assign(id: String, device: OutputDevice?): ProfileLibrary {
+        if (profiles.none { it.id == id }) return this
         val map = deviceDefaults.filterValues { it != id }.toMutableMap()
         if (device != null) map[device.key] = id
         return copy(
