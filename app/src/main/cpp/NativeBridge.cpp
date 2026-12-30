@@ -210,27 +210,6 @@ Java_com_lastwave_app_playback_NativeAudioEngine_nativeIsBitPerfect(
     return (engine != nullptr && engine->isBitPerfect()) ? JNI_TRUE : JNI_FALSE;
 }
 
-
-
-extern "C" JNIEXPORT void JNICALL
-Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetEqualizer(
-    JNIEnv* env,
-    jobject,
-    jlong handle,
-    jboolean enabled,
-    jfloatArray gainsDb) {
-    auto* engine = fromHandle(handle);
-    if (engine == nullptr || gainsDb == nullptr ||
-        env->GetArrayLength(gainsDb) !=
-            static_cast<jsize>(lastwave::audio::DspProcessor::kEqualizerBandCount)) {
-        return;
-    }
-    std::array<float, lastwave::audio::DspProcessor::kEqualizerBandCount> gains{};
-    env->GetFloatArrayRegion(gainsDb, 0, static_cast<jsize>(gains.size()), gains.data());
-    if (env->ExceptionCheck()) return;
-    engine->setEqualizer(enabled == JNI_TRUE, gains.data(), gains.size());
-}
-
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_lastwave_app_playback_NativeAudioEngine_nativeConfigureMediaProcessor(
     JNIEnv*,

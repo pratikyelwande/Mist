@@ -29,24 +29,11 @@ namespace lastwave::audio {
 namespace {
 
 constexpr double kPi = 3.1415926535897932384626433832795;
-constexpr std::array<double, DspProcessor::kEqualizerBandCount> kEqFrequenciesHz{
-    25.0, 40.0, 63.0, 100.0, 160.0,
-    250.0, 400.0, 630.0, 1000.0, 1600.0,
-    2500.0, 4000.0, 6300.0, 10000.0, 16000.0,
-};
-// Updating 15 biquads every 32 samples was needlessly expensive while a
-// preset was smoothing. 128 samples is still below perceptual control
-// latency, while headroom analysis can run much less frequently because the
-// sample limiter covers the short transition between analyses.
-constexpr std::int32_t kEqCoefficientIntervalFrames = 128;
-constexpr std::int32_t kEqHeadroomIntervalFrames = 1024;
-// Optimal Q = sqrt(2) eliminates resonant ripple between 2/3-octave ISO bands for studio-grade smoothness.
-constexpr double kEqQ = 1.4142135623730951;
+constexpr std::int32_t kTrimIntervalFrames = 128;
 // -0.5 dBFS ceiling protects against true-peak clipping while maintaining high dynamic impact.
 constexpr float kOutputCeiling = 0.944060876F;
 // -1.5 dBFS soft-knee threshold: perfectly linear below this.
 constexpr float kSoftKneeThreshold = 0.841395141F;
-constexpr float kEqualizerPreLimiterBoostDb = 1.0F;
 constexpr float kClarityMakeupGain = 1.04F;
 constexpr float kClarityStereoWidth = 1.22F;
 constexpr float kAirExciterAmount = 0.18F;
@@ -105,7 +92,6 @@ std::vector<DspProcessor*>& clarityRegistry() {
 }  // namespace
 
 DspProcessor::DspProcessor() noexcept {
-    for (auto& gain : targetEqGainsDb_) gain.store(0.0F, std::memory_order_relaxed);
     for (auto& trim : targetClarityTrimsDb_) trim.store(0.0F, std::memory_order_relaxed);
     std::lock_guard<std::mutex> registryLock(clarityRegistryMutex());
     clarityRegistry().push_back(this);
@@ -163,8 +149,8 @@ void DspProcessor::configure(double sampleRate) noexcept {
     airExciterFilter_ = Biquad::highPass(sampleRate_, 6000.0, 0.7071067811865476);
     crossfeed_.configure(sampleRate_, 700.0, 4.5);
     rampPerFrame_ = static_cast<float>(1.0 / (sampleRate_ * 0.050));
-    equalizerGainSmoothing_ = static_cast<float>(1.0 - std::exp(
-        -static_cast<double>(kEqCoefficientIntervalFrames) / (sampleRate_ * 0.010)));
+    trimSmoothing_ = static_cast<float>(1.0 - std::exp(
+        -static_cast<double>(kTrimIntervalFrames) / (sampleRate_ * 0.010)));
     limiterRelease_ = static_cast<float>(
         1.0 - std::exp(-1.0 / (sampleRate_ * 0.150)));
     dcBlockerR_ = static_cast<float>(
@@ -173,46 +159,7 @@ void DspProcessor::configure(double sampleRate) noexcept {
         1,
         static_cast<std::int32_t>(std::llround(sampleRate_ * 0.002)));
     currentWet_ = targetEnabled_.load(std::memory_order_acquire) ? 1.0F : 0.0F;
-    const bool equalizerEnabled = targetEqualizerEnabled_.load(std::memory_order_acquire);
-    activeEqualizerBands_ = 0;
-    for (std::size_t band = 0; band < kEqualizerBandCount; ++band) {
-        const bool bandFitsOutputRate = kEqFrequenciesHz[band] < sampleRate_ * 0.45;
-        currentEqGainsDb_[band] = equalizerEnabled && bandFitsOutputRate
-            ? targetEqGainsDb_[band].load(std::memory_order_acquire)
-            : 0.0F;
-        if (std::abs(currentEqGainsDb_[band]) >= 0.0005F) {
-            equalizerBands_[band] = Biquad::peaking(
-                sampleRate_, kEqFrequenciesHz[band], kEqQ, currentEqGainsDb_[band]);
-            activeEqualizerBands_ |= static_cast<std::uint16_t>(1U << band);
-        } else {
-            equalizerBands_[band] = Biquad{};
-        }
-    }
-    equalizerMaximumBoostDb_ = 0.0F;
-    if (activeEqualizerBands_ != 0U) {
-        for (std::size_t point = 0; point < kEqualizerBandCount * 2U - 1U; ++point) {
-            const double frequency = point % 2U == 0U
-                ? kEqFrequenciesHz[point / 2U]
-                : std::sqrt(kEqFrequenciesHz[point / 2U] * kEqFrequenciesHz[point / 2U + 1U]);
-            double magnitude = 1.0;
-            for (const auto& band : equalizerBands_) {
-                magnitude *= band.magnitude(sampleRate_, frequency);
-            }
-            equalizerMaximumBoostDb_ = std::max(
-                equalizerMaximumBoostDb_,
-                static_cast<float>(20.0 * std::log10(std::max(magnitude, 1.0e-12))));
-        }
-    }
-    // Only explicit EQ boost reserves static headroom. Clarity and peak
-    // protection use the linked limiter instead; permanently subtracting
-    // 2-3 dB here was the main reason bypass sounded better.
-    currentPreampDb_ = activeEqualizerBands_ != 0U
-        ? -std::max(0.0F, equalizerMaximumBoostDb_ - kEqualizerPreLimiterBoostDb)
-        : 0.0F;
-    currentPreampGain_ = std::pow(10.0F, currentPreampDb_ / 20.0F);
-    equalizerUpdateCountdown_ = 0;
-    equalizerHeadroomCountdown_ = 0;
-    appliedEqualizerRevision_ = targetEqualizerRevision_.load(std::memory_order_acquire);
+    trimUpdateCountdown_ = 0;
     limiterGain_ = 1.0F;
     clarityChainActive_ = currentWet_ > 0.0F;
     parametricEq_.configure(sampleRate_, 2);
@@ -229,7 +176,6 @@ void DspProcessor::reset() noexcept {
     monoBassFilter_.clear();
     airExciterFilter_.clear();
     crossfeed_.clear();
-    for (auto& band : equalizerBands_) band.clear();
     parametricEq_.reset();
     limiterGain_ = 1.0F;
     microFadePosition_ = 0;
@@ -247,22 +193,6 @@ void DspProcessor::setBitPerfect(bool enabled) noexcept {
 
 void DspProcessor::setPeakProtectionEnabled(bool enabled) noexcept {
     peakProtectionEnabled_.store(enabled, std::memory_order_release);
-}
-
-void DspProcessor::setEqualizer(
-    bool enabled,
-    const float* gainsDb,
-    std::size_t gainCount) noexcept {
-    if (gainsDb != nullptr && gainCount == kEqualizerBandCount) {
-        for (std::size_t band = 0; band < kEqualizerBandCount; ++band) {
-            const float safeGain = std::isfinite(gainsDb[band]) ? gainsDb[band] : 0.0F;
-            targetEqGainsDb_[band].store(
-                std::clamp(safeGain, -12.0F, 12.0F),
-                std::memory_order_release);
-        }
-    }
-    targetEqualizerEnabled_.store(enabled, std::memory_order_release);
-    targetEqualizerRevision_.fetch_add(1, std::memory_order_release);
 }
 
 void DspProcessor::setClarityWet(float wet) noexcept {
@@ -372,20 +302,8 @@ void DspProcessor::process(
     std::int32_t frameCount,
     std::int32_t channelCount) noexcept {
     if (samples == nullptr || frameCount <= 0 || (channelCount != 1 && channelCount != 2)) return;
-    const bool parametricApplied = parametricEq_.process(samples, frameCount, channelCount);
-    const auto clampParametricOutput = [&]() noexcept {
-        if (!parametricApplied) return;
-        const std::size_t count = static_cast<std::size_t>(frameCount) *
-            static_cast<std::size_t>(channelCount);
-        for (std::size_t i = 0; i < count; ++i) {
-            const float value = samples[i];
-            samples[i] = std::isfinite(value) ? std::clamp(value, -1.0F, 1.0F) : 0.0F;
-        }
-    };
-    if (bitPerfectEnabled_.load(std::memory_order_acquire)) {
-        clampParametricOutput();
-        return;
-    }
+    if (bitPerfectEnabled_.load(std::memory_order_acquire)) return;
+    const bool profileActive = parametricEq_.process(samples, frameCount, channelCount);
     // Atmos-aware bypass forces the clarity chain off independent of the
     // on/off toggle, keeping multichannel/spatial content untouched while
     // preserving the toggle state for stereo afterwards.
@@ -394,46 +312,11 @@ void DspProcessor::process(
         ? 1.0F
         : 0.0F;
     const bool peakProtectionEnabled = peakProtectionEnabled_.load(std::memory_order_acquire);
-    const auto equalizerRevision = targetEqualizerRevision_.load(std::memory_order_acquire);
-    if (equalizerRevision != appliedEqualizerRevision_) {
-        appliedEqualizerRevision_ = equalizerRevision;
-        equalizerUpdateCountdown_ = 0;
-        equalizerHeadroomCountdown_ = 0;
-    }
     if (target > 0.0F) clarityChainActive_ = true;
-
-    bool targetEqualizerHasGain = false;
-    if (targetEqualizerEnabled_.load(std::memory_order_acquire)) {
-        for (std::size_t band = 0; band < kEqualizerBandCount; ++band) {
-            if (kEqFrequenciesHz[band] < sampleRate_ * 0.45 &&
-                std::abs(targetEqGainsDb_[band].load(std::memory_order_acquire)) >= 0.0005F) {
-                targetEqualizerHasGain = true;
-                break;
-            }
-        }
-    }
-    const bool enhancementTargeted = target > 0.0F ||
-        targetEqualizerHasGain;
-    const bool enhancementStateActive = currentWet_ > 0.0F ||
-        activeEqualizerBands_ != 0U ||
-        std::abs(currentPreampGain_ - 1.0F) >= 0.00001F ||
+    const bool active = profileActive || target > 0.0F || currentWet_ > 0.0F ||
         std::abs(limiterGain_ - 1.0F) >= 0.00001F;
-    // Peak protection is needed while an enhancement is active or releasing,
-    // not on untouched program material. This restores a sample-transparent
-    // bypass instead of permanently lowering ordinary 0 dBFS masters to -1 dB.
-    const bool protectionRequired = peakProtectionEnabled &&
-        (enhancementTargeted || enhancementStateActive);
-    const bool controlsBypassed = !enhancementTargeted && !protectionRequired;
-    const bool stateBypassed = currentWet_ == 0.0F &&
-        activeEqualizerBands_ == 0U &&
-        std::abs(currentPreampGain_ - 1.0F) < 0.00001F &&
-        std::abs(limiterGain_ - 1.0F) < 0.00001F;
-    // With every enhancement disabled, decoded PCM stays transparent. This
-    // avoids the old unconditional -1 dB attenuation and limiter/clamp pass.
-    if (controlsBypassed && stateBypassed) {
-        clampParametricOutput();
-        return;
-    }
+    if (!active) return;
+    const bool protectionRequired = peakProtectionEnabled;
 
     // Once per block: an acquire load per frame is a barrier on ARM.
     const float targetClarityMix = targetClarityWet_.load(std::memory_order_acquire);
@@ -452,90 +335,12 @@ void DspProcessor::process(
             currentClarityWet_ = std::max(targetClarityMix, currentClarityWet_ - rampPerFrame_);
         }
 
-        if (equalizerUpdateCountdown_-- <= 0) {
-            const bool eqEnabled = targetEqualizerEnabled_.load(std::memory_order_acquire);
-            bool coefficientsChanged = false;
-            std::uint16_t nextActiveBands = 0;
-            if (eqEnabled || activeEqualizerBands_ != 0U) {
-                for (std::size_t band = 0; band < kEqualizerBandCount; ++band) {
-                    const bool bandFitsOutputRate = kEqFrequenciesHz[band] < sampleRate_ * 0.45;
-                    const float targetGain = eqEnabled && bandFitsOutputRate
-                        ? targetEqGainsDb_[band].load(std::memory_order_acquire)
-                        : 0.0F;
-                    const float previousGain = currentEqGainsDb_[band];
-                    currentEqGainsDb_[band] +=
-                        (targetGain - currentEqGainsDb_[band]) * equalizerGainSmoothing_;
-                    if (std::abs(targetGain - currentEqGainsDb_[band]) < 0.0005F) {
-                        currentEqGainsDb_[band] = targetGain;
-                    }
-                    const bool bandChanged =
-                        std::abs(previousGain - currentEqGainsDb_[band]) > 0.000001F;
-                    coefficientsChanged = coefficientsChanged || bandChanged;
-                    if (bandChanged) {
-                        equalizerBands_[band].setPeaking(
-                            sampleRate_, kEqFrequenciesHz[band], kEqQ, currentEqGainsDb_[band]);
-                    }
-                    if (std::abs(currentEqGainsDb_[band]) >= 0.0005F ||
-                        std::abs(targetGain) >= 0.0005F) {
-                        nextActiveBands |= static_cast<std::uint16_t>(1U << band);
-                    }
-                }
-            }
-            const auto deactivatedBands = static_cast<std::uint16_t>(
-                activeEqualizerBands_ & static_cast<std::uint16_t>(~nextActiveBands));
-            for (std::size_t band = 0; band < kEqualizerBandCount; ++band) {
-                if ((deactivatedBands & static_cast<std::uint16_t>(1U << band)) != 0U) {
-                    equalizerBands_[band].clear();
-                }
-            }
-            activeEqualizerBands_ = nextActiveBands;
-            if (activeEqualizerBands_ == 0U) {
-                equalizerMaximumBoostDb_ = 0.0F;
-                equalizerHeadroomCountdown_ = 0;
-            } else if (coefficientsChanged && equalizerHeadroomCountdown_ <= 0) {
-                equalizerMaximumBoostDb_ = 0.0F;
-                for (std::size_t point = 0; point < kEqualizerBandCount * 2U - 1U; ++point) {
-                    const double frequency = point % 2U == 0U
-                        ? kEqFrequenciesHz[point / 2U]
-                        : std::sqrt(
-                            kEqFrequenciesHz[point / 2U] *
-                            kEqFrequenciesHz[point / 2U + 1U]);
-                    double magnitude = 1.0;
-                    for (const auto& band : equalizerBands_) {
-                        magnitude *= band.magnitude(sampleRate_, frequency);
-                    }
-                    equalizerMaximumBoostDb_ = std::max(
-                        equalizerMaximumBoostDb_,
-                        static_cast<float>(20.0 * std::log10(std::max(magnitude, 1.0e-12))));
-                }
-                equalizerHeadroomCountdown_ = kEqHeadroomIntervalFrames;
-            } else {
-                equalizerHeadroomCountdown_ -= kEqCoefficientIntervalFrames;
-            }
-            const float targetPreampDb = activeEqualizerBands_ != 0U
-                ? -std::max(
-                    0.0F,
-                    equalizerMaximumBoostDb_ - kEqualizerPreLimiterBoostDb)
-                : 0.0F;
-            const float preampDelta = targetPreampDb - currentPreampDb_;
-            // pow() is relatively expensive on 32-bit ARM. Once the smooth
-            // transition has converged, retain the exact gain instead of
-            // recomputing the same value hundreds of times per second.
-            if (preampDelta != 0.0F) {
-                currentPreampDb_ = std::abs(preampDelta) < 0.00001F
-                    ? targetPreampDb
-                    : currentPreampDb_ + preampDelta * equalizerGainSmoothing_;
-                currentPreampGain_ = std::pow(10.0F, currentPreampDb_ / 20.0F);
-            }
-            // Per-stage clarity trims ease with the same refresh interval
-            // and smoothing factor as the equalizer, so trim and preset
-            // moves crossfade instead of clicking. Neutral trims never
-            // trigger a rebuild, leaving every coefficient untouched.
+        if (trimUpdateCountdown_-- <= 0) {
             for (std::size_t stage = 0; stage < kClarityTrimCount; ++stage) {
                 const float trimTarget =
                     targetClarityTrimsDb_[stage].load(std::memory_order_acquire);
                 float& trimCurrent = currentClarityTrimsDb_[stage];
-                trimCurrent += (trimTarget - trimCurrent) * equalizerGainSmoothing_;
+                trimCurrent += (trimTarget - trimCurrent) * trimSmoothing_;
                 if (std::abs(trimTarget - trimCurrent) < 0.0005F) {
                     trimCurrent = trimTarget;
                 }
@@ -544,7 +349,7 @@ void DspProcessor::process(
                     applyClarityTrim(stage, trimCurrent);
                 }
             }
-            equalizerUpdateCountdown_ = kEqCoefficientIntervalFrames - 1;
+            trimUpdateCountdown_ = kTrimIntervalFrames - 1;
         }
 
         const std::size_t offset = static_cast<std::size_t>(frame) *
@@ -556,34 +361,18 @@ void DspProcessor::process(
             dcInputLeft - dcXPrev_[0] + dcBlockerR_ * dcYPrev_[0];
         dcXPrev_[0] = dcInputLeft;
         dcYPrev_[0] = dcOutputLeft;
-        float equalizedLeft = static_cast<float>(dcOutputLeft) * currentPreampGain_;
-        float equalizedRight;
+        float dryLeft = static_cast<float>(dcOutputLeft);
+        float dryRight;
         if (channelCount == 2) {
             const double dcInputRight = samples[offset + 1U];
             const double dcOutputRight =
                 dcInputRight - dcXPrev_[1] + dcBlockerR_ * dcYPrev_[1];
             dcXPrev_[1] = dcInputRight;
             dcYPrev_[1] = dcOutputRight;
-            equalizedRight = static_cast<float>(dcOutputRight) * currentPreampGain_;
+            dryRight = static_cast<float>(dcOutputRight);
         } else {
-            equalizedRight = equalizedLeft;
+            dryRight = dryLeft;
         }
-        if (activeEqualizerBands_ != 0U) {
-            for (std::size_t band = 0; band < kEqualizerBandCount; ++band) {
-                if ((activeEqualizerBands_ & static_cast<std::uint16_t>(1U << band)) == 0U) {
-                    continue;
-                }
-                equalizedLeft = equalizerBands_[band].tick(equalizedLeft, 0);
-                if (channelCount == 2) {
-                    equalizedRight = equalizerBands_[band].tick(equalizedRight, 1);
-                }
-            }
-            if (channelCount == 1) equalizedRight = equalizedLeft;
-        }
-
-        const float dryLeft = equalizedLeft;
-        const float dryRight = equalizedRight;
-
         float outputLeft = dryLeft;
         float outputRight = dryRight;
         if (clarityChainActive_) {
@@ -688,7 +477,6 @@ void DspProcessor::process(
         samples[offset] = outputLeft;
         if (channelCount == 2) samples[offset + 1U] = outputRight;
     }
-    for (auto& band : equalizerBands_) band.settle();
     for (Biquad* filter : {&subBassHighPass_, &bassFoundation_, &lowMidSeparation_, &boxinessControl_,
              &presenceDetail_, &airDetail_, &monoBassFilter_, &airExciterFilter_}) {
         filter->settle();
@@ -797,23 +585,6 @@ void DspProcessor::Biquad::setHighShelf(
     b2 = coefficients.b2;
     a1 = coefficients.a1;
     a2 = coefficients.a2;
-}
-
-double DspProcessor::Biquad::magnitude(double sampleRate, double frequency) const noexcept {
-    const double omega = 2.0 * kPi * safeFrequency(sampleRate, frequency) / sampleRate;
-    const double cosine = std::cos(omega);
-    const double sine = std::sin(omega);
-    const double cosine2 = std::cos(2.0 * omega);
-    const double sine2 = std::sin(2.0 * omega);
-    const double numeratorReal = b0 + b1 * cosine + b2 * cosine2;
-    const double numeratorImaginary = -b1 * sine - b2 * sine2;
-    const double denominatorReal = 1.0 + a1 * cosine + a2 * cosine2;
-    const double denominatorImaginary = -a1 * sine - a2 * sine2;
-    const double numeratorPower = numeratorReal * numeratorReal +
-        numeratorImaginary * numeratorImaginary;
-    const double denominatorPower = denominatorReal * denominatorReal +
-        denominatorImaginary * denominatorImaginary;
-    return std::sqrt(numeratorPower / std::max(denominatorPower, 1.0e-24));
 }
 
 void DspProcessor::Crossfeed::configure(

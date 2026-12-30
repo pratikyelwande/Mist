@@ -11852,7 +11852,6 @@ SPLcom/lastwave/app/playback/NativeAudioEngine;->isBitPerfectActive()Z
 SPLcom/lastwave/app/playback/NativeAudioEngine;->setBitPerfect(Z)V
 SPLcom/lastwave/app/playback/NativeAudioEngine;->setClarityAtmosBypass(Z)V
 SPLcom/lastwave/app/playback/NativeAudioEngine;->setClarityPreset(Lcom/lastwave/app/playback/ClarityPreset;)V
-SPLcom/lastwave/app/playback/NativeAudioEngine;->setEqualizer(Z[F)V
 SPLcom/lastwave/app/playback/NativeAudioEngine;->setStudioMasterClarity(Z)V
 SPLcom/lastwave/app/playback/PathCheck;-><clinit>()V
 SPLcom/lastwave/app/playback/PathCheck;-><init>(IILjava/util/List;Z)V
