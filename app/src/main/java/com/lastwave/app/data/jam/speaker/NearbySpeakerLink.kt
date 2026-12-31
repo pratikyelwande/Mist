@@ -24,15 +24,20 @@ internal fun speakerPermissions(nearby: Boolean) = buildList {
 }.toTypedArray()
 
 internal class NearbySpeakerLink(
-    context: Context, scope: CoroutineScope, room: SpeakerRoom, name: String, failure: (String) -> Unit,
-) : SpeakerLink(scope, room, name, failure) {
+    context: Context,
+    scope: CoroutineScope,
+    room: SpeakerRoom,
+    name: String,
+    failure: (String) -> Unit,
+    sink: SpeakerLinkSink? = null,
+) : SpeakerLink(scope, room, name, failure, sink) {
     private val client = Nearby.getConnectionsClient(context)
     private val service = "${context.packageName}.mist.speaker.v1"
     private val connecting = mutableSetOf<String>()
     private var endpoint: String? = null
 
     private val discovery = object : EndpointDiscoveryCallback() {
-        override fun onEndpointFound(id: String, info: DiscoveredEndpointInfo) = found(id, info.endpointName)
+        override fun onEndpointFound(id: String, info: DiscoveredEndpointInfo) = found(id, "${info.endpointName} · Nearby")
         override fun onEndpointLost(id: String) = found(id, null)
     }
 
@@ -83,9 +88,13 @@ internal class NearbySpeakerLink(
     override fun connect(id: String) {
         if (endpoint != null) return
         endpoint = id
-        view.update { it.copy(connecting = true) }
+        setConnecting(true)
         client.stopDiscovery()
-        client.requestConnection(name, id, lifecycle).addOnFailureListener { lost(id) }
+        client.requestConnection(name, id, lifecycle).addOnFailureListener {
+            endpoint = null
+            setConnecting(false)
+            lost(id)
+        }
     }
 
     override fun confirm(id: String, accept: Boolean) {

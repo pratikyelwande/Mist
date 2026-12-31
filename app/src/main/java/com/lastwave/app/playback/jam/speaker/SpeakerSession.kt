@@ -89,8 +89,7 @@ internal class SpeakerSession @Inject constructor(
         music.updateSignalPath()
         val name = display.trim().ifBlank { Build.MODEL }.take(24)
         room = SpeakerRoom(host, name, this, SystemClock::elapsedRealtime, online)
-        link = if (nearby) NearbySpeakerLink(context, scope, room, name, ::fail)
-            else WifiSpeakerLink(context, scope, room, name, ::fail)
+        link = HybridSpeakerLink(context, scope, room, name, ::fail, enableNearby = nearby)
         originalStreamVolume = runCatching { audio.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrNull()
         room.setVolume(currentStreamFraction(), applyLocally = false)
         if (host) {

@@ -172,13 +172,17 @@ class SpeakerRoomTest {
         assertNull(correction(120))
     }
 
-    @Test fun guestsRejectRemotePathsAndMismatchedModes() {
+    @Test fun guestsRejectRemotePathsAndAutoAdoptHostModeThenRejectMidSessionSwitch() {
         val guest = guest("Cleo", 400)
         assertThrows(IllegalArgumentException::class.java) {
             guest.room.receive(HOST, Signal.Queue(listOf(Recording("song", "", "file:///data/test", 1)), false, false))
         }
+        // Guest started offline (online = false) and automatically adopts host's Online queue!
+        guest.room.receive(HOST, Signal.Queue(listOf(Recording("song", "", "abc12345678")), online = true, waiting = false, revision = 1))
+        assertTrue(guest.room.online)
+        // A later mode switch mid-session is still rejected.
         assertThrows(IllegalArgumentException::class.java) {
-            guest.room.receive(HOST, Signal.Queue(listOf(Recording("song", "", "abc12345678")), true, false))
+            guest.room.receive(HOST, Signal.Queue(listOf(Recording("song", "", "1".repeat(64), 10)), online = false, waiting = false, revision = 2))
         }
     }
 
