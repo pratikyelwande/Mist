@@ -11,9 +11,9 @@ Mist is an independent Android project maintained by [Pratik Yelwande](https://g
 
 **Status:** In development. Android source is available. See [Mist Releases](https://github.com/pratikyelwande/Mist/releases) for any published builds. Roadmap items aren’t release promises.
 
-## Sound Profiles
+## Audio Studio (Sound Profiles)
 
-Open **Settings → Audio → Sound Profiles** to save different tunings for each output. Choose an exact AutoEQ measurement or tune by ear, set a default for each device and adjust normalization and an app volume limit. [Sound Profiles](docs/sound-profiles.md) explains automatic switching, offline use, sharing and processing limits.
+Open **Settings → Audio → Audio Studio** to save different tunings for each output (IEMs, wireless earbuds, headphones, USB DACs, car audio and speakers). Choose an exact AutoEQ measurement or tune in Simple (Balanced, Deep Bass, Vocal, Warm, Bright, Acoustic, Custom + bass/midrange/treble) or Advanced (15-band graphic + up to 20-band parametric EQ) mode, set a default per device, and adjust normalization and an app volume limit. [Sound Profiles](docs/sound-profiles.md) explains automatic switching, offline use, sharing and processing limits.
 
 ## Roadmap
 

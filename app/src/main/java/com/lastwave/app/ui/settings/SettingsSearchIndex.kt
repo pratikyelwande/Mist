@@ -526,9 +526,9 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "audio.sound_profiles",
-                    title = "Sound Profiles",
-                    subtitle = "Device tuning, AutoEQ and volume limits",
-                    keywords = listOf("equalizer", "auto eq", "headphones", "peq", "IEM", "bass", "treble"),
+                    title = "Audio Studio",
+                    subtitle = "Device-aware sound profiles, AutoEQ and volume limits",
+                    keywords = listOf("sound profiles", "studio", "equalizer", "auto eq", "headphones", "airpods", "dac", "car", "peq", "IEM", "bass", "midrange", "treble"),
                     icon = Icons.Rounded.VolumeUp,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },

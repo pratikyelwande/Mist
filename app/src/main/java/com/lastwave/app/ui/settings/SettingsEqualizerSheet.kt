@@ -319,7 +319,7 @@ internal fun EqualizerSheet(
             }
             ConnectedButtonGroup(
                 items = listOf(ConnectedButtonItem("Equalizer", Icons.Rounded.GraphicEq),
-                    ConnectedButtonItem("Sound Profiles", Icons.Rounded.Headphones)),
+                    ConnectedButtonItem("Audio Studio", Icons.Rounded.Headphones)),
                 selectedIndex = 0,
                 onSelect = { if (it == 1) onOpenAutoEq() },
             )

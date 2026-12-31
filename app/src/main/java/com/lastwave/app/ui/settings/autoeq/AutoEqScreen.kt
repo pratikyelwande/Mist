@@ -3,11 +3,15 @@
 package com.lastwave.app.ui.settings.autoeq
 
 import android.content.Intent
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +62,10 @@ import com.lastwave.app.data.autoeq.ProfileExchange
 import com.lastwave.app.data.autoeq.SoundProfile
 import com.lastwave.app.data.autoeq.Studio
 import com.lastwave.app.data.autoeq.Tone
+import com.lastwave.app.data.autoeq.TonePreset
 import com.lastwave.app.playback.LoudnessMode
+import com.lastwave.app.ui.common.ExpressiveMotion
+import com.lastwave.app.ui.common.expressivePressScale
 import com.lastwave.app.ui.settings.EqualizerDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -202,7 +209,7 @@ fun AutoEqScreen(
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_close))
                 }
-                Text("Sound Profiles", style = MaterialTheme.typography.headlineMedium,
+                Text("Audio Studio", style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 IconButton(onClick = { importOpen = true }) {
                     Icon(Icons.Rounded.FileDownload, stringResource(R.string.autoeq_import))
@@ -390,12 +397,13 @@ private fun OutputCard(studio: Studio, warning: String?, vm: AutoEqViewModel) {
                 else -> device.label
             }, style = MaterialTheme.typography.labelLarge)
             Text(studio.profile.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            val type = when (device?.type) {
-                "bt" -> "Bluetooth"
-                "usb" -> "USB DAC"
-                "speaker" -> "Speaker"
-                "wired" -> "Wired"
-                "cast" -> "Cast"
+            val type = when {
+                route.isCarMode && device?.type in setOf("bt", "wired", "usb") -> "Car audio"
+                device?.type == "bt" -> "Bluetooth"
+                device?.type == "usb" -> "USB DAC"
+                device?.type == "speaker" -> "Speaker"
+                device?.type == "wired" -> "Wired"
+                device?.type == "cast" -> "Cast"
                 else -> "Other"
             }
             Text(listOfNotNull(type, if (studio.manual) "Manual" else null, studio.profile.correction.entry?.name).joinToString(" · "))
@@ -489,9 +497,18 @@ private fun SavedProfile(
         }
     }
     val color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-    Surface(onClick = { vm.use(saved.id) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+    val reduceMotion = rememberAudioReduceMotion()
+    val interaction = remember { MutableInteractionSource() }
+    Surface(
+        onClick = { vm.use(saved.id) },
+        interactionSource = interaction,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .then(if (reduceMotion) Modifier else Modifier.expressivePressScale(interaction, 0.98f)),
         color = if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(20.dp)) {
+        shape = RoundedCornerShape(20.dp),
+    ) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -533,20 +550,45 @@ private fun SavedProfile(
 }
 
 @Composable
+private fun rememberAudioReduceMotion(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        }.getOrDefault(false)
+    }
+}
+
+@Composable
 private fun SimpleControls(profile: SoundProfile, vm: AutoEqViewModel) {
+    val activePreset = profile.tone.matchingPreset()
     SectionCard {
         Text("Tone", style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf("Neutral" to Tone(), "Bass" to Tone(bass = 4.0), "Warm" to Tone(2.0, -2.0),
-                "Vocal" to Tone(vocal = 3.0), "Bright" to Tone(treble = 3.0)).forEach { (label, tone) ->
-                FilterChip(selected = profile.tone == tone, onClick = { vm.edit { it.copy(tone = tone) } },
-                    label = { Text(label) }, modifier = Modifier.heightIn(min = 48.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TonePreset.entries.forEach { preset ->
+                FilterChip(
+                    selected = activePreset == preset,
+                    onClick = { vm.edit { it.copy(tone = preset.tone) } },
+                    label = { Text(preset.label) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
+            if (activePreset == null) {
+                FilterChip(
+                    selected = true,
+                    onClick = {},
+                    label = { Text("Custom") },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
             }
         }
-        AdjustSlider("Bass", profile.tone.bass, -12.0..12.0, 0.5, { "$it dB" }) { value ->
+        AdjustSlider("Bass", profile.tone.bass, -12.0..12.0, 0.5, { "%+.1f dB".format(Locale.ROOT, it) }) { value ->
             vm.edit { it.copy(tone = it.tone.copy(bass = value)) }
         }
-        AdjustSlider("Treble", profile.tone.treble, -12.0..12.0, 0.5, { "$it dB" }) { value ->
+        AdjustSlider("Midrange", profile.tone.vocal, -12.0..12.0, 0.5, { "%+.1f dB".format(Locale.ROOT, it) }) { value ->
+            vm.edit { it.copy(tone = it.tone.copy(vocal = value)) }
+        }
+        AdjustSlider("Treble", profile.tone.treble, -12.0..12.0, 0.5, { "%+.1f dB".format(Locale.ROOT, it) }) { value ->
             vm.edit { it.copy(tone = it.tone.copy(treble = value)) }
         }
         Text("Loudness normalization", style = MaterialTheme.typography.titleSmall)
@@ -928,9 +970,35 @@ private fun ResponseChart(profile: SoundProfile, rate: Double, measurement: Auto
         }
     }
     val data = curves ?: return
-    val eqCurve = data.eq
+    val reduceMotion = rememberAudioReduceMotion()
+    var prevEq by remember { mutableStateOf(data.eq) }
+    var targetEq by remember { mutableStateOf(data.eq) }
+    val morph = remember { Animatable(1f) }
+    LaunchedEffect(data.eq, reduceMotion) {
+        if (data.eq != targetEq) {
+            prevEq = targetEq
+            targetEq = data.eq
+            if (reduceMotion) {
+                morph.snapTo(1f)
+            } else {
+                morph.snapTo(0f)
+                morph.animateTo(1f, ExpressiveMotion.effectsDefault())
+            }
+        }
+    }
     val series = data.series
-    Canvas(modifier = Modifier.fillMaxWidth().height(200.dp)) {
+    val eqSummary = remember(profile.name, targetEq) {
+        val lo = targetEq.minOrNull()?.let { "%.1f".format(Locale.ROOT, it) } ?: "0.0"
+        val hi = targetEq.maxOrNull()?.let { "%+.1f".format(Locale.ROOT, it) } ?: "+0.0"
+        "Frequency response curve for ${profile.name}, range $lo to $hi dB"
+    }
+    Canvas(modifier = Modifier.fillMaxWidth().height(200.dp).semantics { contentDescription = eqSummary }) {
+        val t = morph.value.coerceIn(0f, 1f)
+        val eqCurve = if (prevEq.size == targetEq.size && t < 1f) {
+            List(targetEq.size) { i -> prevEq[i] + (targetEq[i] - prevEq[i]) * t }
+        } else {
+            targetEq
+        }
         val values = buildList {
             addAll(eqCurve)
             series?.let { (raw, target, corrected) ->

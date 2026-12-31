@@ -87,4 +87,20 @@ class SoundProfileTest {
         assertThat(a.preampDb).isWithin(.0001).of(-6.0)
         assertThat(b.preampDb).isWithin(.0001).of(-6.0)
     }
+
+    @Test fun tonePresetsMatchAndMidrangeMapsTo1800HzFilter() {
+        for (preset in TonePreset.entries) {
+            assertThat(preset.tone.matchingPreset()).isEqualTo(preset)
+            assertThat(preset.tone.presetLabel()).isEqualTo(preset.label)
+        }
+        val custom = Tone(bass = 1.0, treble = -1.0, vocal = 2.0)
+        assertThat(custom.matchingPreset()).isNull()
+        assertThat(custom.presetLabel()).isEqualTo("Custom")
+
+        val filters = SoundProfile("t", "Vocal", tone = Tone(vocal = 3.5)).filters()
+        val mid = filters.single()
+        assertThat(mid.type).isEqualTo(PeqFilterType.PEAKING)
+        assertThat(mid.frequencyHz).isEqualTo(1800.0)
+        assertThat(mid.gainDb).isEqualTo(3.5)
+    }
 }

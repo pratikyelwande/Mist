@@ -357,6 +357,7 @@ internal fun AudioControlsSheet(
     val textContext = LocalContext.current
 
     val sound by player.autoEqController.applied.collectAsStateWithLifecycle()
+    val studio by player.autoEqController.studio.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = LocalHapticFeedback.current
     var isLocked by remember { mutableStateOf(true) }
@@ -683,10 +684,21 @@ internal fun AudioControlsSheet(
                 }
             }
 
+            val activeDeviceLabel = studio?.route?.output?.label
+            val activeProfileLabel = sound.profile?.name
+            if (activeDeviceLabel != null || activeProfileLabel != null) {
+                Text(
+                    text = listOfNotNull(activeDeviceLabel, activeProfileLabel).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             com.lastwave.app.ui.common.ConnectedButtonGroup(
                 items = listOf(
                     com.lastwave.app.ui.common.ConnectedButtonItem(textContext.getString(R.string.settings_equalizer), Icons.Rounded.GraphicEq),
-                    com.lastwave.app.ui.common.ConnectedButtonItem("Sound Profiles", Icons.Rounded.Headphones),
+                    com.lastwave.app.ui.common.ConnectedButtonItem("Audio Studio", Icons.Rounded.Headphones),
                 ),
                 selectedIndices = buildSet {
                     if (sound.profile?.graphicEnabled == true) add(0)

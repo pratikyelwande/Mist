@@ -78,7 +78,19 @@ data class SoundProfile(
 
 /** User tone controls are separate from the lab's measured correction. */
 @Serializable
-data class Tone(val bass: Double = 0.0, val treble: Double = 0.0, val vocal: Double = 0.0)
+data class Tone(val bass: Double = 0.0, val treble: Double = 0.0, val vocal: Double = 0.0) {
+    fun matchingPreset(): TonePreset? = TonePreset.entries.firstOrNull { it.tone == this }
+    fun presetLabel(): String = matchingPreset()?.label ?: "Custom"
+}
+
+enum class TonePreset(val label: String, val tone: Tone) {
+    BALANCED("Balanced", Tone()),
+    DEEP_BASS("Deep Bass", Tone(bass = 5.0, treble = 0.5, vocal = 0.0)),
+    VOCAL("Vocal", Tone(bass = -1.0, treble = 1.0, vocal = 3.5)),
+    WARM("Warm", Tone(bass = 2.5, treble = -2.0, vocal = 0.5)),
+    BRIGHT("Bright", Tone(bass = -0.5, treble = 3.5, vocal = 0.5)),
+    ACOUSTIC("Acoustic", Tone(bass = 1.5, treble = 2.0, vocal = 1.5)),
+}
 
 @Serializable
 data class ProfileLibrary(

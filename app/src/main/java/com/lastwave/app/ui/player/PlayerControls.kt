@@ -672,10 +672,13 @@ internal fun PlayerUtilityControls(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             val sound by player.autoEqController.applied.collectAsStateWithLifecycle()
+            val studio by player.autoEqController.studio.collectAsStateWithLifecycle()
             val profileName = sound.activeName
+            val deviceLabel = studio?.route?.output?.label
             val isCustomAudio = profileName != null || state.speed != 1f || state.pitch != 1f
             val audioDescription = when {
-                profileName != null -> "Sound profile · $profileName"
+                profileName != null && deviceLabel != null -> "Audio Studio · $deviceLabel · $profileName"
+                profileName != null -> "Audio Studio · $profileName"
                 isCustomAudio -> "Audio controls active"
                 else -> textContext.getString(R.string.player_audio_controls)
             }

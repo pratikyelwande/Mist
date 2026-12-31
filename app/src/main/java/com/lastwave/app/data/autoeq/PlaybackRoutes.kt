@@ -1,6 +1,8 @@
 package com.lastwave.app.data.autoeq
 
+import android.app.UiModeManager
 import android.content.Context
+import android.content.res.Configuration
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
@@ -29,6 +31,7 @@ data class PlaybackRoute(
     val ports: Set<Int> = emptySet(),
     val rate: Int? = null,
     val encoding: Int? = null,
+    val isCarMode: Boolean = false,
 ) {
     val identity get() = Triple(output?.key, ambiguous, ports)
     val dspRate get() = rate?.takeIf { it >= 8000 }?.toDouble() ?: PeqMath.DEFAULT_SAMPLE_RATE
@@ -80,6 +83,7 @@ class PlaybackRoutes(
     publish: (PlaybackRoute) -> Unit,
 ) {
     private val manager = context.getSystemService(AudioManager::class.java)
+    private val uiModeManager = context.getSystemService(UiModeManager::class.java)
     private val main = Handler(Looper.getMainLooper())
     private val media = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
@@ -126,13 +130,14 @@ class PlaybackRoutes(
     fun refresh() = refresh.request()
 
     private fun read(): PlaybackRoute = runCatching {
+        val carMode = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_CAR
         val connected = manager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS).orEmpty()
         val direct = internalOutput.session.value
         if (direct != null) {
             val ids = internalOutput.routedIds(direct)
             val routed = connected.filter { it.id in ids }
             return@runCatching resolveRoute(routed.map(::endpoint), emptyList(), connected.map(::endpoint))
-                .copy(rate = direct.deviceRateHz)
+                .copy(rate = direct.deviceRateHz, isCarMode = carMode)
         }
         val track = live?.track?.takeIf {
             it.state == AudioTrack.STATE_INITIALIZED && it.playState == AudioTrack.PLAYSTATE_PLAYING
@@ -147,7 +152,7 @@ class PlaybackRoutes(
         } else emptyList()
         resolveRoute(actual.map(::endpoint), expected.map(::endpoint), connected.map(::endpoint),
             idleRoute = last.takeIf { track == null })
-            .copy(rate = track?.sampleRate, encoding = track?.audioFormat)
+            .copy(rate = track?.sampleRate, encoding = track?.audioFormat, isCarMode = carMode)
     }.getOrDefault(PlaybackRoute())
 
     private fun endpoint(info: AudioDeviceInfo): Endpoint {
@@ -156,7 +161,9 @@ class PlaybackRoutes(
             AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET,
             AudioDeviceInfo.TYPE_BLE_SPEAKER, AudioDeviceInfo.TYPE_HEARING_AID -> "bt"
             AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_ACCESSORY -> "usb"
-            AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_LINE_ANALOG -> "wired"
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_LINE_ANALOG, AudioDeviceInfo.TYPE_LINE_DIGITAL,
+            AudioDeviceInfo.TYPE_AUX_LINE -> "wired"
             AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE -> "speaker"
             else -> "other"
         }
