@@ -13,7 +13,7 @@ Mist is an independent Android project maintained by [Pratik Yelwande](https://g
 
 ## Audio Studio (Sound Profiles)
 
-Open **Settings → Audio → Audio Studio** to save different tunings for each output (IEMs, AirPods, earbuds, headphones, USB DACs, car audio and speakers). Pick from **15 built-in offline AutoEQ quick profiles**, search 8,800+ models, or tune in Simple (Balanced, Deep Bass, Vocal, Warm, Bright, Acoustic, Custom + bass/midrange/treble) or Advanced (15-band graphic + up to 20-band parametric EQ) mode. [Sound Profiles](docs/sound-profiles.md) explains automatic switching, offline use, sharing and processing limits.
+Open **Settings → Audio → Audio Studio** to save different tunings for each output (IEMs, AirPods, earbuds, headphones, USB DACs, car audio and speakers). Pick from **17 built-in offline AutoEQ quick profiles**, search 8,800+ models, or tune in Simple (Balanced, Deep Bass, Vocal, Warm, Bright, Acoustic, Custom + bass/midrange/treble) or Advanced (15-band graphic + up to 20-band parametric EQ) mode. [Sound Profiles](docs/sound-profiles.md) explains automatic switching, offline use, sharing and processing limits.
 
 ## Roadmap
 

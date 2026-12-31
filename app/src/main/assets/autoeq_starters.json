@@ -151,6 +151,26 @@
         "encodedPath": "oratory1990/over-ear/Audio-Technica%20ATH-M50x"
       },
       "parametricEq": "Preamp: -3.1 dB\nFilter 1: ON LSC Fc 105 Hz Gain 0.6 dB Q 0.70\nFilter 2: ON PK Fc 156 Hz Gain -5.2 dB Q 0.73\nFilter 3: ON PK Fc 326 Hz Gain 5.3 dB Q 1.59\nFilter 4: ON PK Fc 7077 Hz Gain 2.8 dB Q 2.22\nFilter 5: ON PK Fc 3483 Hz Gain 2.1 dB Q 5.82\nFilter 6: ON HSC Fc 10000 Hz Gain -4.1 dB Q 0.70\nFilter 7: ON PK Fc 45 Hz Gain -1.1 dB Q 1.90\nFilter 8: ON PK Fc 66 Hz Gain 1.4 dB Q 3.59\nFilter 9: ON PK Fc 787 Hz Gain -0.5 dB Q 1.79\nFilter 10: ON PK Fc 1640 Hz Gain 0.9 dB Q 3.41"
+    },
+    {
+      "category": "Buds",
+      "entry": {
+        "name": "Apple EarPods",
+        "source": "Rtings",
+        "rig": "HMS II.3",
+        "encodedPath": "Rtings/HMS%20II.3%20earbud/Apple%20EarPods"
+      },
+      "parametricEq": "Preamp: -6.2 dB\nFilter 1: ON LSC Fc 105 Hz Gain 6.2 dB Q 0.70\nFilter 2: ON PK Fc 6106 Hz Gain -6.5 dB Q 1.79\nFilter 3: ON PK Fc 4238 Hz Gain 5.1 dB Q 1.80\nFilter 4: ON PK Fc 912 Hz Gain 2.5 dB Q 1.87\nFilter 5: ON PK Fc 1739 Hz Gain -2.1 dB Q 1.73\nFilter 6: ON HSC Fc 10000 Hz Gain -0.8 dB Q 0.70\nFilter 7: ON PK Fc 147 Hz Gain -1.1 dB Q 1.20\nFilter 8: ON PK Fc 78 Hz Gain 1.7 dB Q 2.98\nFilter 9: ON PK Fc 108 Hz Gain -0.4 dB Q 2.22\nFilter 10: ON PK Fc 2657 Hz Gain -0.4 dB Q 5.13"
+    },
+    {
+      "category": "IEM",
+      "entry": {
+        "name": "TANGZU Wan'er 2",
+        "source": "Jaytiss",
+        "rig": null,
+        "encodedPath": "Jaytiss/in-ear/TANGZU%20Wan'er%202"
+      },
+      "parametricEq": "Preamp: -4.2 dB\nFilter 1: ON LSC Fc 105 Hz Gain 5.7 dB Q 0.70\nFilter 2: ON PK Fc 6379 Hz Gain 4.2 dB Q 1.73\nFilter 3: ON PK Fc 55 Hz Gain -5.0 dB Q 0.40\nFilter 4: ON PK Fc 1998 Hz Gain -3.6 dB Q 1.78\nFilter 5: ON PK Fc 3496 Hz Gain 2.8 dB Q 2.49\nFilter 6: ON HSC Fc 10000 Hz Gain -1.8 dB Q 0.70\nFilter 7: ON PK Fc 655 Hz Gain 1.5 dB Q 0.95\nFilter 8: ON PK Fc 198 Hz Gain -0.6 dB Q 1.23\nFilter 9: ON PK Fc 1276 Hz Gain -1.1 dB Q 2.31\nFilter 10: ON PK Fc 8439 Hz Gain 1.3 dB Q 5.97"
     }
   ]
 }
