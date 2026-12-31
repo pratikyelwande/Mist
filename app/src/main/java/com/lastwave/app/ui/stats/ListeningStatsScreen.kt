@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.stats
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -161,6 +165,9 @@ private fun LazyListScope.statsContent(state: ListeningStatsUiState, viewModel: 
     }
     if (state.canSyncListenBrainz && state.selectedSource == HomeStatsSource.LOCAL) {
         item { ImportCard(state, viewModel::syncListenBrainzToLocal) }
+    }
+    if (state.selectedSource == HomeStatsSource.LOCAL || state.selectedSource == HomeStatsSource.YOUTUBE_TAKEOUT) {
+        item { TakeoutImportCard(state, viewModel) }
     }
     if (state.totalPlays == 0) {
         item { EmptyCard(state.selectedSource) }
@@ -538,6 +545,92 @@ private fun ImportCard(state: ListeningStatsUiState, onSync: () -> Unit) {
                 TextButton(onClick = onSync) { Text(stringResource(R.string.common_sync)) }
             }
         }
+    }
+}
+
+@Composable
+private fun TakeoutImportCard(state: ListeningStatsUiState, viewModel: ListeningStatsViewModel) {
+    val context = LocalContext.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val hint = runCatching {
+                context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst()) c.getString(0) else null
+                }
+            }.getOrNull().orEmpty()
+            viewModel.previewTakeout(uri, hint)
+        }
+    }
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("YouTube Music history (Takeout)", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        if (state.takeoutEventCount > 0L) {
+                            "${state.takeoutEventCount} imported events · durations unavailable · Spotify API excluded per policy"
+                        } else {
+                            "Import watch-history.json or Takeout .zip locally · Spotify API excluded per policy"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (state.isImportingTakeout) {
+                    ExpressiveInlineLoadingIndicator(size = 22.dp)
+                } else {
+                    TextButton(onClick = {
+                        com.lastwave.app.ui.common.launchSafely(
+                            picker,
+                            arrayOf("application/json", "application/zip", "application/x-zip-compressed", "*/*"),
+                            context,
+                        )
+                    }) { Text("Import") }
+                }
+            }
+            state.takeoutStatus?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
+            if (state.takeoutEventCount > 0L && !state.isImportingTakeout) {
+                TextButton(onClick = viewModel::removeTakeoutHistory) {
+                    Text("Remove imported YouTube Music history", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+    state.takeoutPreview?.let { preview ->
+        val dateRange = if (preview.oldestMs > 0L && preview.newestMs > 0L) {
+            val fmt = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
+            "${fmt.format(java.util.Date(preview.oldestMs))} – ${fmt.format(java.util.Date(preview.newestMs))}"
+        } else "No music events found"
+        AlertDialog(
+            onDismissRequest = viewModel::dismissTakeoutPreview,
+            title = { Text("Import YouTube Music history?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Account scope: ${preview.accountLabel}")
+                    Text("Music events recognized: ${preview.recognizedCount}")
+                    Text("Date range: $dateRange")
+                    Text("Skipped non-music / ads / searches: ${preview.skippedNonMusic}")
+                    if (preview.skippedInvalid > 0) Text("Skipped invalid records: ${preview.skippedInvalid}")
+                    if (preview.skippedDuplicateInFile > 0) Text("Duplicates in file: ${preview.skippedDuplicateInFile}")
+                    Text(
+                        "Only track titles, artists, and timestamps are stored locally. Durations are unavailable and never estimated.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = viewModel::confirmTakeoutImport,
+                    enabled = preview.recognizedCount > 0,
+                ) { Text("Import") }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissTakeoutPreview) { Text("Cancel") }
+            },
+        )
     }
 }
 

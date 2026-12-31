@@ -55,6 +55,15 @@ data class RediscoverHistoryRow(
     val lastPlayedAtMillis: Long,
 )
 
+data class SourceCoverageRow(
+    val source: String,
+    val sourceAccount: String,
+    val eventCount: Long,
+    val unknownDurationCount: Long,
+    val oldestMs: Long,
+    val newestMs: Long,
+)
+
 fun listeningTrackKey(title: String, artist: String): String {
     val (cleanTitle, cleanArtist) = com.lastwave.app.util.cleanScrobbleMetadata(title, artist)
     return "${cleanTitle.trim()}|${cleanArtist.trim()}".lowercase(Locale.ROOT)
@@ -87,25 +96,39 @@ interface ListeningHistoryDao {
     @Query("SELECT trackKey || '|' || (listenedAtMillis / 1000) AS eventId, trackKey, MAX(title) AS title, MAX(artist) AS artist, MAX(album) AS album, MAX(listenedAtMillis) AS listenedAtMillis, MAX(durationMs) AS durationMs, MAX(source) AS source, MAX(sourceAccount) AS sourceAccount FROM listening_history WHERE listenedAtMillis >= :sinceMillis AND (:source IS NULL OR source = :source) GROUP BY trackKey, listenedAtMillis / 1000 ORDER BY listenedAtMillis DESC")
     suspend fun getTimelineEvents(sinceMillis: Long = 0L, source: String? = null): List<ListeningHistoryEntity>
 
-    /** Same dated listens and missing-duration rules as Listening Stats, without loading the timeline. */
+    /** Measured listening time only; never substitutes fallback estimates for imported rows lacking duration. */
     @Query("""
-        WITH timeline AS (
-            SELECT trackKey, MAX(durationMs) AS durationMs
-            FROM listening_history GROUP BY trackKey, listenedAtMillis / 1000
-        ), latestKnown AS (
-            SELECT trackKey, MAX(listenedAtMillis) AS atMillis
-            FROM listening_history WHERE durationMs > 0 GROUP BY trackKey
-        ), known AS (
-            SELECT history.trackKey, MAX(history.durationMs) AS durationMs
-            FROM listening_history AS history JOIN latestKnown
-            ON history.trackKey = latestKnown.trackKey AND history.listenedAtMillis = latestKnown.atMillis
-            GROUP BY history.trackKey
+        SELECT COALESCE(SUM(durationMs), 0)
+        FROM (
+            SELECT MAX(durationMs) AS durationMs
+            FROM listening_history
+            GROUP BY trackKey, listenedAtMillis / 1000
         )
-        SELECT COALESCE(SUM(CASE WHEN timeline.durationMs > 0 THEN timeline.durationMs
-            ELSE COALESCE(known.durationMs, 210000) END), 0)
-        FROM timeline LEFT JOIN known ON timeline.trackKey = known.trackKey
+        WHERE durationMs > 0
     """)
     suspend fun getListeningTimeMs(): Long
+
+    @Query("""
+        SELECT source,
+               sourceAccount,
+               COUNT(*) AS eventCount,
+               SUM(CASE WHEN durationMs <= 0 THEN 1 ELSE 0 END) AS unknownDurationCount,
+               MIN(listenedAtMillis) AS oldestMs,
+               MAX(listenedAtMillis) AS newestMs
+        FROM listening_history
+        GROUP BY source, sourceAccount
+        ORDER BY newestMs DESC
+    """)
+    suspend fun getSourceCoverage(): List<SourceCoverageRow>
+
+    @Query("SELECT * FROM listening_history WHERE source = :source AND (:account IS NULL OR lower(sourceAccount) = lower(:account)) AND listenedAtMillis >= :sinceMillis ORDER BY listenedAtMillis DESC")
+    suspend fun getTimelineEventsForSourceAndAccount(sinceMillis: Long, source: String, account: String?): List<ListeningHistoryEntity>
+
+    @Query("DELETE FROM listening_history WHERE source = :source")
+    suspend fun deleteBySource(source: String): Int
+
+    @Query("DELETE FROM listening_history WHERE source = :source AND lower(sourceAccount) = lower(:account)")
+    suspend fun deleteBySourceAndAccount(source: String, account: String): Int
 
     @Query("SELECT * FROM listening_history ORDER BY listenedAtMillis DESC LIMIT :limit")
     suspend fun getRecent(limit: Int): List<ListeningHistoryEntity>
@@ -159,6 +182,7 @@ interface ListeningHistoryDao {
                 OR (:libreFmAccount != '' AND source = 'librefm'
                     AND (lower(sourceAccount) = :libreFmAccount
                          OR (:libreFmDefaultServer = 1 AND lower(sourceAccount) = :libreFmUser)))
+                OR (:ytTakeoutAccount != '' AND source = 'youtube_takeout' AND lower(sourceAccount) = :ytTakeoutAccount)
               )
             GROUP BY trackKey, listenedSecond
         )
@@ -176,6 +200,7 @@ interface ListeningHistoryDao {
         libreFmAccount: String,
         libreFmUser: String,
         libreFmDefaultServer: Int,
+        ytTakeoutAccount: String,
         maxLastPlayedMs: Long,
         limit: Int,
     ): List<RediscoverHistoryRow>
@@ -212,6 +237,7 @@ interface ListeningHistoryDao {
                 OR (:libreFmAccount != '' AND source = 'librefm'
                     AND (lower(sourceAccount) = :libreFmAccount
                          OR (:libreFmDefaultServer = 1 AND lower(sourceAccount) = :libreFmUser)))
+                OR (:ytTakeoutAccount != '' AND source = 'youtube_takeout' AND lower(sourceAccount) = :ytTakeoutAccount)
               )
             GROUP BY trackKey, listenedSecond
         )
@@ -228,6 +254,7 @@ interface ListeningHistoryDao {
         libreFmAccount: String,
         libreFmUser: String,
         libreFmDefaultServer: Int,
+        ytTakeoutAccount: String,
         monthDay: String,
         beforeYearStartMs: Long,
         limit: Int,
@@ -245,6 +272,7 @@ interface ListeningHistoryDao {
             OR (:libreFmAccount != '' AND source = 'librefm'
                 AND (lower(sourceAccount) = :libreFmAccount
                      OR (:libreFmDefaultServer = 1 AND lower(sourceAccount) = :libreFmUser)))
+            OR (:ytTakeoutAccount != '' AND source = 'youtube_takeout' AND lower(sourceAccount) = :ytTakeoutAccount)
           )
     """)
     suspend fun getTrackKeysPlayedSince(
@@ -256,6 +284,7 @@ interface ListeningHistoryDao {
         libreFmAccount: String,
         libreFmUser: String,
         libreFmDefaultServer: Int,
+        ytTakeoutAccount: String,
         sinceMs: Long,
     ): List<String>
 
@@ -273,34 +302,47 @@ interface ListeningHistoryDao {
 const val SAME_PLAY_WINDOW_MS = 180_000L
 
 /**
- * Saves scrobbler listens onto the device. A listen is the same play as one already saved from
- * another source (a scrobbled LastWave play, say) when the track matches within
+ * Saves scrobbler and imported listens onto the device in bounded timestamp-sorted batches.
+ * A listen is the same play as one already saved from another source when the track matches within
  * [SAME_PLAY_WINDOW_MS]; each saved play absorbs at most one copy. Repeat plays from the same
- * source are kept, so a short song played twice in a row counts twice.
+ * source and account at distinct times are kept.
  */
 suspend fun ListeningHistoryDao.insertNewListens(rows: List<ListeningHistoryEntity>): Int {
     val valid = rows.filter { it.title.isNotBlank() && it.listenedAtMillis > 0L }
+        .sortedBy { it.listenedAtMillis }
     if (valid.isEmpty()) return 0
-    class Slot(val atMs: Long, val source: String, var absorbed: Boolean = false)
-    val seen = HashMap<String, MutableList<Slot>>()
-    for (row in getInRange(valid.minOf { it.listenedAtMillis } - SAME_PLAY_WINDOW_MS, valid.maxOf { it.listenedAtMillis } + SAME_PLAY_WINDOW_MS + 1)) {
-        seen.getOrPut(row.trackKey) { ArrayList() } += Slot(row.listenedAtMillis, row.source)
-    }
-    val fresh = valid.filter { row ->
-        val slots = seen.getOrPut(row.trackKey) { ArrayList() }
-        if (slots.any { it.source == row.source && it.atMs == row.listenedAtMillis }) return@filter false
-        val twin = slots.firstOrNull {
-            !it.absorbed && it.source != row.source && kotlin.math.abs(it.atMs - row.listenedAtMillis) <= SAME_PLAY_WINDOW_MS
+    class Slot(val atMs: Long, val source: String, val account: String, var absorbed: Boolean = false)
+    var insertedTotal = 0
+    val batchSize = 2_000
+    for (start in valid.indices step batchSize) {
+        val batch = valid.subList(start, minOf(start + batchSize, valid.size))
+        val minMs = batch.first().listenedAtMillis - SAME_PLAY_WINDOW_MS
+        val maxMs = batch.last().listenedAtMillis + SAME_PLAY_WINDOW_MS + 1L
+        val seen = HashMap<String, MutableList<Slot>>()
+        for (row in getInRange(minMs, maxMs)) {
+            seen.getOrPut(row.trackKey) { ArrayList() } += Slot(row.listenedAtMillis, row.source, row.sourceAccount)
         }
-        if (twin != null) {
-            twin.absorbed = true
-            false
-        } else {
-            slots += Slot(row.listenedAtMillis, row.source)
-            true
+        val fresh = batch.filter { row ->
+            val slots = seen.getOrPut(row.trackKey) { ArrayList() }
+            if (slots.any { it.source == row.source && it.account == row.sourceAccount && it.atMs == row.listenedAtMillis }) {
+                return@filter false
+            }
+            val twin = slots.firstOrNull {
+                !it.absorbed && it.source != row.source && kotlin.math.abs(it.atMs - row.listenedAtMillis) <= SAME_PLAY_WINDOW_MS
+            }
+            if (twin != null) {
+                twin.absorbed = true
+                false
+            } else {
+                slots += Slot(row.listenedAtMillis, row.source, row.sourceAccount)
+                true
+            }
+        }
+        if (fresh.isNotEmpty()) {
+            insertedTotal += insert(fresh).count { it != -1L }
         }
     }
-    return if (fresh.isEmpty()) 0 else insert(fresh).count { it != -1L }
+    return insertedTotal
 }
 
 /** A scrobbler listen as a device history row, tagged with its service. */

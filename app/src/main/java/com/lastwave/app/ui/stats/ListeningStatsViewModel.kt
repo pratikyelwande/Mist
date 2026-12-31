@@ -15,6 +15,9 @@ import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.ExtraStatsRepository
 import com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport
+import com.lastwave.app.data.ytmusic.SOURCE_YOUTUBE_TAKEOUT
+import com.lastwave.app.data.ytmusic.YouTubeTakeoutImporter
+import android.net.Uri
 import com.lastwave.app.ui.home.HomeStatsOption
 import com.lastwave.app.ui.home.HomeStatsSource
 import com.lastwave.app.util.ArtistHelper
@@ -46,6 +49,7 @@ class ListeningStatsViewModel @Inject constructor(
     private val extraStats: ExtraStatsRepository,
     private val listenBrainzImport: ListenBrainzHistoryImport,
     private val historyDao: ListeningHistoryDao,
+    private val takeoutImporter: YouTubeTakeoutImporter,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ListeningStatsUiState())
     val uiState = _uiState.asStateFlow()
@@ -65,16 +69,33 @@ class ListeningStatsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(sessionPreferences.session, accounts.account(ExtraService.LISTENBRAINZ), accounts.account(ExtraService.LIBREFM)) { session, brainz, libre ->
-                buildList {
+            combine(
+                sessionPreferences.session,
+                accounts.account(ExtraService.LISTENBRAINZ),
+                accounts.account(ExtraService.LIBREFM),
+                historyDao.observeCount(),
+            ) { session, brainz, libre, _ ->
+                val coverage = withContext(Dispatchers.IO) { runCatching { takeoutImporter.coverage() }.getOrDefault(emptyList()) }
+                val takeoutCount = coverage.filter { it.source == SOURCE_YOUTUBE_TAKEOUT }.sumOf { it.eventCount }
+                val options = buildList {
                     add(HomeStatsOption(HomeStatsSource.LOCAL))
+                    if (takeoutCount > 0L) add(HomeStatsOption(HomeStatsSource.YOUTUBE_TAKEOUT))
                     if (session.isAuthenticated && session.hasApiKey) add(HomeStatsOption(HomeStatsSource.LAST_FM, session.username))
                     if (brainz.connected) add(HomeStatsOption(HomeStatsSource.LISTENBRAINZ, brainz.user))
                     if (libre.connected) add(HomeStatsOption(HomeStatsSource.LIBREFM, libre.user))
-                } to brainz.connected
-            }.distinctUntilChanged().collect { (options, brainzConnected) ->
+                }
+                Triple(options, brainz.connected, coverage to takeoutCount)
+            }.distinctUntilChanged().collect { (options, brainzConnected, covAndCount) ->
                 val selected = _uiState.value.selectedSource.takeIf { source -> options.any { it.source == source } } ?: HomeStatsSource.LOCAL
-                _uiState.update { it.copy(sources = options, selectedSource = selected, canSyncListenBrainz = brainzConnected) }
+                _uiState.update {
+                    it.copy(
+                        sources = options,
+                        selectedSource = selected,
+                        canSyncListenBrainz = brainzConnected,
+                        sourceCoverage = covAndCount.first,
+                        takeoutEventCount = covAndCount.second,
+                    )
+                }
                 loadData(forceRefresh = false)
             }
         }
@@ -113,6 +134,59 @@ class ListeningStatsViewModel @Inject constructor(
     fun setTimelineMetric(metric: TimelineMetric) { _uiState.update { it.copy(selectedTimelineMetric = metric) }; recalculate() }
     fun setCategory(category: CategoryFilter) { _uiState.update { it.copy(selectedCategory = category) }; recalculate() }
     fun refresh() { _uiState.update { it.copy(isRefreshing = true) }; loadData(forceRefresh = true) }
+
+    fun previewTakeout(uri: Uri, fileNameHint: String = "") {
+        if (_uiState.value.isImportingTakeout) return
+        _uiState.update { it.copy(isImportingTakeout = true, takeoutStatus = "Scanning Takeout export...") }
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val preview = takeoutImporter.preview(uri, fileNameHint)
+                _uiState.update { it.copy(isImportingTakeout = false, takeoutPreview = preview, takeoutStatus = null) }
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isImportingTakeout = false,
+                        takeoutPreview = null,
+                        takeoutStatus = e.message?.takeIf(String::isNotBlank) ?: "Couldn't read that Takeout file.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun confirmTakeoutImport() {
+        val preview = _uiState.value.takeoutPreview ?: return
+        if (_uiState.value.isImportingTakeout) return
+        _uiState.update { it.copy(isImportingTakeout = true, takeoutPreview = null, takeoutStatus = "Importing YouTube Music history...") }
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val summary = takeoutImporter.import(preview)
+                val status = "Imported ${summary.inserted} listens (${summary.alreadyPresentOrMatched} already saved or matched, " +
+                    "${summary.skippedNonMusic} non-music skipped)."
+                _uiState.update { it.copy(isImportingTakeout = false, takeoutStatus = status) }
+                loadData(forceRefresh = false)
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                throw c
+            } catch (_: Exception) {
+                _uiState.update { it.copy(isImportingTakeout = false, takeoutStatus = "Import failed. Existing history is unchanged.") }
+            }
+        }
+    }
+
+    fun dismissTakeoutPreview() {
+        _uiState.update { it.copy(takeoutPreview = null) }
+    }
+
+    fun removeTakeoutHistory() {
+        if (_uiState.value.isImportingTakeout) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val removed = takeoutImporter.removeCurrentAccountHistory()
+            _uiState.update { it.copy(takeoutStatus = "Removed $removed imported YouTube Music listens.") }
+            loadData(forceRefresh = false)
+        }
+    }
 
     fun syncListenBrainzToLocal() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -196,6 +270,12 @@ class ListeningStatsViewModel @Inject constructor(
                                 scrobblersSynced = true
                                 viewModelScope.launch(Dispatchers.IO) { syncScrobblersToLocal() }
                             }
+                        }
+                        HomeStatsSource.YOUTUBE_TAKEOUT -> {
+                            val (scope, _) = takeoutImporter.currentAccountScope()
+                            val events = historyDao.getTimelineEventsForSourceAndAccount(statsHistoryCutoff(), SOURCE_YOUTUBE_TAKEOUT, scope)
+                            val art = localStatsRepository.loadStatsScreenData(statsHistoryCutoff(), SOURCE_YOUTUBE_TAKEOUT).artworkByTrackKey
+                            publish(snapshot(events, art))
                         }
                         HomeStatsSource.LAST_FM -> {
                             val username = sessionPreferences.session.value.username
@@ -309,6 +389,11 @@ class ListeningStatsViewModel @Inject constructor(
                         canSyncListenBrainz = current.canSyncListenBrainz,
                         isSyncingListenBrainz = current.isSyncingListenBrainz,
                         syncStatus = current.syncStatus,
+                        sourceCoverage = current.sourceCoverage,
+                        takeoutEventCount = current.takeoutEventCount,
+                        isImportingTakeout = current.isImportingTakeout,
+                        takeoutStatus = current.takeoutStatus,
+                        takeoutPreview = current.takeoutPreview,
                         isLoading = false,
                         isRefreshing = false,
                         error = null,
@@ -408,7 +493,8 @@ class ListeningStatsViewModel @Inject constructor(
         }
         val resolvedPlays = events.size
         val unmeasuredPlays = (resolvedPlays - eventsWithDuration).coerceAtLeast(0)
-        val totalDurationMs = exactEventDurationMs + unmeasuredPlays * ESTIMATED_TRACK_MS
+        // Report measured duration only; never fabricate 3.5 min per imported row lacking duration.
+        val totalDurationMs = exactEventDurationMs
         val isDurationEstimated = unmeasuredPlays > 0 && resolvedPlays > 0
 
         val cal = Calendar.getInstance()
@@ -426,7 +512,7 @@ class ListeningStatsViewModel @Inject constructor(
         for (i in events.indices) {
             if ((i and 255) == 0) context.ensureActive()
             val ev = events[i]
-            val dur = effectiveDurationMs(ev).takeIf { it > 0L } ?: ESTIMATED_TRACK_MS
+            val dur = effectiveDurationMs(ev)
             cal.timeInMillis = ev.listenedAtMillis
             val year = cal.get(Calendar.YEAR)
             val doy = cal.get(Calendar.DAY_OF_YEAR)
@@ -496,7 +582,7 @@ class ListeningStatsViewModel @Inject constructor(
         val totalsAreLowerBounds = statsRangeIsPartial(cutoff, snapshot.completeSinceMillis)
         val scope = "${state.selectedRange.label} · ${events.size} dated listens from ${state.selectedSource.label}" +
             (if (totalsAreLowerBounds) " (available history; more listens may be missing)" else "") +
-            if (isDurationEstimated) " (~3.5m/play assumed where track duration wasn't provided)." else "."
+            (if (unmeasuredPlays > 0) " · $unmeasuredPlays plays without duration (excluded from listening time)" else "") + "."
         context.ensureActive()
         val streak = longestListeningStreak(events.map { it.listenedAtMillis })
         context.ensureActive()
@@ -517,16 +603,16 @@ class ListeningStatsViewModel @Inject constructor(
         var curSessionDur = 0L
         var lastEvMs = -1L
         for (ev in sortedAsc) {
-            val dur = effectiveDurationMs(ev).takeIf { it > 0L } ?: ESTIMATED_TRACK_MS
+            val dur = effectiveDurationMs(ev)
             if (lastEvMs >= 0L && ev.listenedAtMillis - lastEvMs > SESSION_GAP_MS) {
-                sessionDurationsMs += curSessionDur.coerceAtLeast(ESTIMATED_TRACK_MS)
+                sessionDurationsMs += curSessionDur
                 curSessionDur = dur
             } else {
                 curSessionDur += dur
             }
             lastEvMs = ev.listenedAtMillis
         }
-        if (sortedAsc.isNotEmpty()) sessionDurationsMs += curSessionDur.coerceAtLeast(ESTIMATED_TRACK_MS)
+        if (sortedAsc.isNotEmpty()) sessionDurationsMs += curSessionDur
 
         val peakHour = hourlyCounts.indices.maxByOrNull { hourlyCounts[it] } ?: 0
         val peakHourCount = hourlyCounts.getOrElse(peakHour) { 0 }.coerceAtLeast(1)
@@ -679,8 +765,9 @@ class ListeningStatsViewModel @Inject constructor(
         } else null
 
         return state.copy(
-            totalListeningLabel = durationLabel(totalDurationMs, estimated = isDurationEstimated),
+            totalListeningLabel = if (totalDurationMs <= 0L && resolvedPlays > 0) "—" else durationLabel(totalDurationMs),
             totalPlays = resolvedPlays,
+            unmeasuredPlays = unmeasuredPlays,
             totalsAreLowerBounds = totalsAreLowerBounds,
             activeDays = activeDayKeys.size,
             uniqueTracks = ranked.size,
@@ -815,7 +902,6 @@ private fun activityHeatmap(events: List<ListeningHistoryEntity>): List<HeatmapD
     }
 }
 
-private const val ESTIMATED_TRACK_MS = 210_000L
 private const val SESSION_GAP_MS = 30 * 60_000L
 
 internal fun durationLabel(ms: Long, estimated: Boolean = false): String {

@@ -179,4 +179,10 @@ data class ListeningStatsUiState(
     val canSyncListenBrainz: Boolean = false,
     val isSyncingListenBrainz: Boolean = false,
     val syncStatus: String? = null,
+    val unmeasuredPlays: Int = 0,
+    val sourceCoverage: List<com.lastwave.app.data.local.db.SourceCoverageRow> = emptyList(),
+    val takeoutEventCount: Long = 0L,
+    val isImportingTakeout: Boolean = false,
+    val takeoutStatus: String? = null,
+    val takeoutPreview: com.lastwave.app.data.ytmusic.TakeoutPreview? = null,
 )
