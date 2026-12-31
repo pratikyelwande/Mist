@@ -50,6 +50,10 @@ Choose from five persisted Mist themes (**Midnight Mist**, **Song Thumbnail**, *
 
 Open **Speaker Mode** from the account menu, Settings, or a track’s three-dot menu to play in sync across **2–5 Android phones** over Wi-Fi/hotspot or Google Nearby with **Offline Party** (matching local files verified by SHA-256) or **Online** mode (matching video IDs). Hosts can choose **Auto (2–5)** or a fixed room size (**2–5**), sync **Room volume** via slider or hardware volume buttons (guests restore their previous media volume on exit), and minimize to browse Home, Search, or Library while keeping the room live. Speaker Mode replaces the legacy Listen Together WebSocket client. See [Speaker Mode](docs/jam-speaker-mode.md).
 
+## Audio Studio (Sound Profiles)
+
+Open **Settings → Audio → Audio Studio** to save different tunings for each output (IEMs, AirPods, earbuds, headphones, USB DACs, car audio and speakers). Pick from **17 built-in offline AutoEQ quick profiles**, search 8,800+ models, or tune in Simple (Balanced, Deep Bass, Vocal, Warm, Bright, Acoustic, Custom + bass/midrange/treble) or Advanced (15-band graphic + up to 20-band parametric EQ) mode. [Sound Profiles](docs/sound-profiles.md) explains automatic switching, offline use, sharing and processing limits.
+
 ## Roadmap
 
 - Reduce the time from tapping a track to hearing audio.

@@ -9,6 +9,8 @@ internal const val PHONES = 5
 internal const val MAX_PACKET = 30_000
 internal const val MAX_TRACKS = 60
 internal const val MAX_DELAY = 200L
+internal const val MAX_OUTPUT_DELAY = 400L
+internal const val MAX_CLOCK_UNCERTAINTY_MS = 120L
 internal const val HOST = "host"
 
 @Serializable
@@ -35,8 +37,18 @@ internal sealed interface Signal {
     @Serializable data class Ping(val sent: Long) : Signal
     @Serializable data class Pong(val sent: Long, val received: Long, val replied: Long) : Signal
     @Serializable data class Cue(val round: Long, val index: Int, val position: Long) : Signal
-    @Serializable data class Report(val round: Long, val status: String, val ready: Boolean = false) : Signal
-    @Serializable data class Plan(val round: Long, val at: Long, val play: Boolean) : Signal
+    @Serializable data class Report(
+        val round: Long,
+        val status: String,
+        val ready: Boolean = false,
+        val outputDelayMs: Long = 0,
+    ) : Signal
+    @Serializable data class Plan(
+        val round: Long,
+        val at: Long,
+        val play: Boolean,
+        val maxOutputDelayMs: Long = 0,
+    ) : Signal
     @Serializable data class Ack(val round: Long, val at: Long) : Signal
     @Serializable data class Commit(val round: Long, val at: Long) : Signal
     @Serializable data class Pulse(val round: Long, val time: Long, val position: Long) : Signal
@@ -55,19 +67,30 @@ internal fun decodeSignal(bytes: ByteArray): Signal {
 /** Ignore slow round trips and retire old samples as the two oscillators drift. */
 internal class RoomClock {
     private val samples = ArrayDeque<Pair<Long, Long>>()
-    val synced get() = samples.size >= 5
     var offset = 0L
         private set
+    var lastRttMs = Long.MAX_VALUE
+        private set
+    var uncertaintyMs = Long.MAX_VALUE
+        private set
+    val synced get() = samples.size >= 5 && uncertaintyMs <= MAX_CLOCK_UNCERTAINTY_MS
 
     fun sample(pong: Signal.Pong, now: Long) {
         val elapsed = now - pong.sent
         val processing = pong.replied - pong.received
-        if (elapsed !in 0..1000 || processing !in 0..elapsed || elapsed - processing > 300) return
+        val rtt = elapsed - processing
+        val maxRtt = if (samples.size >= 5) 220L else 300L
+        if (elapsed !in 0..1000 || processing !in 0..elapsed || rtt > maxRtt) return
+        lastRttMs = rtt
         val delta = ((pong.received - pong.sent) + (pong.replied - now)) / 2
-        samples.addLast(elapsed - processing to delta)
+        samples.addLast(rtt to delta)
         if (samples.size > 11) samples.removeFirst()
-        val fastest = samples.sortedBy { it.first }.take(3).map { it.second }.sorted()
-        offset = fastest[fastest.size / 2]
+        val fastest = samples.sortedBy { it.first }.take(3)
+        val minRtt = fastest.first().first
+        uncertaintyMs = (minRtt + 1L) / 2L
+        val tight = fastest.filter { it.first <= minRtt * 2 + 20 }
+        val deltas = tight.map { it.second }.sorted()
+        offset = deltas[deltas.size / 2]
     }
 }
 

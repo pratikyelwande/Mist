@@ -425,14 +425,6 @@ bool AudioEngine::isBitPerfect() const noexcept {
     return oboeDsp_.isBitPerfectEnabled() && mediaDsp_.isBitPerfectEnabled();
 }
 
-void AudioEngine::setEqualizer(
-    bool enabled,
-    const float* gainsDb,
-    std::size_t gainCount) noexcept {
-    oboeDsp_.setEqualizer(enabled, gainsDb, gainCount);
-    mediaDsp_.setEqualizer(enabled, gainsDb, gainCount);
-}
-
 bool AudioEngine::configureMediaProcessor(
     std::int32_t inputSampleRate,
     std::int32_t outputSampleRate,

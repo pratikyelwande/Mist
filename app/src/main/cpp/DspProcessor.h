@@ -33,8 +33,6 @@ namespace lastwave::audio {
 
 class DspProcessor final {
 public:
-    static constexpr std::size_t kEqualizerBandCount = 15;
-
     DspProcessor() noexcept;
     ~DspProcessor();
 
@@ -43,10 +41,6 @@ public:
     void setStudioMasterClarity(bool enabled) noexcept;
     void setBitPerfect(bool enabled) noexcept;
     void setPeakProtectionEnabled(bool enabled) noexcept;
-    void setEqualizer(
-        bool enabled,
-        const float* gainsDb,
-        std::size_t gainCount) noexcept;
     // Studio Master Clarity parameterization. All setters are lock-free
     // control-thread calls; the audio thread only performs atomic loads, so
     // process() stays allocation- and lock-free. Neutral defaults (wet 1.0,
@@ -143,7 +137,7 @@ private:
             }
         }
 
-        [[nodiscard]] double magnitude(double sampleRate, double frequency) const noexcept;
+
 
         inline void clear() noexcept {
             z1.fill(0.0);
@@ -190,20 +184,9 @@ private:
     std::atomic<bool> targetEnabled_{false};
     std::atomic<bool> bitPerfectEnabled_{false};
     std::atomic<bool> peakProtectionEnabled_{false};
-    std::atomic<bool> targetEqualizerEnabled_{false};
-    std::atomic<std::uint32_t> targetEqualizerRevision_{0};
-    std::array<std::atomic<float>, kEqualizerBandCount> targetEqGainsDb_{};
-    std::array<float, kEqualizerBandCount> currentEqGainsDb_{};
-    std::array<Biquad, kEqualizerBandCount> equalizerBands_{};
-    std::int32_t equalizerUpdateCountdown_{0};
-    std::int32_t equalizerHeadroomCountdown_{0};
-    std::uint32_t appliedEqualizerRevision_{0};
-    std::uint16_t activeEqualizerBands_{0};
-    float currentPreampDb_{0.0F};
-    float currentPreampGain_{1.0F};
-    float equalizerMaximumBoostDb_{0.0F};
+    std::int32_t trimUpdateCountdown_{0};
     float limiterGain_{1.0F};
-    float equalizerGainSmoothing_{0.1F};
+    float trimSmoothing_{0.1F};
     float limiterRelease_{0.001F};
     // One-pole DC blocker (10 Hz). Removes stream DC offset so peaks keep the
     // full symmetric headroom; transparent for DC-free program material.
@@ -215,7 +198,7 @@ private:
     bool clarityChainActive_{false};
     // Clarity parameterization (see the setters above). Targets are atomic;
     // currents ease toward them with the existing ramps (wet follows the
-    // 50 ms enable crossfade step, trims follow the equalizer gain easing
+    // 50 ms enable crossfade step, trims ease
     // at the coefficient-refresh cadence). Neutral defaults keep the
     // shipping curve bit-identical: the mix factor stays exactly 1.0 and
     // no coefficient is ever rebuilt while trims are zero.
@@ -239,14 +222,11 @@ private:
     Biquad monoBassFilter_{};
     Biquad airExciterFilter_{};
     Crossfeed crossfeed_{};
-    // AutoEQ / manual parametric EQ. Runs first in the chain and, unlike
-    // the rest of the DSP, also while Bit-Perfect is on: the user asked for
-    // the correction, so it is applied and the verdict reports "Direct + EQ".
     ParametricEq parametricEq_{};
 
     // Rebuilds one trimmed stage from its design spec plus the smoothed
     // trim value. Peaking/shelf stages keep filter state (coefficients
-    // only, like the equalizer path); high-pass stages update their linear
+    // only); high-pass stages update their linear
     // post gain. Control-rate only, called from the coefficient tick.
     void applyClarityTrim(std::size_t stage, float trimDb) noexcept;
 };

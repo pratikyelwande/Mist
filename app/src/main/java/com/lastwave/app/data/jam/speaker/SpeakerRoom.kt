@@ -46,6 +46,7 @@ internal class SpeakerRoom(
 ) {
     val view = MutableStateFlow(RoomView())
     private val members = linkedMapOf<String, Member>()
+    private val memberOutputDelay = mutableMapOf<String, Long>()
     private val waiting = mutableSetOf<String>()
     private val lastSeen = mutableMapOf<String, Long>()
     private val clock = RoomClock()
@@ -54,6 +55,7 @@ internal class SpeakerRoom(
     private var queueRevision = 0L
     private var cue = Cue(0, 0, 0)
     private var prepared = false
+    private var ownOutputDelayMs = 0L
     private var autoPlay = false
     private var started = false
     private var lastPing = -1L
@@ -65,6 +67,9 @@ internal class SpeakerRoom(
     private var startTime = 0L
     private val active get() = members.keys - waiting - HOST
     private val state get() = view.value
+    val clockOffsetMs get() = clock.offset
+    val clockRttMs get() = clock.lastRttMs
+    val clockUncertaintyMs get() = clock.uncertaintyMs
 
     fun open(tracks: List<Recording>) {
         check(host && tracks.size in 1..MAX_TRACKS && tracks.all { it.valid(online) })
@@ -127,6 +132,7 @@ internal class SpeakerRoom(
             return
         }
         val gone = members.remove(id) ?: return
+        memberOutputDelay.remove(id)
         if (waiting.remove(id)) {
             roster()
             return
@@ -176,6 +182,8 @@ internal class SpeakerRoom(
                 signal is Ping -> output.send(id, Pong(signal.sent, t, now()))
                 id in waiting -> return
                 signal is Report && signal.round == cue.round -> {
+                    val safeDelay = signal.outputDelayMs.coerceIn(0, MAX_OUTPUT_DELAY)
+                    memberOutputDelay[id] = safeDelay
                     members[id] = members.getValue(id).copy(status = signal.status.take(150), ready = signal.ready)
                     if (!signal.ready && (state.playing || state.scheduled)) hold("${members[id]?.name} is not ready")
                     else roster()
@@ -231,22 +239,25 @@ internal class SpeakerRoom(
         }
     }
 
-    fun prepared(round: Long, duration: Long) {
+    fun prepared(round: Long, duration: Long, outputDelayMs: Long = 0) {
         if (round != cue.round) return
         prepared = true
+        ownOutputDelayMs = outputDelayMs.coerceIn(0, MAX_OUTPUT_DELAY)
         view.update { it.copy(duration = duration) }
         reportReady()
     }
 
     private fun reportReady() {
-        if (host || clock.synced) report("Ready", true) else report("Measuring clock")
+        if (host || clock.synced) report("Ready", true, ownOutputDelayMs) else report("Measuring clock")
     }
 
-    fun report(status: String, ready: Boolean = false) {
+    fun report(status: String, ready: Boolean = false, outputDelayMs: Long = 0) {
+        val safeDelay = outputDelayMs.coerceIn(0, MAX_OUTPUT_DELAY)
         if (host) {
+            memberOutputDelay[HOST] = safeDelay
             members[HOST] = Member(name, status, ready)
             roster()
-        } else output.send(HOST, Report(cue.round, status, ready))
+        } else output.send(HOST, Report(cue.round, status, ready, safeDelay))
     }
 
     private fun roster(notice: String? = state.notice) {
@@ -328,11 +339,22 @@ internal class SpeakerRoom(
 
     private fun schedule(play: Boolean) {
         autoPlay = false
-        val plan = Plan(cue.round, now() + (if (play) 1400 else 900) + retry * 500, play)
+        val maxOutputDelay = if (play) {
+            val participants = active + HOST
+            participants.maxOfOrNull { memberOutputDelay[it] ?: 0L }?.coerceIn(0, MAX_OUTPUT_DELAY) ?: 0L
+        } else 0L
+        val leadMs = if (play) maxOf(1400L, 1200L + maxOutputDelay) else 900L
+        val plan = Plan(cue.round, now() + leadMs + retry * 500L, play, maxOutputDelay)
         barrier.offer(plan, active)
         view.update { it.copy(scheduled = true) }
         broadcast(plan)
         roster(if (retry > 0) "Rescheduling together" else null)
+    }
+
+    private fun localDueMs(plan: Signal.Plan): Long {
+        // Faster phones wait so audible output starts together across mixed hardware warm-up times.
+        val hardwareLead = if (plan.play) (plan.maxOutputDelayMs - ownOutputDelayMs).coerceAtLeast(0L) else 0L
+        return plan.at - clock.offset + state.delay + hardwareLead
     }
 
     fun trouble(reason: String) {
@@ -379,7 +401,7 @@ internal class SpeakerRoom(
             return trouble("No start confirmation")
         }
         if (plan != null && barrier.committed) {
-            val due = plan.at - clock.offset + state.delay
+            val due = localDueMs(plan)
             if (t >= due) {
                 barrier.cancel()
                 retry = 0
@@ -405,7 +427,12 @@ internal class SpeakerRoom(
     }
 
     fun tickDelay(): Long {
-        val due = barrier.plan?.at ?: return 100
-        return (due - clock.offset + state.delay - now()).coerceIn(1, 50)
+        val plan = barrier.plan ?: return 100
+        val remaining = localDueMs(plan) - now()
+        return when {
+            remaining <= 25L -> remaining.coerceIn(1L, 2L)
+            remaining <= 200L -> remaining.coerceIn(2L, 12L)
+            else -> remaining.coerceIn(10L, 40L)
+        }
     }
 }

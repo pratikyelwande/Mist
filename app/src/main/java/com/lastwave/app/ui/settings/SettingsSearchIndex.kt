@@ -525,6 +525,20 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "audio.sound_profiles",
+                    title = "Audio Studio",
+                    subtitle = "Device-aware sound profiles, AutoEQ and volume limits",
+                    keywords = listOf("sound profiles", "studio", "equalizer", "auto eq", "headphones", "airpods", "dac", "car", "peq", "IEM", "bass", "midrange", "treble"),
+                    icon = Icons.Rounded.VolumeUp,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Audio",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "audio.loudness_normalization",
                     title = "Loudness Normalization",
                     subtitle = "ReplayGain volume leveling: Track (-14 LUFS), Album dynamics, or Off",

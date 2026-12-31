@@ -1,6 +1,7 @@
 package com.lastwave.app.playback
 
 import androidx.media3.common.Format
+import com.lastwave.app.data.autoeq.AppliedSound
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -29,7 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
  * Renderer thread only; the two StateFlows are only read.
  */
 class LoudnessStage(
-    private val settings: StateFlow<LoudnessSettings>,
+    private val sound: StateFlow<AppliedSound>,
     private val albumKey: StateFlow<String?>,
 ) {
     private val meter = LoudnessMeter()
@@ -41,7 +42,7 @@ class LoudnessStage(
     fun beginTrack(format: Format) {
         tags = LoudnessNormalizer.parseFromFormat(format)
         val key = albumKey.value
-        val sameAlbum = settings.value.mode == LoudnessMode.ALBUM && key != null && key == meterAlbumKey
+        val sameAlbum = sound.value.loudness.mode == LoudnessMode.ALBUM && key != null && key == meterAlbumKey
         if (!sameAlbum) {
             meter.reset()
             meterAlbumKey = key
@@ -54,7 +55,7 @@ class LoudnessStage(
     /** Scales [output] (interleaved native-order Float32) in place. */
     fun process(output: ByteBuffer, channelCount: Int, sampleRate: Int) {
         if (channelCount !in 1..2 || sampleRate <= 0) return
-        val current = settings.value
+        val current = sound.value.loudness
         if (current.mode == LoudnessMode.OFF) {
             if (gainDb == 0f) return
         } else if (current.mode == LoudnessMode.ALBUM) {

@@ -21,8 +21,6 @@
 package com.lastwave.app.playback
 
 import android.util.Log
-import com.lastwave.app.data.local.EQ_MAX_GAIN_DB
-import com.lastwave.app.data.local.EqualizerPreferences
 import com.lastwave.app.data.local.SettingsPreferences
 import java.io.Closeable
 import java.nio.ByteBuffer
@@ -49,7 +47,6 @@ enum class NativePcmEncoding(internal val nativeValue: Int, internal val bytesPe
 @Singleton
 class NativeAudioEngine @Inject constructor(
     settingsPreferences: SettingsPreferences,
-    equalizerPreferences: EqualizerPreferences,
     applicationScope: CoroutineScope,
 ) : Closeable {
     private val handleLock = Any()
@@ -92,11 +89,6 @@ class NativeAudioEngine @Inject constructor(
                     .map { it.clarityAtmosBypass }
                     .distinctUntilChanged()
                     .collect { if (!systemFlattened) setClarityAtmosBypass(it) }
-            }
-            applicationScope.launch(Dispatchers.Default) {
-                equalizerPreferences.settings.collect { settings ->
-                    if (!systemFlattened) setEqualizer(settings.enabled, settings.gainsDb.toFloatArray())
-                }
             }
         }
     }
@@ -149,18 +141,6 @@ class NativeAudioEngine @Inject constructor(
      */
     fun isBitPerfectActive(): Boolean =
         withHandle(false, ::nativeIsBitPerfect)
-
-    /** Updates the native 15-band EQ; its gains are smoothed in C++.
-     *  Dropped while [systemFlattened] — external effects own the feed. */
-    fun setEqualizer(enabled: Boolean, gainsDb: FloatArray) {
-        if (systemFlattened) return
-        require(gainsDb.size == EQUALIZER_BAND_COUNT) { "Expected 15 equalizer bands" }
-        val safeGains = FloatArray(gainsDb.size) { index ->
-            val gain = gainsDb[index]
-            if (gain.isFinite()) gain.coerceIn(-EQ_MAX_GAIN_DB, EQ_MAX_GAIN_DB) else 0f
-        }
-        withHandle(Unit) { nativeSetEqualizer(it, enabled, safeGains) }
-    }
 
     /**
      * Clarity wet/dry mix in 0..1. Defaults to 1.0, which reproduces the
@@ -396,7 +376,6 @@ class NativeAudioEngine @Inject constructor(
     private external fun nativeSetStudioMasterClarity(handle: Long, enabled: Boolean)
     private external fun nativeSetBitPerfect(handle: Long, enabled: Boolean)
     private external fun nativeIsBitPerfect(handle: Long): Boolean
-    private external fun nativeSetEqualizer(handle: Long, enabled: Boolean, gainsDb: FloatArray)
     private external fun nativeSetClarityWet(handle: Long, wet: Float)
     private external fun nativeSetClarityTrims(handle: Long, trimsDb: FloatArray)
     private external fun nativeSetClarityPreset(handle: Long, preset: Int)
@@ -453,7 +432,6 @@ class NativeAudioEngine @Inject constructor(
 
     companion object {
         const val TAG = "NativeAudioEngine"
-        const val EQUALIZER_BAND_COUNT = 15
         const val CLARITY_TRIM_MAX_DB = 12f
 
         val libraryLoaded = try {
