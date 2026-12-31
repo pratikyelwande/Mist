@@ -51,6 +51,7 @@ import kotlinx.coroutines.Dispatchers
 
 enum class HomeStatsSource(val label: String, val service: ExtraService? = null) {
     LOCAL("Local (this device)"),
+    YOUTUBE_TAKEOUT("YouTube Music (Takeout)"),
     LIBREFM("Libre.fm", ExtraService.LIBREFM),
     LISTENBRAINZ("ListenBrainz", ExtraService.LISTENBRAINZ),
     LAST_FM("Last.fm"),
@@ -65,6 +66,7 @@ internal fun resolveStatsSource(
     val preferred = HomeStatsSource.entries.firstOrNull { it.name == preferredId }
     val usable = when (preferred) {
         HomeStatsSource.LOCAL -> true
+        HomeStatsSource.YOUTUBE_TAKEOUT -> false
         HomeStatsSource.LAST_FM -> lastFmConnected
         HomeStatsSource.LISTENBRAINZ -> listenBrainzConnected
         HomeStatsSource.LIBREFM -> libreFmConnected
@@ -375,7 +377,7 @@ class HomeViewModel @Inject constructor(
                     )
                 }
                 when (key.source) {
-                    HomeStatsSource.LOCAL -> loadLocalStats()
+                    HomeStatsSource.LOCAL, HomeStatsSource.YOUTUBE_TAKEOUT -> loadLocalStats()
                     HomeStatsSource.LAST_FM -> loadForUsername(key.username, isConnectedSession = true)
                     else -> loadExtraStats(requireNotNull(key.extraService), requireNotNull(key.extraAccount), initial = true)
                 }

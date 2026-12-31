@@ -39,6 +39,7 @@ data class RediscoverAccountScope(
     val libreFmAccount: String = "",
     val libreFmUser: String = "",
     val libreFmDefaultServer: Boolean = false,
+    val ytTakeoutAccount: String = "",
 ) {
     val fingerprint: String
         get() = MessageDigest.getInstance("SHA-256")
@@ -49,6 +50,7 @@ data class RediscoverAccountScope(
                     lastfmUser.trim().lowercase(Locale.ROOT),
                     listenBrainzAccount.trim().lowercase(Locale.ROOT),
                     libreFmAccount.trim().lowercase(Locale.ROOT),
+                    ytTakeoutAccount.trim().lowercase(Locale.ROOT),
                 ).joinToString("\u0000").toByteArray(Charsets.UTF_8),
             )
             .take(12)

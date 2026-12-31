@@ -185,6 +185,10 @@ class RediscoverRankerTest {
         assertThat(
             buildRediscoverAccountScope(true, YtConnection.DISCONNECTED, "", ScrobblerAccount(), ScrobblerAccount("t", "bob", "")).libreFmAccount,
         ).isEqualTo("${LibreFmClient.DEFAULT_SERVER}|bob")
+        val guestScope = buildRediscoverAccountScope(true, YtConnection.DISCONNECTED, "", ScrobblerAccount(), ScrobblerAccount())
+        val noLocalScope = buildRediscoverAccountScope(false, YtConnection.DISCONNECTED, "", ScrobblerAccount(), ScrobblerAccount())
+        assertThat(guestScope.ytTakeoutAccount).isEqualTo("default")
+        assertThat(noLocalScope.ytTakeoutAccount).isEmpty()
     }
 
     @Test

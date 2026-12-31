@@ -53,9 +53,11 @@ internal fun buildRediscoverAccountScope(
     } else ""
     val lfDefault = lfServer.equals(LibreFmClient.DEFAULT_SERVER, ignoreCase = true)
 
+    val ytScope = ytConnection.accountScopeKey().trim().lowercase(Locale.ROOT)
+    val ytTakeout = ytScope.ifBlank { if (includeLocal) "default" else "" }
     return RediscoverAccountScope(
         includeLocal = includeLocal,
-        ytAccountScope = ytConnection.accountScopeKey(),
+        ytAccountScope = ytScope,
         lastfmUser = lastfmUsername.trim().lowercase(Locale.ROOT),
         listenBrainzAccount = if (lbServer.isNotBlank()) "$lbServer|$lbUser" else "",
         listenBrainzUser = if (lbDefault) lbUser else "",
@@ -63,6 +65,7 @@ internal fun buildRediscoverAccountScope(
         libreFmAccount = if (lfServer.isNotBlank()) "$lfServer|$lfUser" else "",
         libreFmUser = if (lfDefault) lfUser else "",
         libreFmDefaultServer = lfDefault,
+        ytTakeoutAccount = ytTakeout,
     )
 }
 
@@ -127,6 +130,7 @@ class RediscoverRepository @Inject constructor(
                 libreFmAccount = scope.libreFmAccount,
                 libreFmUser = scope.libreFmUser,
                 libreFmDefaultServer = if (scope.libreFmDefaultServer) 1 else 0,
+                ytTakeoutAccount = scope.ytTakeoutAccount,
                 sinceMs = sinceMs,
             ),
         )
@@ -169,6 +173,7 @@ class RediscoverRepository @Inject constructor(
             libreFmAccount = scope.libreFmAccount,
             libreFmUser = scope.libreFmUser,
             libreFmDefaultServer = lfDefaultFlag,
+            ytTakeoutAccount = scope.ytTakeoutAccount,
             maxLastPlayedMs = cutoffMillis,
             limit = MAX_HISTORY_CANDIDATES,
         )
@@ -183,6 +188,7 @@ class RediscoverRepository @Inject constructor(
             libreFmAccount = scope.libreFmAccount,
             libreFmUser = scope.libreFmUser,
             libreFmDefaultServer = lfDefaultFlag,
+            ytTakeoutAccount = scope.ytTakeoutAccount,
             monthDay = monthDay,
             beforeYearStartMs = beforeThisYearMs,
             limit = MAX_ON_THIS_DAY_CANDIDATES,

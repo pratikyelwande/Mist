@@ -2471,6 +2471,7 @@ fun SettingsScreen(
                                     SettingsGroup(rowCount = 1) { _, position ->
                                         val providerSubtitle = when (activeStatsProvider) {
                                             com.lastwave.app.ui.home.HomeStatsSource.LOCAL -> activeStatsProvider.label
+                                            com.lastwave.app.ui.home.HomeStatsSource.YOUTUBE_TAKEOUT -> activeStatsProvider.label
                                             com.lastwave.app.ui.home.HomeStatsSource.LAST_FM ->
                                                 if (session.username.isNotBlank()) textContext.getString(R.string.set_clarity_row, (activeStatsProvider.label).toString(), (session.username).toString())
                                                 else activeStatsProvider.label

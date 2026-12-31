@@ -60,6 +60,11 @@ class RediscoverRepositoryTest {
             scrobbleListen("local", "", "Replayed", "Artist 5", "", nowMs - 91 * day),
             scrobbleListen("local", "", "Replayed", "Artist 5", "", nowMs - 92 * day),
             scrobbleListen("local", "", "Replayed", "Artist 5", "", nowMs - 5 * day),
+            // YouTube Takeout rows scoped to acctA vs acctB
+            scrobbleListen("youtube_takeout", "accta", "YT Old", "Artist 6", "", nowMs - 90 * day),
+            scrobbleListen("youtube_takeout", "accta", "YT Old", "Artist 6", "", nowMs - 91 * day),
+            scrobbleListen("youtube_takeout", "accta", "YT Old", "Artist 6", "", nowMs - 92 * day),
+            scrobbleListen("youtube_takeout", "acctb", "Foreign YT", "Artist 7", "", nowMs - 90 * day),
         )
         dao.insert(rows)
 
@@ -72,10 +77,11 @@ class RediscoverRepositoryTest {
             libreFmAccount = "",
             libreFmUser = "",
             libreFmDefaultServer = 0,
+            ytTakeoutAccount = "accta",
             maxLastPlayedMs = nowMs - 30 * day,
             limit = 100,
         )
-        assertThat(result.map { it.title }).containsExactly("Local Gem", "Alice Classic")
+        assertThat(result.map { it.title }).containsExactly("Local Gem", "Alice Classic", "YT Old")
         val gem = result.single { it.title == "Local Gem" }
         assertThat(gem.playCount).isEqualTo(3L)
         assertThat(gem.distinctDays).isEqualTo(3L)
@@ -90,6 +96,7 @@ class RediscoverRepositoryTest {
             libreFmAccount = "",
             libreFmUser = "",
             libreFmDefaultServer = 0,
+            ytTakeoutAccount = "",
             maxLastPlayedMs = nowMs - 30 * day,
             limit = 100,
         )
@@ -98,7 +105,7 @@ class RediscoverRepositoryTest {
         // History deletion clears immediately
         dao.clearAll()
         assertThat(
-            dao.getRediscoverCandidates(1, "alice", "", "", 0, "", "", 0, nowMs - 30 * day, 100),
+            dao.getRediscoverCandidates(1, "alice", "", "", 0, "", "", 0, "", nowMs - 30 * day, 100),
         ).isEmpty()
     } }
 
@@ -113,7 +120,7 @@ class RediscoverRepositoryTest {
             ),
         )
         val beforeYearStart = LocalDate.of(2026, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli()
-        val hits = dao.getOnThisDayCandidates(1, "", "", "", 0, "", "", 0, "12-30", beforeYearStart, 40)
+        val hits = dao.getOnThisDayCandidates(1, "", "", "", 0, "", "", 0, "", "12-30", beforeYearStart, 40)
         assertThat(hits.map { it.title }).containsExactly("Throwback")
     } }
 
@@ -130,7 +137,7 @@ class RediscoverRepositoryTest {
         statsDao.upsert(SongPlayStatsEntity("track 1|artist 1", "Track 1", "Artist 1", "vid1", playCount = 9, lastPlayedAtMillis = nowMs - 80 * day))
 
         val startMs = System.nanoTime()
-        val rows = dao.getRediscoverCandidates(1, "", "", "", 0, "", "", 0, nowMs - 30 * day, 400)
+        val rows = dao.getRediscoverCandidates(1, "", "", "", 0, "", "", 0, "", nowMs - 30 * day, 400)
         val ranked = RediscoverRanker.rank(
             candidates = rows.map {
                 RediscoverCandidate(

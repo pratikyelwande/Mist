@@ -128,10 +128,10 @@ class RediscoverViewModel @Inject constructor(
             }
         }
 
-        // Invalidate immediately if the user clears or imports listening history.
+        // Invalidate immediately whenever listening history changes (clear, import, or delete).
         viewModelScope.launch(Dispatchers.IO) {
             repository.observeHistoryCount().distinctUntilChanged().collect { count ->
-                if (lastHistoryCount >= 0 && ((lastHistoryCount > 0 && count == 0) || (lastHistoryCount == 0 && count > 0))) {
+                if (lastHistoryCount >= 0 && count != lastHistoryCount) {
                     lastSnapshot = null
                     repository.clearCache()
                     refreshInternal(force = true)
