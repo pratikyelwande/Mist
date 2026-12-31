@@ -55,12 +55,16 @@ import kotlin.math.roundToLong
 internal class SpeakerViewModel @Inject constructor(
     private val controller: SpeakerModeController,
     private val settings: SettingsPreferences,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
 ) : ViewModel() {
     val state = controller.state
     val displayName = settings.settings.map { it.speakerDisplayName }
 
-    fun start(host: Boolean, nearby: Boolean, online: Boolean, name: String) {
-        controller.start(host, nearby, online, name)
+    fun start(host: Boolean, online: Boolean, name: String) {
+        val nearbyAllowed = speakerPermissions(nearby = true).all {
+            ContextCompat.checkSelfPermission(appContext, it) == PackageManager.PERMISSION_GRANTED
+        }
+        controller.start(host, nearbyAllowed, online, name)
         viewModelScope.launch { settings.setSpeakerDisplayName(name) }
     }
 
@@ -81,7 +85,6 @@ private fun SpeakerModeSetupDialog(model: SpeakerViewModel) {
     val storedName by model.displayName.collectAsStateWithLifecycle(initialValue = "")
     var editedName by rememberSaveable { mutableStateOf<String?>(null) }
     val name = editedName ?: storedName.ifBlank { Build.MODEL }.take(24)
-    var nearby by rememberSaveable { mutableStateOf(false) }
     var online by rememberSaveable { mutableStateOf(false) }
     Dialog(
         onDismissRequest = model::minimize,
@@ -99,8 +102,8 @@ private fun SpeakerModeSetupDialog(model: SpeakerViewModel) {
                         Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Setup(name, { editedName = it }, nearby, { nearby = it }, online, { online = it }) {
-                            model.start(it, nearby, online, name)
+                        Setup(name, { editedName = it }, online, { online = it }) { asHost ->
+                            model.start(asHost, online, name)
                         }
                     }
                 }
@@ -155,7 +158,7 @@ internal fun SpeakerModeOverlayHost(modifier: Modifier = Modifier) {
                             Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            Room(active, active.isNearby, minimize = model::minimize, backToSetup = model::backToSetup)
+                            Room(active, minimize = model::minimize, backToSetup = model::backToSetup)
                         }
                     }
                 }
@@ -252,16 +255,19 @@ private fun SpeakerModeMiniBanner(
 
 @Composable
 private fun Setup(
-    name: String, rename: (String) -> Unit, nearby: Boolean, changeLink: (Boolean) -> Unit,
-    online: Boolean, changeSource: (Boolean) -> Unit, start: (Boolean) -> Unit,
+    name: String,
+    rename: (String) -> Unit,
+    online: Boolean,
+    changeSource: (Boolean) -> Unit,
+    start: (Boolean) -> Unit,
 ) {
     var host by rememberSaveable { mutableStateOf(false) }
-    var denied by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
-    val required = speakerPermissions(nearby)
+    val required = speakerPermissions(nearby = true)
     fun granted() = required.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+    // Nearby permissions are optional: Wi-Fi / hotspot still works automatically even if declined.
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (granted()) start(host) else denied = true
+        start(host)
     }
     fun open(asHost: Boolean) {
         host = asHost
@@ -269,17 +275,14 @@ private fun Setup(
     }
 
     Text("Start together and stay together", style = MaterialTheme.typography.headlineMedium)
-    Detail("Experimental · 2–5 phones (one host and 1–4 guests). Use built-in speakers. Minimize anytime to browse Home and change songs.")
+    Detail("2–5 phones using built-in speakers. Works over Wi-Fi, either phone’s hotspot, or Nearby automatically.")
     OutlinedTextField(name, { rename(it.take(24)) }, Modifier.fillMaxWidth(), label = { Text("Your name") }, singleLine = true)
-    Choice("Connection", "Wi-Fi or hotspot", "Nearby", nearby, changeLink)
-    Detail(if (nearby) "No router needed. Nearby chooses the wireless connection. Compare the code on both phones."
-        else "Use the same network. If it blocks connections, switch to a phone hotspot or Nearby.")
-    Choice("Music", "Offline Party", "Online", online, changeSource)
-    Detail(if (online) "Use the same mode on every phone. Each phone streams independently and needs internet. The host’s queue must have exact video IDs."
-        else "Queue 1–$MAX_TRACKS tracks from Local songs or Downloads. Every phone needs identical files in Mist. Only track details and controls are shared.")
-    if (denied) Text("Allow device discovery to connect, or try Wi-Fi.", color = MaterialTheme.colorScheme.error)
+    Choice("Music (when hosting)", "Offline Party", "Online", online, changeSource)
+    Detail(if (online) "Online host: each phone streams the same video ID independently. Joining phones auto-detect this."
+        else "Offline Party host: queue 1–$MAX_TRACKS local/downloaded tracks. Every phone needs identical files. Joining phones auto-detect this.")
     Button({ open(true) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Host my queue") }
     FilledTonalButton({ open(false) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Find a room") }
+    Detail("Joining phones don’t pick Wi-Fi, Nearby, or music mode — Mist detects the host automatically.")
 }
 
 @Composable
@@ -301,7 +304,7 @@ private fun Choice(label: String, first: String, second: String, selected: Boole
 }
 
 @Composable
-private fun Room(session: SpeakerSession, nearby: Boolean, minimize: () -> Unit, backToSetup: () -> Unit) {
+private fun Room(session: SpeakerSession, minimize: () -> Unit, backToSetup: () -> Unit) {
     val link = session.link
     val room = session.room
     val status by link.view.collectAsStateWithLifecycle()
@@ -327,19 +330,53 @@ private fun Room(session: SpeakerSession, nearby: Boolean, minimize: () -> Unit,
     }
     if (!room.host && !status.connected) {
         if (status.connecting) {
-            if (status.requests.isEmpty()) Detail("Waiting for the host…")
+            if (status.requests.isEmpty()) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                Detail("Connecting to host…")
+            }
         } else {
             Text("Find a room", style = MaterialTheme.typography.headlineMedium)
-            if (status.rooms.isEmpty()) Detail("Searching… If the host doesn’t appear, try another connection.")
-            status.rooms.forEach { (id, title) ->
-                FilledTonalButton({ link.connect(id) }, Modifier.fillMaxWidth()) { Text(title) }
+            Detail("Scanning Wi-Fi, hotspot, and Nearby automatically…")
+            if (status.rooms.isEmpty()) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                Detail("Keep the host’s Speaker Mode screen open. Either phone can own the hotspot.")
+            } else {
+                status.rooms.forEach { (id, title) ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Button(onClick = { link.connect(id) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Text("Connect")
+                            }
+                        }
+                    }
+                }
             }
-            if (!nearby) {
-                var address by rememberSaveable { mutableStateOf("") }
-                OutlinedTextField(address, { address = it.take(24) }, Modifier.fillMaxWidth(),
-                    label = { Text("Host address and port") }, placeholder = { Text("192.168.1.2:5050") }, singleLine = true)
-                if (address.isNotBlank()) Button({ link.connect(address.trim()) }) { Text("Connect") }
-            }
+            HorizontalDivider()
+            Text("Or connect by address", style = MaterialTheme.typography.labelLarge)
+            var address by rememberSaveable { mutableStateOf("") }
+            OutlinedTextField(
+                address,
+                { address = it.take(32) },
+                Modifier.fillMaxWidth(),
+                label = { Text("Host address and port") },
+                placeholder = { Text("192.168.43.1:5050") },
+                singleLine = true,
+            )
+            val validAddress = address.trim().matches(Regex("[0-9]{1,3}(\\.[0-9]{1,3}){3}:[0-9]{1,5}"))
+            Button(
+                onClick = { link.connect(address.trim()) },
+                enabled = validAddress,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text("Connect") }
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

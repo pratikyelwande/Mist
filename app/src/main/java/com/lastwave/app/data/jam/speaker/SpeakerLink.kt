@@ -14,11 +14,24 @@ internal data class LinkView(
     val connected: Boolean = false,
 )
 
+/** Optional routing sink used when [HybridSpeakerLink] aggregates Wi-Fi/hotspot and Nearby. */
+internal interface SpeakerLinkSink {
+    fun onFound(id: String, title: String?)
+    fun onRequest(pair: PairRequest)
+    fun onDismiss(id: String)
+    fun onJoined(id: String)
+    fun onLost(id: String)
+    fun onIncoming(id: String, packet: ByteArray)
+    fun onHint(text: String)
+    fun onConnecting(active: Boolean)
+}
+
 internal abstract class SpeakerLink(
     protected val scope: CoroutineScope,
     protected val room: SpeakerRoom,
     protected val name: String,
     protected val failure: (String) -> Unit,
+    private val sink: SpeakerLinkSink? = null,
 ) {
     val view = MutableStateFlow(LinkView())
     protected val host get() = room.host
@@ -34,25 +47,43 @@ internal abstract class SpeakerLink(
     open fun close() { closed = true }
 
     protected fun found(id: String, title: String?) {
-        view.update { it.copy(rooms = if (title == null) it.rooms - id else it.rooms + (id to title.take(48))) }
+        if (sink != null) return sink.onFound(id, title)
+        view.update { it.copy(rooms = if (title == null) it.rooms - id else it.rooms + (id to title.take(64))) }
     }
 
     protected fun request(pair: PairRequest) {
+        if (sink != null) return sink.onRequest(pair)
         view.update { it.copy(requests = it.requests + pair) }
     }
 
     protected fun dismiss(id: String) {
+        if (sink != null) return sink.onDismiss(id)
         view.update { state -> state.copy(requests = state.requests.filterNot { it.id == id }) }
+    }
+
+    protected fun hint(text: String) {
+        if (sink != null) return sink.onHint(text)
+        view.update { it.copy(hint = text) }
+    }
+
+    protected fun setConnecting(active: Boolean) {
+        if (sink != null) return sink.onConnecting(active)
+        view.update { it.copy(connecting = active) }
     }
 
     protected fun joined(id: String) {
         if (closed || !peers.add(id)) return
+        if (sink != null) return sink.onJoined(id)
         view.update { it.copy(connected = true, connecting = false, hint = if (host) it.hint else "") }
         room.connected(key(id))
     }
 
     protected fun lost(id: String) {
         if (closed) return
+        if (sink != null) {
+            peers.remove(id)
+            return sink.onLost(id)
+        }
         dismiss(id)
         if (peers.remove(id)) room.lost(key(id))
         if (!host) failure("Connection ended. Rejoin the room or try another connection.")
@@ -60,17 +91,15 @@ internal abstract class SpeakerLink(
 
     protected fun incoming(id: String, packet: ByteArray) {
         if (closed || id !in peers) return
+        if (sink != null) return sink.onIncoming(id, packet)
         try {
             val message = decodeSignal(packet)
-            if (!host && message is Signal.Queue && message.online != room.online) {
-                failure("Choose the same music mode as the host.")
-                return
-            }
+            // Guest automatically adopts the host's music mode (Offline Party vs Online) on first Queue.
             room.receive(key(id), message)
         } catch (_: IllegalArgumentException) {
-            disconnect(key(id))
+            disconnect(id)
         } catch (_: IllegalStateException) {
-            disconnect(key(id))
+            disconnect(id)
         }
     }
 }

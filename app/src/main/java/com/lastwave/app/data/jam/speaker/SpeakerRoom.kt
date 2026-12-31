@@ -42,7 +42,7 @@ internal class SpeakerRoom(
     private val name: String,
     private val output: RoomOutput,
     private val now: () -> Long,
-    val online: Boolean = false,
+    var online: Boolean = false,
 ) {
     val view = MutableStateFlow(RoomView())
     private val members = linkedMapOf<String, Member>()
@@ -195,9 +195,10 @@ internal class SpeakerRoom(
         }
         when (signal) {
             is Queue -> {
-                require(signal.online == online) { "Choose the same music mode as the host." }
-                require((queue == null || signal.revision > queueRevision) &&
-                    signal.tracks.size in 1..MAX_TRACKS && signal.tracks.all { it.valid(signal.online) })
+                require(signal.tracks.size in 1..MAX_TRACKS && signal.tracks.all { it.valid(signal.online) })
+                if (queue == null && !host) online = signal.online
+                require(signal.online == online) { "Host changed music mode." }
+                require(queue == null || signal.revision > queueRevision)
                 queue = signal
                 queueRevision = signal.revision
                 prepared = false
