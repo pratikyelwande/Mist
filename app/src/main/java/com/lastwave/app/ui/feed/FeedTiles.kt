@@ -1,6 +1,11 @@
 package com.lastwave.app.ui.feed
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import com.lastwave.app.ui.common.ExpressiveMotion
+import com.lastwave.app.ui.common.expressivePressScale
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.foundation.BorderStroke
@@ -210,15 +215,16 @@ internal fun ExpressiveGreetingHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 2.dp),
+            .padding(horizontal = 20.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
             text = greeting,
-            style = MaterialTheme.typography.headlineLarge.copy(
-                fontSize = 32.sp,
-                lineHeight = 38.sp,
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontSize = 26.sp,
+                lineHeight = 32.sp,
                 letterSpacing = (-0.5).sp,
+                fontWeight = FontWeight.SemiBold,
             ),
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -227,9 +233,9 @@ internal fun ExpressiveGreetingHeader(
             Text(
                 text = formattedDate.uppercase(),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    letterSpacing = 1.3.sp,
+                    letterSpacing = 1.2.sp,
                 ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
             )
         }
     }
@@ -237,12 +243,14 @@ internal fun ExpressiveGreetingHeader(
 
 @Composable
 internal fun InfiniteRadioLoadingSkeleton(
-    shape: RoundedCornerShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    shape: RoundedCornerShape = RoundedCornerShape(24.dp),
 ) {
     Surface(
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 3.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.4f),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         val placeholderColor = MaterialTheme.colorScheme.surfaceContainerHighest
         Column(
@@ -290,18 +298,16 @@ internal fun QuickTilesLoadingSkeleton() {
 internal fun InfiniteRadioHero(
     quickPicks: List<YouTubeMusicTrack>,
     onPlay: () -> Unit,
-    shape: RoundedCornerShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    shape: RoundedCornerShape = RoundedCornerShape(24.dp),
 ) {
     val haptics = LocalHapticFeedback.current
     val heroArt = quickPicks.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl
     Surface(
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
-        tonalElevation = 2.dp,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp)
-            .padding(bottom = 3.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             if (!heroArt.isNullOrBlank()) {
@@ -387,11 +393,13 @@ internal fun InfiniteRadioHero(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val playInteraction = remember { MutableInteractionSource() }
                     Button(
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                             onPlay()
                         },
+                        interactionSource = playInteraction,
                         enabled = quickPicks.isNotEmpty(),
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
@@ -399,7 +407,9 @@ internal fun InfiniteRadioHero(
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                         ),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-                        modifier = Modifier.height(44.dp),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .expressivePressScale(playInteraction, targetScale = 0.94f),
                     ) {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -639,8 +649,10 @@ internal fun QuickTileCard(
         )
     }
 
+    val tileInteraction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = tileInteraction,
         shape = tileShape,
         color = when {
             isLikedTile -> MaterialTheme.colorScheme.primaryContainer
@@ -655,7 +667,8 @@ internal fun QuickTileCard(
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.10f),
         ),
         modifier = modifier
-            .width(136.dp),
+            .width(136.dp)
+            .expressivePressScale(tileInteraction, targetScale = 0.94f),
     ) {
         Column(
             modifier = Modifier
@@ -789,6 +802,7 @@ internal fun SpeedDialPager(
     }
 
     val tileShape = RoundedCornerShape(14.dp)
+    val reduceMotion = rememberHomeReduceMotion()
     val dieTileContainer = lerp(
         MaterialTheme.colorScheme.surfaceContainerHighest,
         MaterialTheme.colorScheme.primaryContainer,
@@ -822,16 +836,19 @@ internal fun SpeedDialPager(
                         repeat(3) { col ->
                             val slotIndex = row * 3 + col
                             if (slotIndex == SPEED_DIAL_DIE_SLOT) {
+                                val dieInteraction = remember { MutableInteractionSource() }
                                 Surface(
                                     onClick = {
                                         haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                                         onRandomClick(pageTracks)
                                     },
+                                    interactionSource = dieInteraction,
                                     shape = tileShape,
                                     color = dieTileContainer,
                                     modifier = Modifier
                                         .weight(1f)
                                         .aspectRatio(1f)
+                                        .expressivePressScale(dieInteraction, targetScale = 0.93f)
                                         .semantics {
                                             contentDescription = randomCd
                                             role = Role.Button
@@ -860,6 +877,7 @@ internal fun SpeedDialPager(
                                 } else {
                                     val overallIndex = pageIndex * SPEED_DIAL_TRACKS_PER_PAGE + slotIndex
                                     val isCurrent = track.videoId.isNotBlank() && track.videoId == currentPlayingVideoId
+                                    val tileInteraction = remember(track.videoId, overallIndex) { MutableInteractionSource() }
                                     Surface(
                                         shape = tileShape,
                                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -867,7 +885,10 @@ internal fun SpeedDialPager(
                                         modifier = Modifier
                                             .weight(1f)
                                             .aspectRatio(1f)
+                                            .expressivePressScale(tileInteraction, targetScale = 0.94f)
                                             .combinedClickable(
+                                                interactionSource = tileInteraction,
+                                                indication = androidx.compose.material3.ripple(),
                                                 onClick = { onTrackClick(overallIndex) },
                                                 onLongClick = {
                                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -932,14 +953,23 @@ internal fun SpeedDialPager(
             ) {
                 repeat(pages.size) { idx ->
                     val active = idx == pagerState.currentPage
+                    val dotWidth by animateDpAsState(
+                        targetValue = if (active) 18.dp else 6.dp,
+                        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.spatialFast(),
+                        label = "speedDialDotWidth",
+                    )
+                    val dotColor by animateColorAsState(
+                        targetValue = if (active) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.32f),
+                        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.effectsFast(),
+                        label = "speedDialDotColor",
+                    )
                     Box(
                         modifier = Modifier
-                            .size(if (active) 7.dp else 6.dp)
+                            .height(6.dp)
+                            .width(dotWidth)
                             .clip(CircleShape)
-                            .background(
-                                if (active) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-                            ),
+                            .background(dotColor),
                     )
                 }
             }

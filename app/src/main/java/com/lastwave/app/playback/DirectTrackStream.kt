@@ -194,6 +194,12 @@ class DirectTrackStream(
         }
     }
 
+    fun routedIds(): List<Int> = synchronized(trackLock) {
+        val active = track ?: return@synchronized emptyList()
+        if (Build.VERSION.SDK_INT >= 36) active.routedDevices.map { it.id }
+        else listOfNotNull(active.routedDevice?.id)
+    }
+
     fun routedDeviceName(): String? = synchronized(trackLock) {
         runCatching { track?.routedDevice?.productName?.toString() }.getOrNull()
     }

@@ -77,6 +77,19 @@ interface SongPlayStatsDao {
     @Query("SELECT COALESCE(SUM(playCount), 0) + COALESCE(SUM(totalPlayTimeMs), 0) + COUNT(*) FROM song_play_stats")
     fun observeChangeToken(): Flow<Long>
 
+    @Query("""
+        SELECT * FROM song_play_stats
+        WHERE lastPlayedAtMillis > 0
+          AND lastPlayedAtMillis <= :maxLastPlayedMs
+          AND lower(trim(artist)) != 'podcast'
+        ORDER BY playCount DESC, totalPlayTimeMs DESC, lastPlayedAtMillis ASC
+        LIMIT :limit
+    """)
+    suspend fun getRediscoverCandidates(maxLastPlayedMs: Long, limit: Int): List<SongPlayStatsEntity>
+
+    @Query("SELECT trackKey FROM song_play_stats WHERE lastPlayedAtMillis >= :sinceMs")
+    suspend fun getTrackKeysPlayedSince(sinceMs: Long): List<String>
+
     @Query("DELETE FROM song_play_stats")
     suspend fun clearAll()
 }

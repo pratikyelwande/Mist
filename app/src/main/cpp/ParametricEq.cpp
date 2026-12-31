@@ -30,9 +30,8 @@ namespace {
 
 constexpr double kPi = 3.1415926535897932384626433832795;
 
-// Process-wide published configuration. Written under the mutex by the
-// control thread; read lock-free by audio threads, which re-read when the
-// revision moves (a torn read is corrected by the next revision bump).
+// Even revisions are complete snapshots. If a publication overlaps a read,
+// use the previous cascade for one more block without waiting on the writer.
 struct SharedConfig final {
     std::atomic<std::uint32_t> revision{0};
     std::atomic<bool> enabled{false};
@@ -90,6 +89,7 @@ void ParametricEq::publish(
     std::size_t count) noexcept {
     std::lock_guard<std::mutex> lock(publishMutex());
     auto& config = shared();
+    config.revision.fetch_add(1, std::memory_order_acq_rel);
     const std::size_t safeCount = (types == nullptr || frequenciesHz == nullptr ||
         gainsDb == nullptr || qs == nullptr) ? 0U : std::min(count, kMaxFilters);
     for (std::size_t i = 0; i < safeCount; ++i) {
@@ -130,24 +130,22 @@ void ParametricEq::configure(double sampleRate, std::int32_t channels) noexcept 
 }
 
 void ParametricEq::reset() noexcept {
-    for (auto& state : z1_) state.fill(0.0);
-    for (auto& state : z2_) state.fill(0.0);
+    for (auto& state : current_.z1) state.fill(0.0);
+    for (auto& state : current_.z2) state.fill(0.0);
+    fade_ = 0;
 }
 
 void ParametricEq::syncConfiguration() noexcept {
     auto& config = shared();
-    const std::uint32_t revision = config.revision.load(std::memory_order_acquire);
-    if (revision == appliedRevision_ && appliedSampleRate_ == sampleRate_) return;
-    appliedRevision_ = revision;
-    appliedSampleRate_ = sampleRate_;
-    enabled_ = config.enabled.load(std::memory_order_relaxed);
-    const float preampDb = config.preampDb.load(std::memory_order_relaxed);
-    preampGain_ = std::pow(10.0, static_cast<double>(preampDb) / 20.0);
+    const auto revision = config.revision.load(std::memory_order_acquire);
+    if ((revision & 1U) || fade_ > 0 || (revision == appliedRevision_ && appliedSampleRate_ == sampleRate_)) return;
+    const bool enabled = config.enabled.load(std::memory_order_relaxed);
+    Cascade next;
+    if (enabled) next.gain = std::pow(10.0, config.preampDb.load(std::memory_order_relaxed) / 20.0);
     const auto count = std::min(
         static_cast<std::size_t>(std::max(0, config.count.load(std::memory_order_relaxed))),
         kMaxFilters);
-    std::size_t active = 0;
-    for (std::size_t i = 0; i < count; ++i) {
+    for (std::size_t i = 0; enabled && i < count; ++i) {
         if (!config.filterOn[i].load(std::memory_order_relaxed)) continue;
         Spec spec;
         spec.type = config.types[i].load(std::memory_order_relaxed);
@@ -158,24 +156,19 @@ void ParametricEq::syncConfiguration() noexcept {
         if (!passFilter && std::abs(spec.gainDb) < 0.001) continue;
         // A filter above Nyquist at this rate would alias: skip it.
         if (spec.frequency >= sampleRate_ * 0.49) continue;
-        const Coefficients next = design(spec, sampleRate_);
-        // Slots are compacted; keep a slot's state only while it still runs
-        // the same configured filter, so editing one gain never resets the
-        // others (no click), while a toggled filter starts from silence.
-        if (slotSource_[active] != static_cast<std::int32_t>(i)) {
-            z1_[active].fill(0.0);
-            z2_[active].fill(0.0);
-            slotSource_[active] = static_cast<std::int32_t>(i);
-        }
-        coefficients_[active++] = next;
+        next.coefficients[next.count++] = design(spec, sampleRate_);
     }
-    for (std::size_t i = active; i < kMaxFilters; ++i) {
-        z1_[i].fill(0.0);
-        z2_[i].fill(0.0);
-        slotSource_[i] = -1;
+    std::atomic_thread_fence(std::memory_order_acquire);
+    if (revision != config.revision.load(std::memory_order_relaxed)) return;
+    const bool active = next.count != 0 || std::abs(next.gain - 1.0) > 1.0e-6;
+    if (appliedRevision_ != 0xFFFFFFFFU && (active || active_)) {
+        previous_ = current_;
+        fade_ = fadeFrames_ = static_cast<int>(sampleRate_ * 0.02);
     }
-    activeCount_ = active;
-    if (!enabled_) activeCount_ = 0;
+    current_ = next;
+    active_ = active;
+    appliedRevision_ = revision;
+    appliedSampleRate_ = sampleRate_;
 }
 
 bool ParametricEq::process(float* samples, std::int32_t frameCount, std::int32_t channelCount) noexcept {
@@ -184,7 +177,7 @@ bool ParametricEq::process(float* samples, std::int32_t frameCount, std::int32_t
         return false;
     }
     syncConfiguration();
-    if (!enabled_ || (activeCount_ == 0 && std::abs(preampGain_ - 1.0) < 1.0e-6)) return false;
+    if (!active_ && fade_ == 0) return false;
     const auto channels = static_cast<std::size_t>(channelCount);
     const auto frames = static_cast<std::size_t>(frameCount);
     for (std::size_t frame = 0; frame < frames; ++frame) {
@@ -193,16 +186,17 @@ bool ParametricEq::process(float* samples, std::int32_t frameCount, std::int32_t
             const float out = tick(sample[ch], ch);
             sample[ch] = std::isfinite(out) ? out : 0.0F;
         }
+        if (fade_ > 0) --fade_;
     }
     // Denormal / blow-up guard once per block instead of per sample.
-    for (std::size_t i = 0; i < activeCount_; ++i) {
+    for (std::size_t i = 0; i < current_.count; ++i) {
         for (std::size_t ch = 0; ch < channels; ++ch) {
-            if (!std::isfinite(z1_[i][ch]) || !std::isfinite(z2_[i][ch])) {
-                z1_[i][ch] = 0.0;
-                z2_[i][ch] = 0.0;
+            if (!std::isfinite(current_.z1[i][ch]) || !std::isfinite(current_.z2[i][ch])) {
+                current_.z1[i][ch] = 0.0;
+                current_.z2[i][ch] = 0.0;
             } else {
-                if (std::abs(z1_[i][ch]) < 1.0e-20) z1_[i][ch] = 0.0;
-                if (std::abs(z2_[i][ch]) < 1.0e-20) z2_[i][ch] = 0.0;
+                if (std::abs(current_.z1[i][ch]) < 1.0e-20) current_.z1[i][ch] = 0.0;
+                if (std::abs(current_.z2[i][ch]) < 1.0e-20) current_.z2[i][ch] = 0.0;
             }
         }
     }
@@ -212,7 +206,7 @@ bool ParametricEq::process(float* samples, std::int32_t frameCount, std::int32_t
 bool ParametricEq::processPcm(std::uint8_t* data, std::size_t byteCount, std::int32_t encoding) noexcept {
     if (data == nullptr || byteCount == 0) return false;
     syncConfiguration();
-    if (!enabled_ || (activeCount_ == 0 && std::abs(preampGain_ - 1.0) < 1.0e-6)) return false;
+    if (!active_ && fade_ == 0) return false;
     const auto channels = static_cast<std::size_t>(channels_);
     std::size_t bytesPerSample = 0;
     switch (encoding) {
@@ -274,12 +268,13 @@ bool ParametricEq::processPcm(std::uint8_t* data, std::size_t byteCount, std::in
                     break;
             }
         }
+        if (fade_ > 0) --fade_;
     }
-    for (std::size_t i = 0; i < activeCount_; ++i) {
+    for (std::size_t i = 0; i < current_.count; ++i) {
         for (std::size_t ch = 0; ch < channels; ++ch) {
-            if (!std::isfinite(z1_[i][ch]) || !std::isfinite(z2_[i][ch])) {
-                z1_[i][ch] = 0.0;
-                z2_[i][ch] = 0.0;
+            if (!std::isfinite(current_.z1[i][ch]) || !std::isfinite(current_.z2[i][ch])) {
+                current_.z1[i][ch] = 0.0;
+                current_.z2[i][ch] = 0.0;
             }
         }
     }
@@ -368,10 +363,10 @@ double ParametricEq::magnitude(const Coefficients& c, double sampleRate, double 
 double ParametricEq::responseDb(double sampleRate, double frequency) noexcept {
     ParametricEq probe;
     probe.configure(sampleRate, 1);
-    if (!probe.enabled_) return 0.0;
-    double gain = probe.preampGain_;
-    for (std::size_t i = 0; i < probe.activeCount_; ++i) {
-        gain *= magnitude(probe.coefficients_[i], sampleRate, frequency);
+    if (!probe.active_) return 0.0;
+    double gain = probe.current_.gain;
+    for (std::size_t i = 0; i < probe.current_.count; ++i) {
+        gain *= magnitude(probe.current_.coefficients[i], sampleRate, frequency);
     }
     return 20.0 * std::log10(std::max(gain, 1.0e-12));
 }

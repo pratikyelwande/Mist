@@ -40,6 +40,13 @@ data class AutoEqEntry(
     val folderName: String
         get() = URLDecoder.decode(encodedPath.substringAfterLast('/').replace("+", "%2B"), "UTF-8")
 
+    fun validPath(): Boolean = encodedPath.length <= 1024 && encodedPath.none { it in "?#" } &&
+        encodedPath.split('/').all { segment ->
+            val decoded = URLDecoder.decode(segment.replace("+", "%2B"), "UTF-8")
+            decoded.isNotBlank() && decoded != "." && decoded != ".." &&
+                decoded.none { it == '/' || it == '\\' || it.isISOControl() }
+        } && folderName == name
+
     val subtitle: String get() = if (rig.isNullOrBlank()) source else "$source \u2022 $rig"
 }
 
@@ -99,6 +106,7 @@ object AutoEqIndexParser {
             val cols = line.split(',')
             val freq = cols.getOrNull(iF)?.toDoubleOrNull() ?: continue
             val r = cols.getOrNull(iRaw)?.toDoubleOrNull() ?: continue
+            if (!freq.isFinite() || freq <= 0 || !r.isFinite() || (f.isNotEmpty() && freq <= f.last())) continue
             f += freq
             raw += r
             target += if (iTarget >= 0) cols.getOrNull(iTarget)?.toDoubleOrNull() ?: Double.NaN else Double.NaN
@@ -151,12 +159,13 @@ class AutoEqCatalog @Inject constructor(
     /** The lab's ParametricEQ.txt for [entry] (cached on disk after the first download). */
     suspend fun profile(entry: AutoEqEntry): PeqSettings = withContext(Dispatchers.IO) {
         val cache = File(profileDir, key(entry) + ".txt")
-        val text = if (cache.exists() && cache.length() > 0) {
-            cache.readText()
-        } else {
-            download(fileUrl(entry, "${entry.folderName} ParametricEQ.txt")).also { cache.writeText(it) }
-        }
-        ParametricEqText.parse(text) ?: throw IOException("Profile has no filters")
+        fun parse(text: String) = ParametricEqText.parse(text, strict = true)
+            ?.takeIf { it.valid(PeqMath.DEFAULT_SAMPLE_RATE) }
+        if (cache.exists()) parse(cache.readText())?.let { return@withContext it }
+        val text = download(fileUrl(entry, "${entry.folderName} ParametricEQ.txt"))
+        val settings = parse(text) ?: throw IOException("Invalid AutoEQ filters")
+        cache.writeText(text)
+        settings
     }
 
     /** Raw response + target for the chart; null when the lab published no CSV. */
@@ -242,5 +251,57 @@ class AutoEqTargets @Inject constructor(
         const val ASSET = "autoeq_targets.json"
         /** The lab's own target: the published profile is used as-is. */
         const val DEFAULT_TARGET_ID = "default"
+    }
+}
+
+@Serializable
+data class AutoEqStarterFile(
+    val attribution: String = "",
+    val license: String = "MIT",
+    val profiles: List<AutoEqStarter> = emptyList(),
+)
+
+@Serializable
+data class AutoEqStarter(
+    val category: String,
+    val entry: AutoEqEntry,
+    val parametricEq: String,
+) {
+    /** Compact card label without redundant parenthetical measurement notes. */
+    val shortName: String
+        get() = entry.name
+            .removePrefix("Apple ")
+            .removePrefix("Samsung ")
+            .removePrefix("Google ")
+            .removePrefix("Audio-Technica ")
+            .replace(" (ANC mode)", " ANC")
+            .replace(" (3rd generation)", " 3")
+            .replace("x Crinacle ", "")
+
+    fun parsedSettings(): PeqSettings? =
+        ParametricEqText.parse(parametricEq, strict = true)?.takeIf { it.valid(PeqMath.DEFAULT_SAMPLE_RATE) }
+}
+
+/** Bundled, real measured AutoEQ starter profiles (MIT) that work completely offline. */
+@Singleton
+class AutoEqStarters @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    val profiles: List<AutoEqStarter> by lazy {
+        runCatching {
+            context.assets.open(ASSET).bufferedReader().use {
+                json.decodeFromString(AutoEqStarterFile.serializer(), it.readText()).profiles
+            }
+        }.getOrElse {
+            Log.w("AutoEqStarters", "Starter asset unreadable", it)
+            emptyList()
+        }.filter { it.entry.validPath() && it.parsedSettings() != null }
+    }
+
+    companion object {
+        const val ASSET = "autoeq_starters.json"
+        val CATEGORIES = listOf("All", "AirPods", "Buds", "IEM", "Headphones")
     }
 }

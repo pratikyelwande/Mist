@@ -17,6 +17,7 @@ class SpeakerRoomTest {
         val room = SpeakerRoom(id == HOST, id, this, { now + offset })
         var cue: Signal.Cue? = null
         var slow = false
+        var outputDelayMs = 0L
         var skipAck = false
         var started = -1L
         var starts = 0
@@ -28,7 +29,7 @@ class SpeakerRoomTest {
             this.cue = cue
             if (!slow) ready()
         }
-        fun ready() = room.prepared(checkNotNull(cue).round, 180_000)
+        fun ready() = room.prepared(checkNotNull(cue).round, 180_000, outputDelayMs)
         override fun play() {
             started = now
             starts++
@@ -366,5 +367,35 @@ class SpeakerRoomTest {
         assertThrows(IllegalArgumentException::class.java) {
             late.room.receive(HOST, Signal.Queue(tracks, false, false, revision = 0))
         }
+    }
+
+    @Test fun fasterHostWaitsForMeasuredSlowerGuestOutputDelay() {
+        phones[HOST] = host
+        host.outputDelayMs = 20L
+        room.open(tracks)
+        val moto = guest("Motorola", 400).apply { outputDelayMs = 110L }
+        advance(1200)
+        // Re-report with measured warm-up delays before starting.
+        host.ready()
+        moto.ready()
+        advance(100)
+        assertTrue(host.state.canStart)
+        room.toggle()
+        advance(1400)
+        assertTrue(moto.state.playing)
+        assertFalse(host.state.playing)
+        advance(90)
+        assertTrue(host.state.playing)
+        // Pixel host waited 90 ms (110 - 20) so both phones' audible output lands at the exact same instant.
+        assertEquals(host.started + host.outputDelayMs, moto.started + moto.outputDelayMs)
+    }
+
+    @Test fun highRttClockSamplesDoNotMarkGuestSynced() {
+        val clock = RoomClock()
+        repeat(6) { clock.sample(Signal.Pong(100, 300, 301), 390) } // RTT = 289 ms -> unc = 145 ms > 120 ms
+        assertFalse(clock.synced)
+        clock.sample(Signal.Pong(100, 155, 156), 111) // RTT = 10 ms -> unc = 5 ms
+        assertTrue(clock.synced)
+        assertEquals(50L, clock.offset)
     }
 }

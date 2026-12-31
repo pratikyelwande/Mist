@@ -555,6 +555,7 @@ internal fun PlayerModeButton(
     modifier: Modifier = Modifier,
     useGlass: Boolean = true,
     isTranslucent: Boolean = false,
+    profileName: String? = null,
     haptic: HapticFeedbackType = if (active) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -600,8 +601,14 @@ internal fun PlayerModeButton(
             },
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(icon, description, Modifier.size(iconSize))
-            if (active) {
+            if (profileName != null) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(icon, description, Modifier.size(iconSize))
+                    Text(profileName, style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
+                }
+            } else Icon(icon, description, Modifier.size(iconSize))
+            if (active && profileName == null) {
                 Box(
                     Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp)
                         .size(4.dp).background(content, CircleShape),
@@ -664,20 +671,21 @@ internal fun PlayerUtilityControls(
                 isTranslucent = translucent,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
-            val eqEnabled by remember(player) { player.isEqualizerEnabled }
-                .collectAsStateWithLifecycle(initialValue = false)
-            val autoEqEnabled by player.isAutoEqEnabled.collectAsStateWithLifecycle()
-            val isCustomAudio = state.speed != 1f || state.pitch != 1f || eqEnabled || autoEqEnabled
+            val sound by player.autoEqController.applied.collectAsStateWithLifecycle()
+            val studio by player.autoEqController.studio.collectAsStateWithLifecycle()
+            val profileName = sound.activeName
+            val deviceLabel = studio?.route?.output?.label
+            val isCustomAudio = profileName != null || state.speed != 1f || state.pitch != 1f
             val audioDescription = when {
-                eqEnabled && autoEqEnabled -> "Equalizer and Auto EQ active"
-                eqEnabled -> "Equalizer active"
-                autoEqEnabled -> "Auto EQ active"
+                profileName != null && deviceLabel != null -> "Audio Studio · $deviceLabel · $profileName"
+                profileName != null -> "Audio Studio · $profileName"
                 isCustomAudio -> "Audio controls active"
                 else -> textContext.getString(R.string.player_audio_controls)
             }
             PlayerModeButton(
                 active = isCustomAudio,
                 description = audioDescription,
+                profileName = profileName,
                 icon = if (isCustomAudio) Icons.Rounded.Tune else Icons.Rounded.VolumeUp,
                 onClick = onOpenAudioControls,
                 background = segmentColor,

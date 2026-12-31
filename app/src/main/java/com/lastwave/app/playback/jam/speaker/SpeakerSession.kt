@@ -9,6 +9,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -25,6 +26,7 @@ import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.awaitReady
 import com.lastwave.app.playback.toMediaItem
+import com.lastwave.app.playback.updateSignalPath
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.dropWhile
@@ -33,6 +35,8 @@ import javax.inject.Inject
 import kotlin.math.roundToInt
 
 private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
+private const val SPEAKER_SYNC_TAG = "SpeakerSync"
+private const val MIN_ONLINE_BUFFER_AHEAD_MS = 20_000L
 
 internal class SpeakerSession @Inject constructor(
     private val music: MusicPlayer,
@@ -54,6 +58,7 @@ internal class SpeakerSession @Inject constructor(
     private var suppressVolumeEchoUntilMs = 0L
     private var volumeReceiver: BroadcastReceiver? = null
     private var playerVolumeFallback = 1f
+    @Volatile private var priming = false
     var isNearby: Boolean = false
         private set
     val problem = MutableStateFlow<String?>(null)
@@ -80,6 +85,8 @@ internal class SpeakerSession @Inject constructor(
 
     fun start(host: Boolean, nearby: Boolean, online: Boolean, display: String) {
         isNearby = nearby
+        music.isSpeakerModeActive = true
+        music.updateSignalPath()
         val name = display.trim().ifBlank { Build.MODEL }.take(24)
         room = SpeakerRoom(host, name, this, SystemClock::elapsedRealtime, online)
         link = if (nearby) NearbySpeakerLink(context, scope, room, name, ::fail)
@@ -193,7 +200,7 @@ internal class SpeakerSession @Inject constructor(
             audio.getStreamVolume(AudioManager.STREAM_MUSIC) == target
         }.getOrDefault(false)
         playerVolumeFallback = if (updatedStream) 1f else safe
-        deck?.volume = playerVolumeFallback
+        if (!priming && room.view.value.playing) deck?.volume = playerVolumeFallback
     }
 
     override fun prepare(queue: Signal.Queue, cue: Signal.Cue) {
@@ -242,9 +249,20 @@ internal class SpeakerSession @Inject constructor(
                 deck = current
                 checkedRevision = queue.revision
                 current.setAudioAttributes(AudioAttributes.DEFAULT, true)
-                current.volume = playerVolumeFallback
+                if (queue.online) {
+                    val targetAheadMs = minOf(MIN_ONLINE_BUFFER_AHEAD_MS, (current.duration - cue.position).coerceAtLeast(1_000L))
+                    awaitBufferAhead(current, targetAheadMs, title)
+                }
+                current.volume = 0f
+                val warmUpMs = primeAudioOutput(current, cue.position)
                 current.addListener(this@SpeakerSession)
-                room.prepared(cue.round, current.duration)
+                Log.d(
+                    SPEAKER_SYNC_TAG,
+                    "prepared round=${cue.round} host=${room.host} online=${queue.online} " +
+                        "warmUpMs=$warmUpMs bufAheadMs=${(current.bufferedPosition - current.currentPosition).coerceAtLeast(0L)} " +
+                        "offsetMs=${room.clockOffsetMs} rttMs=${room.clockRttMs} uncMs=${room.clockUncertaintyMs}",
+                )
+                room.prepared(cue.round, current.duration, warmUpMs)
             } catch (error: Exception) {
                 currentCoroutineContext().ensureActive()
                 progress.value = ""
@@ -293,9 +311,57 @@ internal class SpeakerSession @Inject constructor(
         }
     }
 
+    private suspend fun awaitBufferAhead(player: ExoPlayer, targetAheadMs: Long, title: String) {
+        withTimeout(45_000) {
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val ahead = (player.bufferedPosition - player.currentPosition).coerceAtLeast(0L)
+                if (ahead >= targetAheadMs) return@withTimeout
+                room.report("Buffering ${ahead / 1000}s / ${targetAheadMs / 1000}s · $title")
+                delay(200)
+            }
+        }
+    }
+
+    /**
+     * Silently warms the decoder, AudioTrack, and speaker amplifier before reporting Ready so
+     * slower hardware (e.g. cold DSP/amplifier ramp) is measured and compensated ahead of start.
+     */
+    private suspend fun primeAudioOutput(player: ExoPlayer, targetPositionMs: Long): Long {
+        priming = true
+        val startElapsed = SystemClock.elapsedRealtime()
+        return try {
+            player.volume = 0f
+            player.play()
+            val deadline = startElapsed + 500L
+            while (SystemClock.elapsedRealtime() < deadline) {
+                currentCoroutineContext().ensureActive()
+                if (player.currentPosition - targetPositionMs >= 20L) break
+                delay(10)
+            }
+            val warmMs = (SystemClock.elapsedRealtime() - startElapsed).coerceIn(0L, MAX_OUTPUT_DELAY)
+            player.pause()
+            player.seekTo(targetPositionMs)
+            withTimeout(10_000) { player.awaitReady() }
+            warmMs
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            runCatching {
+                player.pause()
+                player.seekTo(targetPositionMs)
+            }
+            0L
+        } finally {
+            player.volume = 0f
+            priming = false
+        }
+    }
+
     override fun play() {
         deck?.let {
             if (it.playbackState != Player.STATE_READY) return room.trouble("Buffering")
+            it.volume = playerVolumeFallback
             it.play()
             if (!it.playWhenReady || it.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) {
                 room.trouble("Audio focus lost")
@@ -304,7 +370,10 @@ internal class SpeakerSession @Inject constructor(
     }
 
     override fun pause() {
-        deck?.pause()
+        deck?.let {
+            it.pause()
+            it.volume = 0f
+        }
         speed(1f)
     }
 
@@ -313,7 +382,7 @@ internal class SpeakerSession @Inject constructor(
     }
 
     override fun onEvents(player: Player, events: Player.Events) {
-        if (closed || player !== deck) return
+        if (closed || priming || player !== deck) return
         when {
             player.playerError != null -> room.trouble("Playback failed")
             player.playbackState == Player.STATE_ENDED -> room.ended()
@@ -335,6 +404,8 @@ internal class SpeakerSession @Inject constructor(
         if (closed) return
         closed = true
         music.speakerRoomInterceptor = null
+        music.isSpeakerModeActive = false
+        music.updateSignalPath()
         volumeReceiver?.let { runCatching { context.unregisterReceiver(it) } }
         volumeReceiver = null
         if (::room.isInitialized && !room.host) {

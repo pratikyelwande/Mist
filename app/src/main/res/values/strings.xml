@@ -352,6 +352,8 @@
     <string name="home_section_preview_queues_sub">Previous played queues</string>
     <string name="home_section_quick_picks_title">Quick picks</string>
     <string name="home_section_quick_picks_sub">Quick picks matched to your taste</string>
+    <string name="home_section_rediscover_title">Rediscover</string>
+    <string name="home_section_rediscover_sub">Past favourites you haven\'t played in a while</string>
     <string name="home_section_because_title">Because you listen to</string>
     <string name="home_section_because_sub">Dynamic recommendation shelf</string>
     <string name="home_section_fresh_title">Fresh finds</string>
@@ -864,6 +866,12 @@
     <string name="feed_your_sound_sub">Tap a vibe to start instant radio</string>
     <string name="feed_picked_you">Picked for you</string>
     <string name="feed_quick_picks">Quick picks</string>
+    <string name="rediscover_title">Rediscover</string>
+    <string name="rediscover_shelf_sub">Songs last played %1$d+ days ago</string>
+    <string name="rediscover_empty_title">Building your Rediscover shelf</string>
+    <string name="rediscover_empty_sub">Past favourites from your own listening history</string>
+    <string name="rediscover_add_queue_cd">Add Rediscover songs to queue</string>
+    <string name="rediscover_offline_cd">Offline — showing cached picks</string>
     <string name="feed_speed_dial">Speed dial</string>
     <string name="feed_speed_dial_random">Play random song from Speed dial</string>
     <string name="feed_from_listening">From your listening - refreshed for you</string>
@@ -1497,20 +1505,20 @@
     <string name="autoeq_msg_device_saved">Profile saved for this device</string>
     <string name="autoeq_import">Import</string>
     <string name="autoeq_export">Export</string>
-    <string name="autoeq_import_title">Import Parametric EQ</string>
-    <string name="autoeq_import_hint">Paste Equalizer APO / AutoEQ / SquigLink text</string>
+    <string name="autoeq_import_title">Import sound profile</string>
+    <string name="autoeq_import_hint">Paste Mist JSON or AutoEQ PEQ text</string>
     <string name="autoeq_import_clipboard">Paste from clipboard</string>
     <string name="autoeq_import_file">Open file</string>
     <string name="autoeq_import_apply">Apply</string>
-    <string name="autoeq_import_error">Invalid EQ format. Expected Equalizer APO or AutoEQ ParametricEQ.txt format.</string>
+    <string name="autoeq_import_error">Check the JSON version, filter limits and output sample rate.</string>
     <string name="autoeq_export_copied">Parametric EQ copied to clipboard</string>
     <string name="autoeq_export_share">Share Parametric EQ</string>
     <string name="autoeq_freq_label">Freq (Hz)</string>
     <string name="autoeq_gain_label">Gain (dB)</string>
     <string name="autoeq_q_label">Q</string>
-    <string name="signal_label_autoeq">AutoEQ</string>
-    <string name="signal_detail_autoeq">Correction applied by Mist (changes the samples, Android mixer still bypassed)</string>
-    <string name="signal_verdict_direct_eq">Android mixer bypassed. Mist applies your AutoEQ correction, then the samples go straight to the HAL.</string>
+    <string name="signal_label_autoeq">Mist EQ</string>
+    <string name="signal_detail_autoeq">Mist EQ changes the audio samples</string>
+    <string name="signal_verdict_direct_eq">Android mixer bypassed. Mist applies your sound profile, then the samples go straight to the HAL.</string>
     <string name="signal_direct_eq">DIRECT + EQ</string>
 
     <!-- Recommendations -->

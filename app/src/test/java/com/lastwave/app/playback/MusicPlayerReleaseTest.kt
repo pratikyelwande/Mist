@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.Context
 import androidx.media3.exoplayer.ExoPlayer
 import com.google.common.truth.Truth.assertThat
-import com.lastwave.app.data.local.EqualizerPreferences
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.playback.automix.engine.DualDeckTransportCoordinator
 import dagger.Lazy
@@ -40,9 +39,6 @@ class MusicPlayerReleaseTest {
         val settingsPreferences = mockk<SettingsPreferences>(relaxed = true) {
             every { settings } returns MutableStateFlow(mockk(relaxed = true))
         }
-        val equalizerPreferences = mockk<EqualizerPreferences>(relaxed = true) {
-            every { settings } returns MutableStateFlow(mockk(relaxed = true))
-        }
         autoMixCoordinator = mockk<DualDeckTransportCoordinator>(relaxed = true) {
             every { telemetry } returns MutableStateFlow(mockk(relaxed = true))
             every { isEnabled } returns false
@@ -60,7 +56,6 @@ class MusicPlayerReleaseTest {
             offlineLicense = mockk(relaxed = true),
             segBridge = mockk(relaxed = true),
             settingsPreferences = settingsPreferences,
-            equalizerPreferences = equalizerPreferences,
             discoverRepository = mockk(relaxed = true),
             playlistRepository = mockk(relaxed = true),
             nativeAudioEngine = Lazy { mockk(relaxed = true) },
@@ -78,7 +73,6 @@ class MusicPlayerReleaseTest {
             musicHapticsController = mockk(relaxed = true),
             networkMonitor = mockk(relaxed = true),
             ytMusicAuthManager = mockk(relaxed = true),
-            loudnessPrefs = mockk(relaxed = true),
             previewQueueRepository = Lazy { mockk(relaxed = true) },
         )
     }

@@ -32,16 +32,12 @@ namespace lastwave::audio {
  *
  * One process-wide configuration is published from the control thread
  * ([publish]) and picked up lock-free by every instance on its next block:
- * the native DSP chain (mixer / converter paths) and the in-place processor
- * the Kotlin sink runs on the direct routes (USB exclusive, internal direct,
- * bit-perfect AudioTrack). Each instance owns its own filter state and
- * rebuilds coefficients when the configuration revision or its sample rate
- * changes. Filter state is kept across coefficient changes so edits do not
- * reset the signal.
+ * the native DSP chain and internal direct PCM. Bit-perfect and exclusive
+ * USB output bypass the profile.
  */
 class ParametricEq final {
 public:
-    static constexpr std::size_t kMaxFilters = 20;
+    static constexpr std::size_t kMaxFilters = 20 + 15 + 3; // manual filters, ISO bands, tone controls
     static constexpr std::size_t kMaxChannels = 2;
 
     enum FilterType : std::int32_t {
@@ -111,32 +107,43 @@ private:
     static double magnitude(const Coefficients& c, double sampleRate, double frequency) noexcept;
     void syncConfiguration() noexcept;
 
-    inline float tick(float input, std::size_t channel) noexcept {
-        double value = static_cast<double>(input);
-        for (std::size_t i = 0; i < activeCount_; ++i) {
-            const Coefficients& c = coefficients_[i];
-            double& z1 = z1_[i][channel];
-            double& z2 = z2_[i][channel];
-            const double out = c.b0 * value + z1;
-            z1 = c.b1 * value - c.a1 * out + z2;
-            z2 = c.b2 * value - c.a2 * out;
-            value = out;
+    struct Cascade {
+        double gain{1.0};
+        std::size_t count{0};
+        std::array<Coefficients, kMaxFilters> coefficients{};
+        std::array<std::array<double, kMaxChannels>, kMaxFilters> z1{};
+        std::array<std::array<double, kMaxChannels>, kMaxFilters> z2{};
+
+        double tick(double value, std::size_t channel) noexcept {
+            for (std::size_t i = 0; i < count; ++i) {
+                const auto& c = coefficients[i];
+                const double out = c.b0 * value + z1[i][channel];
+                z1[i][channel] = c.b1 * value - c.a1 * out + z2[i][channel];
+                z2[i][channel] = c.b2 * value - c.a2 * out;
+                value = out;
+            }
+            return value * gain;
         }
-        return static_cast<float>(value * preampGain_);
+    };
+
+    inline float tick(float input, std::size_t channel) noexcept {
+        double value = current_.tick(input, channel);
+        if (fade_ > 0) {
+            const double old = previous_.tick(input, channel);
+            value += (old - value) * fade_ / fadeFrames_;
+        }
+        return static_cast<float>(value);
     }
 
     double sampleRate_{48000.0};
     std::int32_t channels_{2};
     std::uint32_t appliedRevision_{0xFFFFFFFFU};
     double appliedSampleRate_{0.0};
-    bool enabled_{false};
-    double preampGain_{1.0};
-    std::size_t activeCount_{0};
-    std::array<Coefficients, kMaxFilters> coefficients_{};
-    std::array<std::array<double, kMaxChannels>, kMaxFilters> z1_{};
-    std::array<std::array<double, kMaxChannels>, kMaxFilters> z2_{};
-    std::array<std::int32_t, kMaxFilters> slotSource_{
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+    Cascade current_{};
+    Cascade previous_{};
+    int fade_{0};
+    int fadeFrames_{1};
+    bool active_{false};
     std::uint32_t ditherState_{0x12345678U};
 };
 

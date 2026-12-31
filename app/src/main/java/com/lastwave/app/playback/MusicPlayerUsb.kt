@@ -23,6 +23,8 @@ package com.lastwave.app.playback
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceInfo
+import com.lastwave.app.data.autoeq.OutputDevice
+import com.lastwave.app.data.autoeq.OutputStatus
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -666,6 +668,28 @@ internal fun MusicPlayer.updateSignalPath() {
         }
         val dspBypassActuallyActive = !clockFallback &&
             (exclusive || internalSession != null || (bitPerfectEnabled && nativeBitPerfectApplied && sinkDirect && !sinkStale))
+        val profileSink = activePlayer?.let { playerToSink[it] }
+        val source = activePlayer?.audioFormat?.takeIf { snapshot.current != null && !snapshot.isCasting }
+        autoEqController.output(OutputStatus(
+            direct = when {
+                snapshot.isCasting -> OutputDevice("cast", "Cast")
+                exclusive -> OutputDevice("usb:${dac?.name.orEmpty().lowercase()}", dac?.name ?: "USB DAC")
+                else -> null
+            },
+            directRate = exclusiveRate.takeIf { exclusive && it > 0 },
+            source = source?.let { listOfNotNull(it.sampleMimeType, it.sampleRate.takeIf { rate -> rate > 0 }?.let { rate -> "$rate Hz" }).joinToString(" · ") },
+            bypass = when {
+                snapshot.isCasting -> "Cast · local processing bypassed"
+                isSpeakerModeActive -> "Speaker Mode · sound profiles bypassed"
+                exclusive -> "Exclusive USB · sound profiles bypassed"
+                bitPerfectEnabled && !isSpatialAudioCodec(snapshot.audioCodec) -> "Bit-perfect · sound profiles bypassed"
+                systemEffectsEffective -> "System audio effects · sound profiles bypassed"
+                else -> null
+            },
+            sharedVolume = isSpeakerModeActive,
+            directPcm = profileSink?.isDirectEqRoute() == true,
+            platformFallback = profileSink?.platformFallback() == true,
+        ))
         val mixerBypassGranted = audioSinks.any {
             runCatching { it.isPlatformBitPerfectConfigured() }.getOrDefault(false)
         }
@@ -700,7 +724,8 @@ internal fun MusicPlayer.updateSignalPath() {
                 internalDirectWanted = internalPrefOn,
                 internalDirectFailure = internalFailure,
                 bypassRequested = bitPerfectEnabled,
-                parametricEqActive = com.lastwave.app.playback.eq.ParametricEqNative.isEngaged(),
+                parametricEqActive = !exclusive && !bitPerfectEnabled && !systemEffectsEffective &&
+                    profileSink?.platformFallback() != true && com.lastwave.app.playback.eq.ParametricEqNative.isEngaged(),
                 sourceLabel = srcLabel,
                 streamSource = if (initialized) {
                     runCatching { player.currentMediaItem?.mediaMetadata?.extras?.getString("sourceName") }.getOrNull()

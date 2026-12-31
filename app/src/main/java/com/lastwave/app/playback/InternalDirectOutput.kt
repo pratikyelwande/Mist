@@ -121,6 +121,7 @@ data class InternalDirectSession(
     val backend: InternalBackend = InternalBackend.MMAP,
     /** DIRECT_TRACK: Android itself confirmed the track is not mixed. MMAP: exclusivity verified. */
     val directVerified: Boolean = true,
+    val deviceId: Int? = null,
 )
 
 /**
@@ -249,6 +250,11 @@ class InternalDirectOutput @Inject constructor(
     fun isExperimentalQualcommDirect(): Boolean = experimentalQualcommDirect
 
     fun isWanted(): Boolean = wanted
+
+    internal fun routedIds(session: InternalDirectSession): List<Int> =
+        if (Build.VERSION.SDK_INT >= 31 && session.backend == InternalBackend.DIRECT_TRACK) {
+            track?.routedIds().orEmpty()
+        } else listOfNotNull(session.deviceId)
 
     fun isActive(): Boolean = _session.value != null && isAlive()
 
@@ -616,6 +622,7 @@ class InternalDirectOutput @Inject constructor(
             mmap = info?.mmap == true,
             deviceBufferFrames = deviceBufferFrames,
             backend = InternalBackend.MMAP,
+            deviceId = info?.deviceId?.takeIf { it > 0 },
             directVerified = true,
         )
         Log.i(

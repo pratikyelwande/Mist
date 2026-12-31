@@ -87,6 +87,7 @@ class NativeProcessingAudioSink(
     private val internalDirect: InternalDirectOutput? = null,
     /** Loudness normalization; only touches the processed (non-bit-perfect) output. */
     private val loudness: LoudnessStage? = null,
+    val profileDeck: com.lastwave.app.data.autoeq.PlaybackRoutes.Deck? = null,
 ) : AudioSink {
     private var activeDelegate: DefaultAudioSink = fallbackDelegate
     // Read on the main thread for the signal-path verdict, written on the
@@ -188,11 +189,7 @@ class NativeProcessingAudioSink(
     /** Channel count the shared converter emits while it serves internal direct. */
     private var converterChannels = 2
 
-    /**
-     * AutoEQ on routes where PCM never enters the native Float32 DSP (USB
-     * exclusive, internal direct, Bit-Perfect AudioTrack, platform fallback).
-     * The converter / processed paths get the same EQ inside the native DSP.
-     */
+    // Internal direct PCM skips Float32 DSP unless the converter is active.
     private val directEq = com.lastwave.app.playback.eq.DirectPcmEq()
     /** Buffer already equalised: Media3 retries the same object until consumed. */
     private var directEqBuffer: ByteBuffer? = null
@@ -1032,12 +1029,12 @@ class NativeProcessingAudioSink(
         return target
     }
 
-    /** True when this buffer bypasses the native DSP (where the EQ otherwise runs). */
-    private fun isDirectEqRoute(): Boolean = when {
-        usbExclusive -> !isExclusiveConverting()
-        internalActive -> internalDirect?.requiresResampling() != true
-        else -> !processingActive
-    }
+    fun bypassProfiles() = bitPerfectRequested || usbExclusive || isPlatformBitPerfectConfigured()
+
+    fun platformFallback() = hasConfigured && !processingActive && !internalActive && !bypassProfiles()
+
+    fun isDirectEqRoute() =
+        !bypassProfiles() && internalActive && internalDirect?.requiresResampling() != true
 
     private fun handleRoutedBuffer(
         buffer: ByteBuffer,
@@ -2232,14 +2229,17 @@ class NativeProcessingAudioSink(
         fallbackDelegate.setOffloadDelayPadding(delayInFrames, paddingInFrames)
     }
 
-    fun setFocusVolume(volume: Float, focus: Float) {
+    private var profileCeiling = 1f
+
+    fun setFocusVolume(volume: Float, focus: Float, ceiling: Float = 1f) {
+        profileCeiling = ceiling
         focusGain = focus
         setVolume(volume)
     }
 
     override fun setVolume(volume: Float) {
         requestedVolume = volume
-        lastVolume = volume * focusGain
+        lastVolume = minOf(volume, profileCeiling) * focusGain
         // Focus attenuation must survive Fixed 100% without changing the saved listening volume.
         exclusiveUsb?.setFocusGain(focusGain)
         exclusiveUsb?.setVolume(volume)

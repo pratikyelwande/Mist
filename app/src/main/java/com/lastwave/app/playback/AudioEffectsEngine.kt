@@ -9,7 +9,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Format
 import com.lastwave.app.data.local.EQ_BAND_FREQS_HZ
 import com.lastwave.app.data.local.EQ_MAX_GAIN_DB
-import com.lastwave.app.data.local.EqualizerPreferences
+import com.lastwave.app.data.autoeq.AutoEqController
 import com.lastwave.app.data.local.EqualizerPresets
 import com.lastwave.app.data.local.EqualizerSettings
 import com.lastwave.app.data.local.SettingsPreferences
@@ -41,12 +41,9 @@ import kotlinx.coroutines.sync.withLock
  */
 @Singleton
 class AudioEffectsEngine @Inject constructor(
-    equalizerPreferences: EqualizerPreferences,
+    profiles: AutoEqController,
     settingsPreferences: SettingsPreferences,
     applicationScope: CoroutineScope,
-    // Optional so manually constructed standby engines keep compiling without
-    // the prefs binding; null simply leaves loudness normalization OFF.
-    loudnessPrefs: LoudnessPrefs? = null,
 ) {
     private val effectMutex = Mutex()
     private val applyRequests = Channel<Unit>(Channel.CONFLATED)
@@ -74,22 +71,17 @@ class AudioEffectsEngine @Inject constructor(
             }
         }
         applicationScope.launch(Dispatchers.Default) {
-            equalizerPreferences.settings.collect { settings ->
-                equalizerSettings = settings
+            profiles.applied.collect { sound ->
+                equalizerSettings = sound.profile?.graphicSettings(emptyList()) ?: EqualizerSettings()
+                loudnessMode = sound.loudness.mode
+                loudnessPreampDb = sound.loudness.preampDb
+                refreshLoudnessGain()
                 requestApply()
             }
         }
         applicationScope.launch(Dispatchers.Default) {
             settingsPreferences.settings.collect { settings ->
                 studioClarityEnabled = settings.isStudioMasterClarityEnabled
-                requestApply()
-            }
-        }
-        applicationScope.launch(Dispatchers.Default) {
-            loudnessPrefs?.settings?.collect { settings ->
-                loudnessMode = settings.mode
-                loudnessPreampDb = settings.preampDb
-                refreshLoudnessGain()
                 requestApply()
             }
         }

@@ -196,6 +196,7 @@ fun FeedScreen(
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenDiscover: () -> Unit,
+    onOpenRediscover: () -> Unit = {},
     onOpenGenres: () -> Unit = {},
     onOpenFeedPlaylist: (String) -> Unit,
     onOpenPlaylist: (Long) -> Unit = {},
@@ -403,6 +404,7 @@ fun FeedScreen(
         val feedCornerRadiusPx = with(feedCornerDensity) { 28.dp.toPx() }
         val feedCornerTopPx = with(feedCornerDensity) { listTopInset.toPx() }
         val pullState = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
+        val reduceMotion = rememberHomeReduceMotion()
 
         Box(
             modifier = Modifier
@@ -644,6 +646,7 @@ fun FeedScreen(
                         key == "discover_new_music" -> showSynthetic && (discoveryTracks.isNotEmpty() || hasShownDiscovery)
                         key == "preview_queues" -> showSynthetic && previewQueues.isNotEmpty()
                         key == "quick_picks" -> showSynthetic && combinedQuickPicks.isNotEmpty()
+                        key == "rediscover" -> showSynthetic
                         key == "because_you_listen_to" -> showSynthetic && state.feedData.becauseYouListenTo?.items?.isNotEmpty() == true
                         key == "fresh_finds" -> showSynthetic && state.feedData.freshFinds.isNotEmpty()
                         key == "jump_back_in" -> showSynthetic && state.feedData.jumpBackIn.isNotEmpty()
@@ -757,19 +760,12 @@ fun FeedScreen(
                 val isQuickTilesVisible = showSynthetic && isSectionVisible(HomeSection.QUICK_TILES) &&
                     (quickTiles.isNotEmpty() || showInitialPlaceholders)
                 val hasSectionsBelowQuickPicks = isInfiniteRadioVisible || isQuickTilesVisible || bodyContainerKeys.isNotEmpty()
-                val hasSectionsBelowInfiniteRadio = isQuickTilesVisible || bodyContainerKeys.isNotEmpty()
                 val hasSectionsBelowQuickTiles = bodyContainerKeys.isNotEmpty()
                 val topQuickPicksShape = RoundedCornerShape(
                     topStart = 28.dp,
                     topEnd = 28.dp,
                     bottomStart = if (hasSectionsBelowQuickPicks) 0.dp else 28.dp,
                     bottomEnd = if (hasSectionsBelowQuickPicks) 0.dp else 28.dp,
-                )
-                val infiniteRadioShape = RoundedCornerShape(
-                    topStart = if (renderQuickPicksAtTop) 0.dp else 28.dp,
-                    topEnd = if (renderQuickPicksAtTop) 0.dp else 28.dp,
-                    bottomStart = if (hasSectionsBelowInfiniteRadio) 0.dp else 28.dp,
-                    bottomEnd = if (hasSectionsBelowInfiniteRadio) 0.dp else 28.dp,
                 )
                 val quickTilesShape = RoundedCornerShape(
                     topStart = if (isInfiniteRadioVisible || renderQuickPicksAtTop) 0.dp else 28.dp,
@@ -981,6 +977,7 @@ fun FeedScreen(
                                 }
                                 HomeContainerSection(
                                     shape = shape,
+                                    modifier = Modifier.homeSectionEntrance(orderIndex = 0, reduceMotion = reduceMotion),
                                 ) {
                                     FeedSectionHeader(
                                         title = stringResource(R.string.feed_speed_dial),
@@ -1035,33 +1032,21 @@ fun FeedScreen(
                                 ExpressiveGreetingHeader(
                                     greeting = greeting,
                                     formattedDate = formattedDate,
+                                    modifier = Modifier.homeGreetingScrollEffect(listState, reduceMotion),
                                 )
                             }
                         }
 
-                        // Hoist Quick Picks above Infinite Radio and Quick Access whenever it is the first ordered section.
+                        // 4-zone minimalist order: Speed dial -> Quick access -> Rediscover -> Infinite Radio -> discovery & deep browse.
                         if (renderQuickPicksAtTop) {
                             renderQuickPicks(topQuickPicksShape)
-                        }
-
-                        if (isInfiniteRadioVisible) {
-                            feedSectionItem(key = "infinite_radio", contentType = "infinite_radio") {
-                                if (combinedQuickPicks.isEmpty()) {
-                                    InfiniteRadioLoadingSkeleton(shape = infiniteRadioShape)
-                                } else {
-                                    InfiniteRadioHero(
-                                        quickPicks = currentQuickPicks,
-                                        onPlay = viewModel::playInfiniteRadio,
-                                        shape = infiniteRadioShape,
-                                    )
-                                }
-                            }
                         }
 
                         if (isQuickTilesVisible) {
                             feedSectionItem(key = "quick_tiles", contentType = "quick_tiles") {
                                 HomeContainerSection(
                                     shape = quickTilesShape,
+                                    modifier = Modifier.homeSectionEntrance(orderIndex = 1, reduceMotion = reduceMotion),
                                 ) {
                                     val quickAccessTitle = stringResource(R.string.feed_quick_access)
                                     FeedSectionHeader(
@@ -1117,7 +1102,7 @@ fun FeedScreen(
                                             }
                                         }
                                     }
-                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Spacer(modifier = Modifier.height(8.dp))
                                     if (quickTiles.isEmpty()) QuickTilesLoadingSkeleton() else QuickTilesGrid(
                                         tiles = quickTiles,
                                         onTileClick = { tile ->
@@ -1148,6 +1133,35 @@ fun FeedScreen(
                                             }
                                         },
                                     )
+                                }
+                            }
+                        }
+
+                        val hoistRediscover = orderedFeedSections.indexOf("rediscover") in 0..1
+                        if (hoistRediscover && "rediscover" in bodyContainerKeys) {
+                            feedSectionItem(key = "rediscover_top", contentType = "rediscover") {
+                                Box(Modifier.homeSectionEntrance(orderIndex = 2, reduceMotion = reduceMotion)) {
+                                    com.lastwave.app.ui.rediscover.RediscoverShelf(
+                                        shape = RoundedCornerShape(0.dp),
+                                        onSeeAll = onOpenRediscover,
+                                        onLongClickHeader = { sectionMenuTarget = "rediscover" to "Rediscover" },
+                                    )
+                                }
+                            }
+                        }
+
+                        if (isInfiniteRadioVisible) {
+                            feedSectionItem(key = "infinite_radio", contentType = "infinite_radio") {
+                                Box(Modifier.homeSectionEntrance(orderIndex = 3, reduceMotion = reduceMotion)) {
+                                    if (combinedQuickPicks.isEmpty()) {
+                                        InfiniteRadioLoadingSkeleton(shape = RoundedCornerShape(24.dp))
+                                    } else {
+                                        InfiniteRadioHero(
+                                            quickPicks = currentQuickPicks,
+                                            onPlay = viewModel::playInfiniteRadio,
+                                            shape = RoundedCornerShape(24.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1282,6 +1296,17 @@ fun FeedScreen(
                                 }
                                 sectionKey == "quick_picks" -> {
                                     renderQuickPicks(getContainerShape("quick_picks"))
+                                }
+                                sectionKey == "rediscover" -> {
+                                    if (!hoistRediscover) {
+                                        feedSectionItem(key = "rediscover", contentType = "rediscover") {
+                                            com.lastwave.app.ui.rediscover.RediscoverShelf(
+                                                shape = getContainerShape("rediscover"),
+                                                onSeeAll = onOpenRediscover,
+                                                onLongClickHeader = { sectionMenuTarget = "rediscover" to "Rediscover" },
+                                            )
+                                        }
+                                    }
                                 }
                                 sectionKey == "because_you_listen_to" -> {
                                     state.feedData.becauseYouListenTo?.takeIf { it.items.isNotEmpty() }?.let { section ->
