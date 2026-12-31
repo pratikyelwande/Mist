@@ -128,10 +128,14 @@ class RediscoverViewModel @Inject constructor(
             }
         }
 
-        // Invalidate immediately whenever listening history changes (clear, import, or delete).
+        // Invalidate immediately whenever listening history changes, or on cold start if a
+        // cached empty snapshot survived a restore or external DB update.
         viewModelScope.launch(Dispatchers.IO) {
             repository.observeHistoryCount().distinctUntilChanged().collect { count ->
-                if (lastHistoryCount >= 0 && count != lastHistoryCount) {
+                val changed = lastHistoryCount >= 0 && count != lastHistoryCount
+                val cachedEmptyWithHistory = lastHistoryCount < 0 && count > 0 &&
+                    (lastSnapshot ?: repository.loadCachedSnapshot())?.let { it.shelf.isEmpty() && it.allRanked.isEmpty() } == true
+                if (changed || cachedEmptyWithHistory) {
                     lastSnapshot = null
                     repository.clearCache()
                     refreshInternal(force = true)
