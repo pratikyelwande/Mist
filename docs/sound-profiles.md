@@ -3,8 +3,8 @@
 ## Set up a device
 
 1. Open **Settings → Audio → Audio Studio**. Check the output card while audio is playing. **Output details** shows the source and the PCM format Mist can verify. An idle prediction is labelled **Expected output**.
-2. Tap **New** to start flat, or duplicate an existing profile from its menu. Give it a name such as *Commute* or *Night*. Edits save automatically. The saved cards show device assignments, defaults and the shape of each EQ.
-3. Choose **Find a measured model**. Match the full model, generation, measurement configuration and source. For a USB DAC, select the headphones plugged into it. A wired jack or DAC cannot identify passive headphones. Keep a separate preset for each pair.
+2. Pick one of the **15 built-in measured AutoEQ quick profiles** (offline-ready across **AirPods**, **Buds**, **IEM**, and **Headphones** — e.g. AirPods Pro 2 ANC, AirPods 3, AirPods Max, Sony WF-1000XM5, Galaxy Buds2 Pro, Pixel Buds Pro 2, Nothing ear (a), OnePlus Buds Pro 2, Moondrop Chu 2, Truthear Hexa, Truthear Zero RED, KZ ZSN Pro X, Sony WH-1000XM5, Sennheiser HD 600, Audio-Technica ATH-M50x), or tap **Search all** for 8,800+ models.
+3. Expand **My profiles** to manage saved presets, tap **New** to start flat, or duplicate an existing profile from its menu. Give it a name such as *Commute* or *Night*. Edits save automatically, and cards show device assignments, defaults and each EQ curve.
 4. Choose **Set as default for …** from the profile menu. Other presets stay available. **Default for other outputs** chooses the fallback for unknown or unassigned routes. **Unassign** keeps the tuning.
 5. Tap a card for a temporary override. **Reset override** returns to the automatic selection. A change of route also clears the override. Turn **Automatic profiles** off to use the fallback and manual choices only.
 

@@ -253,3 +253,55 @@ class AutoEqTargets @Inject constructor(
         const val DEFAULT_TARGET_ID = "default"
     }
 }
+
+@Serializable
+data class AutoEqStarterFile(
+    val attribution: String = "",
+    val license: String = "MIT",
+    val profiles: List<AutoEqStarter> = emptyList(),
+)
+
+@Serializable
+data class AutoEqStarter(
+    val category: String,
+    val entry: AutoEqEntry,
+    val parametricEq: String,
+) {
+    /** Compact card label without redundant parenthetical measurement notes. */
+    val shortName: String
+        get() = entry.name
+            .removePrefix("Apple ")
+            .removePrefix("Samsung ")
+            .removePrefix("Google ")
+            .removePrefix("Audio-Technica ")
+            .replace(" (ANC mode)", " ANC")
+            .replace(" (3rd generation)", " 3")
+            .replace("x Crinacle ", "")
+
+    fun parsedSettings(): PeqSettings? =
+        ParametricEqText.parse(parametricEq, strict = true)?.takeIf { it.valid(PeqMath.DEFAULT_SAMPLE_RATE) }
+}
+
+/** Bundled, real measured AutoEQ starter profiles (MIT) that work completely offline. */
+@Singleton
+class AutoEqStarters @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    val profiles: List<AutoEqStarter> by lazy {
+        runCatching {
+            context.assets.open(ASSET).bufferedReader().use {
+                json.decodeFromString(AutoEqStarterFile.serializer(), it.readText()).profiles
+            }
+        }.getOrElse {
+            Log.w("AutoEqStarters", "Starter asset unreadable", it)
+            emptyList()
+        }.filter { it.entry.validPath() && it.parsedSettings() != null }
+    }
+
+    companion object {
+        const val ASSET = "autoeq_starters.json"
+        val CATEGORIES = listOf("All", "AirPods", "Buds", "IEM", "Headphones")
+    }
+}

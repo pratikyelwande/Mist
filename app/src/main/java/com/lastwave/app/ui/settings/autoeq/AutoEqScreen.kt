@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,6 +57,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.lastwave.app.data.autoeq.AutoEqStarter
+import com.lastwave.app.data.autoeq.AutoEqStarters
 import com.lastwave.app.data.autoeq.AutoEqTarget
 import com.lastwave.app.data.autoeq.ParametricEqText
 import com.lastwave.app.data.autoeq.ProfileExchange
@@ -165,6 +168,7 @@ fun AutoEqScreen(
     val storageError by viewModel.storageError.collectAsStateWithLifecycle()
     val applied by viewModel.applied.collectAsStateWithLifecycle()
     val targets by viewModel.targets.collectAsStateWithLifecycle()
+    val starters by viewModel.starters.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val previous by viewModel.previous.collectAsStateWithLifecycle()
     val studio = current ?: return Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -174,6 +178,8 @@ fun AutoEqScreen(
     val state = profile.correction
     val rate = studio.route.dspRate
     var advanced by rememberSaveable { mutableStateOf(false) }
+    var starterCategory by rememberSaveable { mutableStateOf("All") }
+    var profilesExpanded by rememberSaveable { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
     var importOpen by remember { mutableStateOf(false) }
     var graphicOpen by remember { mutableStateOf(false) }
@@ -201,7 +207,7 @@ fun AutoEqScreen(
         modifier = Modifier.statusBarsPadding().navigationBarsPadding().fillMaxSize(),
         contentPadding = PaddingValues(bottom = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp),
@@ -219,59 +225,74 @@ fun AutoEqScreen(
             if (busy) LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         }
         item { OutputCard(studio, applied.warning, viewModel) }
-        if (studio.library.profiles.any { it.device != null }) {
-            item { SavedDevices(studio, viewModel) }
-        }
-        item {
-            Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Saved profiles", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                FilledTonalButton(onClick = { naming = NameAction("New profile") }) {
-                    Icon(Icons.Rounded.Add, null)
-                    Text("New")
-                }
+        if (starters.isNotEmpty()) {
+            item {
+                StarterProfilesStrip(
+                    starters = starters,
+                    selectedCategory = starterCategory,
+                    activeEncodedPath = state.entry?.encodedPath?.takeIf { profile.peqEnabled },
+                    onCategorySelect = { starterCategory = it },
+                    onStarterClick = { starter ->
+                        viewModel.applyStarter(starter) { name ->
+                            Toast.makeText(context, "Applied $name", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onSearchAll = { searchOpen = true },
+                )
             }
         }
-        items(studio.library.profiles, key = { it.id }) { saved ->
-            SavedProfile(saved, studio, viewModel, onName = { naming = it }, onDelete = { deleting = saved })
-        }
         item {
-            SectionCard {
-                Text(profile.name, style = MaterialTheme.typography.titleLarge)
-                val entry = state.entry
-                Text(entry?.name ?: "Custom tuning", style = MaterialTheme.typography.titleMedium)
-                if (entry != null) {
-                    val target = targets.find { it.id == state.targetId }?.name ?: stringResource(R.string.autoeq_target_default)
-                    Text("${entry.source} · ${entry.rig ?: "Rig unavailable"} · $target")
-                    if (state.isCustom) Text(stringResource(R.string.autoeq_custom_hint))
-                }
-                TextButton(onClick = { searchOpen = true }, enabled = !busy) {
-                    Icon(Icons.Rounded.Search, null)
-                    Text("Find a measured model")
-                }
-                if (entry != null) {
-                    TextButton(onClick = { viewModel.edit { it.copy(correction = AutoEqState(), peqEnabled = false) } }) {
-                        Text("Remove correction")
-                    }
-                }
-                ConnectedButtonGroup(listOf(ConnectedButtonItem("Simple"), ConnectedButtonItem("Advanced")),
-                    if (advanced) 1 else 0, { advanced = it == 1 })
-                FlowRow {
-                    if (previous != null) TextButton(onClick = { viewModel.restore(true) }) { Text("Undo") }
-                    TextButton(onClick = { viewModel.restore(false) }) { Text("Restore original") }
-                }
-                if (studio.status.bypass == null && !studio.status.platformFallback && com.lastwave.app.playback.eq.ParametricEqNative.isAvailable) {
-                    Text("Level-matched EQ preview", style = MaterialTheme.typography.labelLarge)
-                    ConnectedButtonGroup(
-                        listOf(ConnectedButtonItem("A · Original"), ConnectedButtonItem("B · Edit"), ConnectedButtonItem("Off")),
-                        when (studio.comparison?.playOriginal) { true -> 0; false -> 1; null -> 2 },
-                        { viewModel.compare(listOf(true, false, null)[it]) },
-                    )
-                }
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                ConnectedButtonGroup(
+                    listOf(ConnectedButtonItem("Simple"), ConnectedButtonItem("Advanced")),
+                    if (advanced) 1 else 0,
+                    { advanced = it == 1 },
+                )
             }
         }
         if (!advanced) {
             item { SimpleControls(profile, viewModel) }
         } else {
+            item {
+                SectionCard {
+                    Text(profile.name, style = MaterialTheme.typography.titleLarge)
+                    val entry = state.entry
+                    Text(entry?.name ?: "Custom tuning", style = MaterialTheme.typography.titleMedium)
+                    if (entry != null) {
+                        val target = targets.find { it.id == state.targetId }?.name ?: stringResource(R.string.autoeq_target_default)
+                        Text("${entry.source} · ${entry.rig ?: "Rig unavailable"} · $target",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (state.isCustom) Text(stringResource(R.string.autoeq_custom_hint),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { searchOpen = true }, enabled = !busy) {
+                            Icon(Icons.Rounded.Search, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Search all models")
+                        }
+                        if (entry != null) {
+                            TextButton(onClick = { viewModel.edit { it.copy(correction = AutoEqState(), peqEnabled = false) } }) {
+                                Text("Remove correction")
+                            }
+                        }
+                        if (previous != null) TextButton(onClick = { viewModel.restore(true) }) { Text("Undo") }
+                        TextButton(onClick = { viewModel.restore(false) }) { Text("Restore original") }
+                    }
+                    if (studio.status.bypass == null && !studio.status.platformFallback && com.lastwave.app.playback.eq.ParametricEqNative.isAvailable) {
+                        Spacer(Modifier.height(4.dp))
+                        Text("Level-matched A/B preview", style = MaterialTheme.typography.labelLarge)
+                        ConnectedButtonGroup(
+                            listOf(ConnectedButtonItem("A · Original"), ConnectedButtonItem("B · Edit"), ConnectedButtonItem("Off")),
+                            when (studio.comparison?.playOriginal) { true -> 0; false -> 1; null -> 2 },
+                            { viewModel.compare(listOf(true, false, null)[it]) },
+                        )
+                    }
+                }
+            }
             item {
                 SectionCard {
                     Text("Frequency response", style = MaterialTheme.typography.titleMedium)
@@ -323,6 +344,30 @@ fun AutoEqScreen(
                     expandedFilter = state.settings.filters.size
                     viewModel.addFilter()
                 }) { Text(stringResource(R.string.autoeq_add_filter)) }
+            }
+        }
+        item {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = { profilesExpanded = !profilesExpanded }, modifier = Modifier.weight(1f)) {
+                    Icon(if (profilesExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
+                    Spacer(Modifier.width(4.dp))
+                    Text("My profiles (${studio.library.profiles.size})", style = MaterialTheme.typography.titleMedium)
+                }
+                FilledTonalButton(onClick = { naming = NameAction("New profile") }) {
+                    Icon(Icons.Rounded.Add, null)
+                    Text("New")
+                }
+            }
+        }
+        if (profilesExpanded) {
+            if (studio.library.profiles.any { it.device != null }) {
+                item { SavedDevices(studio, viewModel) }
+            }
+            items(studio.library.profiles, key = { it.id }) { saved ->
+                SavedProfile(saved, studio, viewModel, onName = { naming = it }, onDelete = { deleting = saved })
             }
         }
         item {
@@ -550,6 +595,103 @@ private fun SavedProfile(
 }
 
 @Composable
+private fun StarterProfilesStrip(
+    starters: List<AutoEqStarter>,
+    selectedCategory: String,
+    activeEncodedPath: String?,
+    onCategorySelect: (String) -> Unit,
+    onStarterClick: (AutoEqStarter) -> Unit,
+    onSearchAll: () -> Unit,
+) {
+    val reduceMotion = rememberAudioReduceMotion()
+    val filtered = remember(starters, selectedCategory) {
+        if (selectedCategory == "All") starters else starters.filter { it.category == selectedCategory }
+    }
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Quick profiles", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "One-tap AutoEQ presets for popular gear",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = onSearchAll) {
+                Icon(Icons.Rounded.Search, null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Search all")
+            }
+        }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(AutoEqStarters.CATEGORIES) { cat ->
+                FilterChip(
+                    selected = selectedCategory == cat,
+                    onClick = { onCategorySelect(cat) },
+                    label = { Text(cat) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
+        }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(filtered, key = { it.entry.encodedPath }) { starter ->
+                val isSelected = starter.entry.encodedPath == activeEncodedPath
+                val interaction = remember { MutableInteractionSource() }
+                Surface(
+                    onClick = { onStarterClick(starter) },
+                    interactionSource = interaction,
+                    shape = RoundedCornerShape(18.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier
+                        .width(164.dp)
+                        .then(if (reduceMotion) Modifier else Modifier.expressivePressScale(interaction, 0.96f)),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            starter.category.uppercase(Locale.ROOT),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                        )
+                        Text(
+                            starter.shortName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            starter.entry.source,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun rememberAudioReduceMotion(): Boolean {
     val context = LocalContext.current
     return remember(context) {
@@ -562,7 +704,8 @@ private fun rememberAudioReduceMotion(): Boolean {
 @Composable
 private fun SimpleControls(profile: SoundProfile, vm: AutoEqViewModel) {
     val activePreset = profile.tone.matchingPreset()
-    SectionCard {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SectionCard {
         Text("Tone", style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TonePreset.entries.forEach { preset ->
@@ -591,7 +734,10 @@ private fun SimpleControls(profile: SoundProfile, vm: AutoEqViewModel) {
         AdjustSlider("Treble", profile.tone.treble, -12.0..12.0, 0.5, { "%+.1f dB".format(Locale.ROOT, it) }) { value ->
             vm.edit { it.copy(tone = it.tone.copy(treble = value)) }
         }
-        Text("Loudness normalization", style = MaterialTheme.typography.titleSmall)
+        }
+        SectionCard {
+            Text("Listening comfort", style = MaterialTheme.typography.titleMedium)
+        Text("Loudness normalization", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ConnectedButtonGroup(LoudnessMode.entries.map { ConnectedButtonItem(it.id.replaceFirstChar(Char::uppercase)) },
             profile.loudness.mode.ordinal, { index ->
                 vm.edit { it.copy(loudness = it.loudness.copy(mode = LoudnessMode.entries[index])) }
@@ -599,9 +745,10 @@ private fun SimpleControls(profile: SoundProfile, vm: AutoEqViewModel) {
         ToggleRow("App volume limit", profile.volumeLimit != null) { on ->
             vm.edit { it.copy(volumeLimit = if (on) .8f else null) }
         }
-        profile.volumeLimit?.let { limit ->
-            AdjustSlider("Maximum", limit.toDouble() * 100, 0.0..100.0, 1.0, { "${it.roundToInt()}%" }) { value ->
-                vm.edit { it.copy(volumeLimit = value.toFloat() / 100f) }
+            profile.volumeLimit?.let { limit ->
+                AdjustSlider("Maximum", limit.toDouble() * 100, 0.0..100.0, 1.0, { "${it.roundToInt()}%" }) { value ->
+                    vm.edit { it.copy(volumeLimit = value.toFloat() / 100f) }
+                }
             }
         }
     }

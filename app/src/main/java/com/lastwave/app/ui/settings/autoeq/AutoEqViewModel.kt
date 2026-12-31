@@ -7,6 +7,8 @@ import com.lastwave.app.data.autoeq.AutoEqCatalog
 import com.lastwave.app.data.autoeq.AutoEqController
 import com.lastwave.app.data.autoeq.AutoEqEntry
 import com.lastwave.app.data.autoeq.AutoEqIndexParser
+import com.lastwave.app.data.autoeq.AutoEqStarter
+import com.lastwave.app.data.autoeq.AutoEqStarters
 import com.lastwave.app.data.autoeq.AutoEqState
 import com.lastwave.app.data.autoeq.AutoEqTarget
 import com.lastwave.app.data.autoeq.Comparison
@@ -37,6 +39,7 @@ import kotlinx.coroutines.withContext
 class AutoEqViewModel @Inject constructor(
     private val controller: AutoEqController,
     private val catalog: AutoEqCatalog,
+    private val starterCatalog: AutoEqStarters,
 ) : ViewModel() {
     val studio = controller.studio
     val applied = controller.applied
@@ -45,6 +48,8 @@ class AutoEqViewModel @Inject constructor(
     val messages = MutableSharedFlow<Int>()
     val targets = flow { emit(withContext(Dispatchers.IO) { controller.availableTargets() }) }
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList<AutoEqTarget>())
+    val starters = flow { emit(withContext(Dispatchers.IO) { starterCatalog.profiles }) }
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList<AutoEqStarter>())
 
     enum class IndexState { IDLE, LOADING, READY, ERROR }
     val query = MutableStateFlow("")
@@ -140,6 +145,42 @@ class AutoEqViewModel @Inject constructor(
         if (current.route.identity != studio.value?.route?.identity) return false
         insert(profile)
         return true
+    }
+
+    fun applyStarter(starter: AutoEqStarter, onApplied: (String) -> Unit = {}) {
+        val current = studio.value ?: return
+        val existing = current.library.profiles.firstOrNull {
+            it.correction.entry?.encodedPath == starter.entry.encodedPath && it.peqEnabled
+        }
+        if (existing != null) {
+            use(existing.id)
+            onApplied(starter.shortName)
+            return
+        }
+        viewModelScope.launch {
+            val base = withContext(Dispatchers.Default) { starter.parsedSettings() } ?: run {
+                messages.emit(R.string.autoeq_msg_download_failed)
+                return@launch
+            }
+            val updated = controller.computed(AutoEqState(entry = starter.entry, base = base))
+            val device = current.route.output?.takeUnless { it.type == "cast" }
+            val created = SoundProfile(
+                id = SoundProfile.newId(),
+                name = starter.shortName.take(80),
+                device = device,
+                correction = updated,
+                peqEnabled = true,
+                graphicEnabled = false,
+                updatedAt = System.currentTimeMillis(),
+            )
+            controller.save { saved ->
+                val withProfile = saved.copy(profiles = saved.profiles + created)
+                if (device != null && device.key !in saved.deviceDefaults) withProfile.assign(created.id, device)
+                else withProfile
+            }
+            use(created.id)
+            onApplied(starter.shortName)
+        }
     }
 
     fun select(entry: AutoEqEntry, onDone: () -> Unit) = refit(onDone) {

@@ -103,4 +103,21 @@ class SoundProfileTest {
         assertThat(mid.frequencyHz).isEqualTo(1800.0)
         assertThat(mid.gainDb).isEqualTo(3.5)
     }
+
+    @Test fun bundledAutoEqStartersAllParseAndPassValidation() {
+        val raw = java.io.File("src/main/assets/${AutoEqStarters.ASSET}").readText()
+        val file = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+            .decodeFromString(AutoEqStarterFile.serializer(), raw)
+        assertThat(file.profiles.size).isAtLeast(12)
+        val categories = file.profiles.map { it.category }.toSet()
+        assertThat(categories).containsAtLeast("AirPods", "Buds", "IEM", "Headphones")
+        for (starter in file.profiles) {
+            assertThat(starter.entry.validPath()).isTrue()
+            val eq = starter.parsedSettings()
+            assertThat(eq).isNotNull()
+            val profile = SoundProfile("s", starter.shortName, correction = AutoEqState(entry = starter.entry, base = eq, settings = eq!!), peqEnabled = true)
+            assertThat(profile.valid(48000.0)).isTrue()
+            assertThat(profile.render(48000.0).preampDb).isAtLeast(-40.0)
+        }
+    }
 }

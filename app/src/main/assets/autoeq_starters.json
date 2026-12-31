@@ -1,0 +1,156 @@
+{
+  "attribution": "Measured profiles from jaakkopasanen/AutoEq (MIT License). Exact model, source, and rig preserved.",
+  "license": "MIT",
+  "profiles": [
+    {
+      "category": "AirPods",
+      "entry": {
+        "name": "Apple AirPods Pro 2 (ANC mode)",
+        "source": "crinacle",
+        "rig": "711",
+        "encodedPath": "crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(ANC%20mode)"
+      },
+      "parametricEq": "Preamp: -3.3 dB\nFilter 1: ON LSC Fc 105 Hz Gain 0.5 dB Q 0.70\nFilter 2: ON PK Fc 427 Hz Gain -2.6 dB Q 0.80\nFilter 3: ON PK Fc 3647 Hz Gain 2.3 dB Q 0.77\nFilter 4: ON PK Fc 9516 Hz Gain 2.8 dB Q 3.44\nFilter 5: ON PK Fc 76 Hz Gain 1.9 dB Q 1.34\nFilter 6: ON HSC Fc 10000 Hz Gain -1.8 dB Q 0.70\nFilter 7: ON PK Fc 5938 Hz Gain 2.6 dB Q 1.27\nFilter 8: ON PK Fc 6486 Hz Gain -6.3 dB Q 5.92\nFilter 9: ON PK Fc 1172 Hz Gain 1.1 dB Q 5.05\nFilter 10: ON PK Fc 3326 Hz Gain -1.9 dB Q 4.40"
+    },
+    {
+      "category": "AirPods",
+      "entry": {
+        "name": "Apple AirPods (3rd generation)",
+        "source": "Rtings",
+        "rig": "Bruel & Kjaer 5128",
+        "encodedPath": "Rtings/Bruel%20&%20Kjaer%205128%20earbud/Apple%20AirPods%20(3rd%20generation)"
+      },
+      "parametricEq": "Preamp: -6.4 dB\nFilter 1: ON LSC Fc 105 Hz Gain 6.9 dB Q 0.70\nFilter 2: ON PK Fc 1838 Hz Gain -3.9 dB Q 2.08\nFilter 3: ON PK Fc 3879 Hz Gain 2.5 dB Q 2.13\nFilter 4: ON PK Fc 64 Hz Gain -5.0 dB Q 0.96\nFilter 5: ON PK Fc 43 Hz Gain 2.7 dB Q 3.38\nFilter 6: ON HSC Fc 10000 Hz Gain 5.5 dB Q 0.70\nFilter 7: ON PK Fc 9961 Hz Gain 2.4 dB Q 1.61\nFilter 8: ON PK Fc 6052 Hz Gain -2.7 dB Q 3.91\nFilter 9: ON PK Fc 724 Hz Gain 1.9 dB Q 2.80\nFilter 10: ON PK Fc 420 Hz Gain -0.6 dB Q 1.89"
+    },
+    {
+      "category": "AirPods",
+      "entry": {
+        "name": "Apple AirPods Max",
+        "source": "oratory1990",
+        "rig": null,
+        "encodedPath": "oratory1990/over-ear/Apple%20AirPods%20Max"
+      },
+      "parametricEq": "Preamp: -4.7 dB\nFilter 1: ON LSC Fc 105 Hz Gain -3.0 dB Q 0.70\nFilter 2: ON PK Fc 7273 Hz Gain 3.6 dB Q 2.41\nFilter 3: ON PK Fc 218 Hz Gain -2.9 dB Q 1.41\nFilter 4: ON PK Fc 1031 Hz Gain -3.2 dB Q 0.99\nFilter 5: ON PK Fc 3185 Hz Gain 3.1 dB Q 0.56\nFilter 6: ON HSC Fc 10000 Hz Gain -5.5 dB Q 0.70\nFilter 7: ON PK Fc 9508 Hz Gain 2.7 dB Q 2.20\nFilter 8: ON PK Fc 66 Hz Gain 0.6 dB Q 1.65\nFilter 9: ON PK Fc 4045 Hz Gain 2.1 dB Q 5.82\nFilter 10: ON PK Fc 4834 Hz Gain -1.8 dB Q 6.00"
+    },
+    {
+      "category": "Buds",
+      "entry": {
+        "name": "Sony WF-1000XM5",
+        "source": "oratory1990",
+        "rig": null,
+        "encodedPath": "oratory1990/in-ear/Sony%20WF-1000XM5"
+      },
+      "parametricEq": "Preamp: -2.6 dB\nFilter 1: ON LSC Fc 105 Hz Gain 5.4 dB Q 0.70\nFilter 2: ON PK Fc 68 Hz Gain -4.8 dB Q 0.27\nFilter 3: ON PK Fc 1377 Hz Gain 2.6 dB Q 0.31\nFilter 4: ON PK Fc 1806 Hz Gain -3.5 dB Q 1.16\nFilter 5: ON PK Fc 6875 Hz Gain 1.8 dB Q 3.49\nFilter 6: ON HSC Fc 10000 Hz Gain 2.3 dB Q 0.70\nFilter 7: ON PK Fc 3757 Hz Gain 0.3 dB Q 2.56\nFilter 8: ON PK Fc 5057 Hz Gain -0.7 dB Q 5.70\nFilter 9: ON PK Fc 449 Hz Gain 0.3 dB Q 4.15\nFilter 10: ON PK Fc 677 Hz Gain -0.2 dB Q 2.75"
+    },
+    {
+      "category": "Buds",
+      "entry": {
+        "name": "Samsung Galaxy Buds2 Pro",
+        "source": "oratory1990",
+        "rig": null,
+        "encodedPath": "oratory1990/in-ear/Samsung%20Galaxy%20Buds2%20Pro"
+      },
+      "parametricEq": "Preamp: -2.3 dB\nFilter 1: ON LSC Fc 105 Hz Gain -2.3 dB Q 0.70\nFilter 2: ON PK Fc 7526 Hz Gain 2.2 dB Q 2.78\nFilter 3: ON PK Fc 266 Hz Gain -0.8 dB Q 1.35\nFilter 4: ON PK Fc 3426 Hz Gain -2.3 dB Q 3.70\nFilter 5: ON PK Fc 64 Hz Gain 2.2 dB Q 1.18\nFilter 6: ON HSC Fc 10000 Hz Gain -3.8 dB Q 0.70\nFilter 7: ON PK Fc 8817 Hz Gain 1.6 dB Q 2.28\nFilter 8: ON PK Fc 2283 Hz Gain 1.2 dB Q 3.75\nFilter 9: ON PK Fc 4955 Hz Gain -1.2 dB Q 5.11\nFilter 10: ON PK Fc 977 Hz Gain 1.0 dB Q 5.18"
+    },
+    {
+      "category": "Buds",
+      "entry": {
+        "name": "Google Pixel Buds Pro 2",
+        "source": "Rtings",
+        "rig": "Bruel & Kjaer 5128",
+        "encodedPath": "Rtings/Bruel%20&%20Kjaer%205128%20in-ear/Google%20Pixel%20Buds%20Pro%202"
+      },
+      "parametricEq": "Preamp: -5.4 dB\nFilter 1: ON LSC Fc 105 Hz Gain -1.5 dB Q 0.70\nFilter 2: ON PK Fc 688 Hz Gain 3.7 dB Q 1.07\nFilter 3: ON PK Fc 319 Hz Gain -2.0 dB Q 0.92\nFilter 4: ON PK Fc 4748 Hz Gain -6.0 dB Q 6.00\nFilter 5: ON PK Fc 8657 Hz Gain -4.4 dB Q 1.70\nFilter 6: ON HSC Fc 10000 Hz Gain 5.5 dB Q 0.70\nFilter 7: ON PK Fc 3800 Hz Gain 3.3 dB Q 5.95\nFilter 8: ON PK Fc 9591 Hz Gain -2.6 dB Q 4.15\nFilter 9: ON PK Fc 6120 Hz Gain -2.0 dB Q 4.30\nFilter 10: ON PK Fc 2469 Hz Gain 0.9 dB Q 4.61"
+    },
+    {
+      "category": "Buds",
+      "entry": {
+        "name": "Nothing ear (a)",
+        "source": "Rtings",
+        "rig": "Bruel & Kjaer 5128",
+        "encodedPath": "Rtings/Bruel%20&%20Kjaer%205128%20in-ear/Nothing%20ear%20(a)"
+      },
+      "parametricEq": "Preamp: -6.6 dB\nFilter 1: ON LSC Fc 105 Hz Gain 0.5 dB Q 0.70\nFilter 2: ON PK Fc 675 Hz Gain 3.8 dB Q 0.94\nFilter 3: ON PK Fc 409 Hz Gain -1.4 dB Q 0.25\nFilter 4: ON PK Fc 5658 Hz Gain -3.2 dB Q 4.24\nFilter 5: ON PK Fc 48 Hz Gain -3.2 dB Q 0.56\nFilter 6: ON HSC Fc 10000 Hz Gain 6.6 dB Q 0.70\nFilter 7: ON PK Fc 372 Hz Gain -1.4 dB Q 3.25\nFilter 8: ON PK Fc 241 Hz Gain 0.8 dB Q 2.69\nFilter 9: ON PK Fc 4414 Hz Gain -0.9 dB Q 3.00\nFilter 10: ON PK Fc 509 Hz Gain 0.7 dB Q 3.63"
+    },
+    {
+      "category": "Buds",
+      "entry": {
+        "name": "OnePlus Buds Pro 2",
+        "source": "Rtings",
+        "rig": "HMS II.3",
+        "encodedPath": "Rtings/HMS%20II.3%20in-ear/OnePlus%20Buds%20Pro%202"
+      },
+      "parametricEq": "Preamp: -3.6 dB\nFilter 1: ON LSC Fc 105 Hz Gain 1.5 dB Q 0.70\nFilter 2: ON PK Fc 726 Hz Gain 3.7 dB Q 2.10\nFilter 3: ON PK Fc 64 Hz Gain -4.7 dB Q 0.62\nFilter 4: ON PK Fc 6307 Hz Gain -5.1 dB Q 1.84\nFilter 5: ON PK Fc 3864 Hz Gain 4.6 dB Q 2.41\nFilter 6: ON HSC Fc 10000 Hz Gain -5.7 dB Q 0.70\nFilter 7: ON PK Fc 1665 Hz Gain -1.4 dB Q 3.42\nFilter 8: ON PK Fc 281 Hz Gain -1.6 dB Q 2.80\nFilter 9: ON PK Fc 150 Hz Gain 1.0 dB Q 3.03\nFilter 10: ON PK Fc 8347 Hz Gain 2.6 dB Q 3.58"
+    },
+    {
+      "category": "IEM",
+      "entry": {
+        "name": "Moondrop Chu 2",
+        "source": "crinacle",
+        "rig": "711",
+        "encodedPath": "crinacle/711%20in-ear/Moondrop%20Chu%202"
+      },
+      "parametricEq": "Preamp: -3.7 dB\nFilter 1: ON LSC Fc 105 Hz Gain -0.2 dB Q 0.70\nFilter 2: ON PK Fc 166 Hz Gain -2.6 dB Q 0.87\nFilter 3: ON PK Fc 5928 Hz Gain 6.7 dB Q 0.95\nFilter 4: ON PK Fc 780 Hz Gain 2.2 dB Q 1.24\nFilter 5: ON PK Fc 4221 Hz Gain -4.4 dB Q 0.80\nFilter 6: ON HSC Fc 10000 Hz Gain -3.1 dB Q 0.70\nFilter 7: ON PK Fc 9560 Hz Gain 1.6 dB Q 2.29\nFilter 8: ON PK Fc 1418 Hz Gain -0.7 dB Q 2.98\nFilter 9: ON PK Fc 1028 Hz Gain 0.5 dB Q 3.66\nFilter 10: ON PK Fc 2167 Hz Gain 0.4 dB Q 4.09"
+    },
+    {
+      "category": "IEM",
+      "entry": {
+        "name": "Truthear Hexa",
+        "source": "oratory1990",
+        "rig": null,
+        "encodedPath": "oratory1990/in-ear/Truthear%20Hexa"
+      },
+      "parametricEq": "Preamp: -3.2 dB\nFilter 1: ON LSC Fc 105 Hz Gain -0.1 dB Q 0.70\nFilter 2: ON PK Fc 4844 Hz Gain 3.4 dB Q 1.81\nFilter 3: ON PK Fc 199 Hz Gain -1.9 dB Q 1.54\nFilter 4: ON PK Fc 62 Hz Gain 1.6 dB Q 1.05\nFilter 5: ON PK Fc 3160 Hz Gain -2.1 dB Q 3.72\nFilter 6: ON HSC Fc 10000 Hz Gain -4.4 dB Q 0.70\nFilter 7: ON PK Fc 707 Hz Gain 1.0 dB Q 1.89\nFilter 8: ON PK Fc 6318 Hz Gain 1.6 dB Q 5.54\nFilter 9: ON PK Fc 349 Hz Gain -0.5 dB Q 2.22\nFilter 10: ON PK Fc 2113 Hz Gain 0.6 dB Q 3.41"
+    },
+    {
+      "category": "IEM",
+      "entry": {
+        "name": "Truthear x Crinacle Zero RED",
+        "source": "oratory1990",
+        "rig": null,
+        "encodedPath": "oratory1990/in-ear/Truthear%20x%20Crinacle%20Zero%20RED"
+      },
+      "parametricEq": "Preamp: -2.1 dB\nFilter 1: ON LSC Fc 105 Hz Gain -0.5 dB Q 0.70\nFilter 2: ON PK Fc 6163 Hz Gain 2.2 dB Q 2.44\nFilter 3: ON PK Fc 341 Hz Gain -1.0 dB Q 1.46\nFilter 4: ON PK Fc 70 Hz Gain 1.0 dB Q 0.61\nFilter 5: ON PK Fc 1284 Hz Gain -0.6 dB Q 2.04\nFilter 6: ON HSC Fc 10000 Hz Gain -1.8 dB Q 0.70\nFilter 7: ON PK Fc 2432 Hz Gain 0.7 dB Q 2.98\nFilter 8: ON PK Fc 3588 Hz Gain -0.6 dB Q 3.06\nFilter 9: ON PK Fc 8541 Hz Gain 1.1 dB Q 3.84\nFilter 10: ON PK Fc 769 Hz Gain 0.2 dB Q 3.01"
+    },
+    {
+      "category": "IEM",
+      "entry": {
+        "name": "KZ ZSN Pro X",
+        "source": "oratory1990",
+        "rig": null,
+        "encodedPath": "oratory1990/in-ear/KZ%20ZSN%20Pro%20X"
+      },
+      "parametricEq": "Preamp: -3.8 dB\nFilter 1: ON LSC Fc 105 Hz Gain 0.8 dB Q 0.70\nFilter 2: ON PK Fc 928 Hz Gain 5.3 dB Q 0.66\nFilter 3: ON PK Fc 166 Hz Gain -3.4 dB Q 0.67\nFilter 4: ON PK Fc 2193 Hz Gain -4.4 dB Q 0.61\nFilter 5: ON PK Fc 3392 Hz Gain 6.1 dB Q 2.82\nFilter 6: ON HSC Fc 10000 Hz Gain -4.4 dB Q 0.70\nFilter 7: ON PK Fc 6459 Hz Gain 3.5 dB Q 5.25\nFilter 8: ON PK Fc 4968 Hz Gain -3.5 dB Q 5.59\nFilter 9: ON PK Fc 4039 Hz Gain 1.3 dB Q 6.00\nFilter 10: ON PK Fc 5964 Hz Gain 0.9 dB Q 5.91"
+    },
+    {
+      "category": "Headphones",
+      "entry": {
+        "name": "Sony WH-1000XM5",
+        "source": "oratory1990",
+        "rig": null,
+        "encodedPath": "oratory1990/over-ear/Sony%20WH-1000XM5"
+      },
+      "parametricEq": "Preamp: -6.2 dB\nFilter 1: ON LSC Fc 105 Hz Gain -3.2 dB Q 0.70\nFilter 2: ON PK Fc 2448 Hz Gain 6.9 dB Q 2.46\nFilter 3: ON PK Fc 173 Hz Gain -5.6 dB Q 0.96\nFilter 4: ON PK Fc 3028 Hz Gain -5.4 dB Q 2.03\nFilter 5: ON PK Fc 1327 Hz Gain 3.3 dB Q 0.58\nFilter 6: ON HSC Fc 10000 Hz Gain 4.9 dB Q 0.70\nFilter 7: ON PK Fc 6110 Hz Gain -2.3 dB Q 5.81\nFilter 8: ON PK Fc 875 Hz Gain -1.2 dB Q 4.07\nFilter 9: ON PK Fc 1197 Hz Gain 1.0 dB Q 3.28\nFilter 10: ON PK Fc 63 Hz Gain 0.4 dB Q 2.13"
+    },
+    {
+      "category": "Headphones",
+      "entry": {
+        "name": "Sennheiser HD 600",
+        "source": "oratory1990",
+        "rig": null,
+        "encodedPath": "oratory1990/over-ear/Sennheiser%20HD%20600"
+      },
+      "parametricEq": "Preamp: -6.3 dB\nFilter 1: ON LSC Fc 105 Hz Gain 6.5 dB Q 0.70\nFilter 2: ON PK Fc 125 Hz Gain -2.7 dB Q 0.55\nFilter 3: ON PK Fc 8445 Hz Gain 3.3 dB Q 1.61\nFilter 4: ON PK Fc 522 Hz Gain 0.7 dB Q 1.02\nFilter 5: ON PK Fc 1298 Hz Gain -1.2 dB Q 2.14\nFilter 6: ON HSC Fc 10000 Hz Gain -3.1 dB Q 0.70\nFilter 7: ON PK Fc 3158 Hz Gain -1.8 dB Q 3.67\nFilter 8: ON PK Fc 2166 Hz Gain 0.9 dB Q 3.32\nFilter 9: ON PK Fc 6639 Hz Gain 2.2 dB Q 5.82\nFilter 10: ON PK Fc 5433 Hz Gain -1.2 dB Q 5.70"
+    },
+    {
+      "category": "Headphones",
+      "entry": {
+        "name": "Audio-Technica ATH-M50x",
+        "source": "oratory1990",
+        "rig": null,
+        "encodedPath": "oratory1990/over-ear/Audio-Technica%20ATH-M50x"
+      },
+      "parametricEq": "Preamp: -3.1 dB\nFilter 1: ON LSC Fc 105 Hz Gain 0.6 dB Q 0.70\nFilter 2: ON PK Fc 156 Hz Gain -5.2 dB Q 0.73\nFilter 3: ON PK Fc 326 Hz Gain 5.3 dB Q 1.59\nFilter 4: ON PK Fc 7077 Hz Gain 2.8 dB Q 2.22\nFilter 5: ON PK Fc 3483 Hz Gain 2.1 dB Q 5.82\nFilter 6: ON HSC Fc 10000 Hz Gain -4.1 dB Q 0.70\nFilter 7: ON PK Fc 45 Hz Gain -1.1 dB Q 1.90\nFilter 8: ON PK Fc 66 Hz Gain 1.4 dB Q 3.59\nFilter 9: ON PK Fc 787 Hz Gain -0.5 dB Q 1.79\nFilter 10: ON PK Fc 1640 Hz Gain 0.9 dB Q 3.41"
+    }
+  ]
+}
