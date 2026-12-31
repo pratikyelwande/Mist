@@ -352,6 +352,8 @@
     <string name="home_section_preview_queues_sub">Previous played queues</string>
     <string name="home_section_quick_picks_title">Quick picks</string>
     <string name="home_section_quick_picks_sub">Quick picks matched to your taste</string>
+    <string name="home_section_rediscover_title">Rediscover</string>
+    <string name="home_section_rediscover_sub">Past favourites you haven\'t played in a while</string>
     <string name="home_section_because_title">Because you listen to</string>
     <string name="home_section_because_sub">Dynamic recommendation shelf</string>
     <string name="home_section_fresh_title">Fresh finds</string>
@@ -864,6 +866,12 @@
     <string name="feed_your_sound_sub">Tap a vibe to start instant radio</string>
     <string name="feed_picked_you">Picked for you</string>
     <string name="feed_quick_picks">Quick picks</string>
+    <string name="rediscover_title">Rediscover</string>
+    <string name="rediscover_shelf_sub">Songs last played %1$d+ days ago</string>
+    <string name="rediscover_empty_title">Building your Rediscover shelf</string>
+    <string name="rediscover_empty_sub">Past favourites from your own listening history</string>
+    <string name="rediscover_add_queue_cd">Add Rediscover songs to queue</string>
+    <string name="rediscover_offline_cd">Offline — showing cached picks</string>
     <string name="feed_speed_dial">Speed dial</string>
     <string name="feed_speed_dial_random">Play random song from Speed dial</string>
     <string name="feed_from_listening">From your listening - refreshed for you</string>

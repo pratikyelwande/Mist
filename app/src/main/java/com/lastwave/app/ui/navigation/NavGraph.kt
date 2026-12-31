@@ -299,6 +299,7 @@ private fun KeptShell(
                 },
                 onOpenSearch = { navController.navigate(Screen.Search.createRoute()) },
                 onOpenDiscover = { navController.navigate(Screen.Discover.route) },
+                onOpenRediscover = { navController.navigate(Screen.Rediscover.route) },
                 onOpenGenres = { navController.navigate(Screen.Genres.route) },
                 onOpenListeningStats = { navController.navigate(Screen.ListeningStats.route) },
                 onOpenWrapped = { navController.navigate(Screen.Wrapped.route) { launchSingleTop = true } },
@@ -633,6 +634,12 @@ private fun RootNavHost(
         composable(Screen.Discover.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 DiscoverScreen(onBack = { navController.safePopBackStack(backStackEntry) })
+            }
+        }
+
+        composable(Screen.Rediscover.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+                com.lastwave.app.ui.rediscover.RediscoverScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 

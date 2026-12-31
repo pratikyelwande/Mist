@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.feed
 
 import androidx.activity.compose.BackHandler
+import com.lastwave.app.ui.common.expressivePressScale
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.foundation.BorderStroke
@@ -757,27 +758,22 @@ internal fun ArtistAvatarCard(
     }
 }
 
+/**
+ * Minimalist section wrapper placing content directly on the theme background.
+ * Uses whitespace and type hierarchy instead of nested card boxes (DESIGN.md).
+ */
 @Composable
 internal fun HomeContainerSection(
     modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(0.dp),
+    @Suppress("UNUSED_PARAMETER") shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(0.dp),
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
-    Surface(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp)
-            .padding(bottom = 3.dp),
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            content = content,
-        )
-    }
+            .padding(top = 12.dp, bottom = 12.dp),
+        content = content,
+    )
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -849,16 +845,21 @@ internal fun FeedSectionHeader(
             )
         }
         if (onActionClick != null) {
+            val actionInteraction = remember { MutableInteractionSource() }
             Surface(
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onActionClick()
                 },
+                interactionSource = actionInteraction,
                 shape = CircleShape,
                 color = if (actionAccent) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
                 // 38 dp glyph pill inside a 48 dp touch target.
-                modifier = Modifier.minimumInteractiveComponentSize().size(38.dp),
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .size(38.dp)
+                    .expressivePressScale(actionInteraction, 0.9f),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(

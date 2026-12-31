@@ -7,6 +7,13 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+data class OfflineTrackRef(
+    val title: String,
+    val artist: String,
+    val filePath: String,
+    val mediaStoreUri: String?,
+)
+
 @Dao
 interface DownloadedTrackDao {
 
@@ -44,6 +51,9 @@ interface DownloadedTrackDao {
 
     @Query("SELECT trackKey FROM downloaded_tracks")
     suspend fun getAllTrackKeys(): List<String>
+
+    @Query("SELECT title, artist, filePath, mediaStoreUri FROM downloaded_tracks")
+    suspend fun getOfflineRefs(): List<OfflineTrackRef>
 
     @Query("SELECT COUNT(*) FROM downloaded_tracks")
     fun count(): Flow<Int>
