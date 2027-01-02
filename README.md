@@ -9,11 +9,54 @@
 
 Mist is an independent Android project maintained by [Pratik Yelwande](https://github.com/pratikyelwande). It’s designed around fast online listening, an easy-to-control queue, and clear feedback when a track can’t play. Local playback is optional. Mist doesn’t run its own music-hosting backend or require a Mist account.
 
-**[Download Mist for Android 10 or newer](https://github.com/pratikyelwande/Mist/releases/latest)** · [All releases](https://github.com/pratikyelwande/Mist/releases)
+**[Download Mist 5.9.0 for Android 10 or newer](https://github.com/pratikyelwande/Mist/releases/latest)** · [Changelog](CHANGELOG.md) · [All releases](https://github.com/pratikyelwande/Mist/releases)
+
+[![Get it on Orion Store](https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png)](https://rookieenough.github.io/Orion-Data/app/?id=mist)
+
+## Screenshots
+
+<p align="center">
+  <a href="docs/screenshots/mist-home.webp"><img src="docs/screenshots/mist-home.webp" alt="Mist Home showing Quick Picks and Infinite Radio" width="210" /></a>
+  <a href="docs/screenshots/mist-now-playing-card.webp"><img src="docs/screenshots/mist-now-playing-card.webp" alt="Mist Now Playing with full-screen artwork and playback controls" width="210" /></a>
+  <a href="docs/screenshots/mist-themes.webp"><img src="docs/screenshots/mist-themes.webp" alt="Mist appearance settings showing five themes" width="210" /></a>
+</p>
+<p align="center">
+  <a href="docs/screenshots/mist-travel-mode.webp"><img src="docs/screenshots/mist-travel-mode.webp" alt="Mist Travel Mode settings for saving music before a trip" width="210" /></a>
+  <a href="docs/screenshots/mist-stats.webp"><img src="docs/screenshots/mist-stats.webp" alt="Mist listening statistics and recent tracks" width="210" /></a>
+</p>
+
+<details>
+<summary>Speaker Mode and design previews</summary>
+
+The Speaker Mode screen shows its setup interface. The artwork study and Stats redesign are mockups, not screenshots of released features.
+
+<p align="center">
+  <a href="docs/screenshots/mist-speaker-mode.webp"><img src="docs/screenshots/mist-speaker-mode.webp" alt="Speaker Mode setup on Android" width="210" /></a>
+  <a href="docs/screenshots/mist-now-playing-artwork-study.webp"><img src="docs/screenshots/mist-now-playing-artwork-study.webp" alt="Now Playing artwork study with a fictional demo track" width="210" /></a>
+  <a href="docs/screenshots/mist-stats-concept.webp"><img src="docs/screenshots/mist-stats-concept.webp" alt="Listening Stats redesign concept with sample data" width="210" /></a>
+</p>
+
+</details>
 
 ## Travel Mode
 
 Choose **Save for trip** on a song, playlist, or Liked Songs. Set an expiry time, storage cap, and download quality. Mist reuses local files and permanent downloads. Only temporary copies are cleaned up when the trip ends. Use offline saving only where the source permits it.
+
+## Themes and Motion
+
+Choose from five persisted Mist themes (**Midnight Mist**, **Song Thumbnail**, **Frost / Nordic Mist**, **Cyber Vapor**, and **Light Mist**) alongside **System / Light / Dark** in a single **Theme** card under **Settings → Appearance**. **Dynamic Now Playing** is on by default so each song's major cover color temporarily tints the app on top of your selected base theme (returning to your base theme when idle or toggled off), while keeping Now Playing's zoomed full-bleed cover artwork. Switching themes crossfades player colors without restarting playback. Player transitions use shared-element morphing between the mini-player and Now Playing, velocity-sensitive sheet and queue drag settling, tap-only Like burst feedback, and geometric Play/Pause morphing with reduced-motion support. Home now opens with a 3×3 **Speed dial** pager with a 5-dot die random-play tile. See [Themes and Player Motion](docs/themes-and-motion.md).
+
+## Home & Rediscover
+
+Home uses a minimalist, reduced-motion-aware 4-zone layout starting with the 3×3 **Speed dial** pager, **Quick access**, an on-device **Rediscover** shelf (collapsing cleanly when empty), and **Infinite Radio**. Open **See all** on Rediscover to filter by recency (30 days to 1 year), sort by **Best Match**, **Oldest**, or **Most Played**, and hide or snooze suggestions. You can also import **YouTube Music Takeout** JSON/ZIP history locally to unify **Stats** and **Rediscover** without sending history to a backend. See [Rediscover](docs/rediscover.md) and [Listening History Import](docs/listening-history-import.md).
+
+## Speaker Mode
+
+Open **Speaker Mode** from the account menu, Settings, or a track’s three-dot menu to play in sync across **2–5 Android phones**. Mist automatically scans **Wi-Fi, phone hotspots (whether the host or guest owns the hotspot), and Google Nearby** and displays explicit **Connect** buttons — joining phones need zero transport or music-mode toggles and auto-adopt the host’s **Offline Party** or **Online** mode. Hosts can choose **Auto (2–5)** or a fixed room size (**2–5**), sync **Room volume** via slider or hardware volume buttons (guests restore their previous media volume on exit), and minimize to browse Home, Search, or Library while keeping the room live. See [Speaker Mode](docs/jam-speaker-mode.md).
+
+## Audio Studio (Sound Profiles)
+
+Open **Settings → Audio → Audio Studio** to save different tunings for each output (IEMs, AirPods, earbuds, headphones, USB DACs, car audio and speakers). Pick from **17 built-in offline AutoEQ quick profiles**, search 8,800+ models, or tune in Simple (Balanced, Deep Bass, Vocal, Warm, Bright, Acoustic, Custom + bass/midrange/treble) or Advanced (15-band graphic + up to 20-band parametric EQ) mode. [Sound Profiles](docs/sound-profiles.md) explains automatic switching, offline use, sharing and processing limits.
 
 ## Roadmap
 
@@ -23,7 +66,7 @@ Choose **Save for trip** on a song, playlist, or Liked Songs. Set an expiry time
 
 ## Build and contribute
 
-Mist uses Kotlin, Jetpack Compose, and Media3. See [Contributing](CONTRIBUTING.md) for Android setup, local checks, and contributor PRs into `dev`. See the [Code of Conduct](CODE_OF_CONDUCT.md) and [Security Policy](SECURITY.md) before reporting concerns.
+Mist uses Kotlin, Jetpack Compose, and Media3. See [Contributing](CONTRIBUTING.md) for Android setup, local checks, and contributor PRs into `dev`, and the [Release Process](docs/releasing.md) for signing and verification. See the [Code of Conduct](CODE_OF_CONDUCT.md) and [Security Policy](SECURITY.md) before reporting concerns.
 
 ## Disclaimer
 
