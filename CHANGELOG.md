@@ -2,6 +2,28 @@
 
 All notable Mist releases follow [Semantic Versioning](https://semver.org/) and the spirit of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 5.9.0 · 2026-12-31
+
+Mist 5.9.0 introduces the minimalist animated Home redesign with on-device **Rediscover**, ships the full **Audio Studio** (Sound Profiles) tuning experience with **17 bundled AutoEQ quick profiles**, unifies Stats and Rediscover with **YouTube Music Takeout** history imports, and upgrades **Speaker Mode** with automatic Wi-Fi/hotspot/Nearby room discovery and tighter playback sync.
+
+### Added
+- **Minimalist animated Home & Rediscover** (PR #37, PR #38): redesigned Home into a borderless 4-zone layout (`Greeting → Speed dial → Quick access → Rediscover → Infinite Radio → My genres → Discover New Music`) with reduced-motion-aware spring animations (`HomeMotion.kt`), an animated Speed Dial pill, a Quick-Picks-style **Rediscover** shelf (collapses cleanly when no eligible history exists), and a dedicated **Rediscover** screen with deterministic scoring, recency windows (30/60/90 days, 6 months, 1 year), artist diversity, hide/snooze feedback, and fixed multi-group sorting (`Best Match`, `Oldest`, `Most Played`).
+- **Audio Studio (Sound Profiles)** (PR #37, PR #33): consolidated EQ/AutoEQ/loudness into device-aware local Sound Profiles under **Settings → Audio → Audio Studio** with **17 real measured offline AutoEQ quick profiles** (including Apple EarPods and TANGZU Wan'er 2 from `jaakkopasanen/AutoEq`, MIT), 8,800+ searchable models, Simple tone presets (**Balanced, Deep Bass, Vocal, Warm, Bright, Acoustic, Custom**) with bass/midrange/treble sliders, Advanced 15-band graphic + up to 20-band parametric EQ, animated reduced-motion-aware response curve, level-matched A/B preview, combined headroom management, car-mode display hints, private JSON/PEQ import-export, and automatic bypass/restore during Speaker Mode.
+- **YouTube Music Takeout history import & unified Stats** (PR #38, #36): streaming pure-Kotlin JSON/ZIP importer (`64 MB` / `100k` event cap, Zip-Slip rejection, YouTube Music only, drops URLs/IPs/private fields), batched overlap-deduplicated Room inserts (180 s one-to-one window), per-source coverage & delete controls, and `ytTakeoutAccount` integration across all Rediscover SQL queries. See [Listening History Import](docs/listening-history-import.md).
+- **Speaker Mode automatic discovery** (PR #39): added `HybridSpeakerLink` running Wi-Fi/hotspot (`MulticastLock`, mDNS `_mistjam1._tcp.`, and validated `<256 B` UDP broadcast beacons on port `45877` across both AP-owner and `TRANSPORT_WIFI`-client routes) alongside Google Nearby simultaneously. Joining phones no longer pick Wi-Fi/Nearby or Online/Offline toggles; every discovered room and the always-visible manual address form display an explicit `48dp` **Connect** button, guests auto-adopt the host's music mode on the first queue, and hotspot owners can join a client's room via unbound socket fallback. Optional Nearby permissions never block Wi-Fi/hotspot discovery.
+
+### Changed
+- **Speaker Mode sync accuracy** (PR #37, #35): updated `RoomClock` to track RTT and uncertainty (`<= 120 ms` gate) and filter median clock deltas to `minRtt * 2 + 20`; added `outputDelayMs`/`maxOutputDelayMs` warm-up lead compensation, a 20 s online buffer-ahead gate, muted `primeAudioOutput()` calibration (with `SpeakerSync` diagnostics), and `<= 2 ms` countdown polling in the final 25 ms. Audio Studio EQ/normalization/volume caps suspend while Speaker Mode is active and restore on exit. Hardware two-phone audible spread measurement (`<10 ms` target) remains tracked in #35.
+- **Stats duration accuracy** (PR #38): removed the fabricated `210,000 ms` fallback duration from `ListeningHistoryDao.getListeningTimeMs()` and `ListeningStatsViewModel`.
+
+### Fixed
+- **Rediscover cold-start stale cache** (PR #38): invalidated a cached empty snapshot on cold start whenever listening history exists so Rediscover immediately repopulates after restores or external database updates.
+- **Speaker Mode discovery & pairing resilience** (PR #39): fixed malformed-packet handling to call `disconnect(id)` instead of `disconnect(key(id))`, deferred unselected transport teardown until pairing succeeds (`onJoined`), cleared selection on pre-join failure, reset connecting state cleanly on `unreachable()`/`requestConnection` failure, and surfaced disconnects for joined guests.
+- **Audio Studio & Home polish** (PR #37): sorted all Rediscover groups properly when switching sort order, prevented duplicate AutoEQ/graphic stacking by default, and preserved full-bleed Now Playing artwork.
+
+### Compatibility Note
+- Speaker Mode uses strict JSON frames (`outputDelayMs`, `maxOutputDelayMs`, `Signal.Volume`, `Signal.Queue.revision`); install Mist **5.9.0** on every phone in a room.
+
 ## 5.8.0 · 2026-12-30
 
 Mist 5.8.0 switches the default Mist Fog Badge icon and splash screen to pure black, replaces Home's Quick Picks rows with a **Speed dial** 3×3 pager, and enables temporary **Song Thumbnail** color tinting layered on top of any chosen Appearance theme while keeping Now Playing's zoomed full-bleed cover artwork.
